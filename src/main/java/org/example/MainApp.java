@@ -104,8 +104,67 @@ public class MainApp extends Application {
         sayfaKaydet("Doktor ve Personel",
                 () -> hazirlikSayfasi("Doktor ve Personel"));
 
+        // ACIL_SUNUM_VERISI_V3
+        // Bu kurgusal başlangıç verileri ortak hasta/veri deposu entegrasyonunda değiştirilir.
+        AcilServis acilServis = new AcilServis();
+        java.util.List<Hasta> denemeHastalari = new java.util.ArrayList<>();
+
+        String[][] acilHastaIsimleri = {
+            {"Ayşe", "Yılmaz"}, {"Mehmet", "Kaya"}, {"Selin", "Demir"},
+            {"Ece", "Çelik"}, {"Burak", "Aydın"}, {"Deniz", "Koç"},
+            {"Mert", "Şahin"}, {"Elvan", "Arslan"}, {"Seda", "Yıldız"},
+            {"Kerem", "Öztürk"}, {"Aslı", "Aksoy"}, {"Emre", "Kurt"},
+            {"Derya", "Kılıç"}, {"Can", "Güneş"}, {"Elif", "Özkan"},
+            {"Ozan", "Yalçın"}, {"Zeynep", "Tekin"}, {"Eren", "Bulut"},
+            {"Melis", "Acar"}, {"Berk", "Özer"}, {"Ceren", "Keskin"},
+            {"Onur", "Polat"}, {"Nazlı", "Ergin"}, {"Arda", "Yücel"},
+            {"İlayda", "Sarı"}, {"Umut", "Doğan"}, {"Pelin", "Avcı"},
+            {"Kaan", "Erdem"}, {"Sinem", "Işık"}, {"Alp", "Durmaz"},
+            {"Nil", "Karaca"}, {"Buse", "Korkmaz"}
+        };
+
+        String[] acilKanGruplari = {"A+", "0+", "B+", "AB+", "A-", "0-", "B-", "AB-"};
+        String[] acilSikayetler = {"Baş ağrısı", "Karın ağrısı", "Burkulma",
+                "Baş dönmesi", "Öksürük", "Bel ağrısı", "Bulantı", "Halsizlik"};
+
+        for (int i = 0; i < acilHastaIsimleri.length; i++) {
+            denemeHastalari.add(new Hasta(
+                    acilHastaIsimleri[i][0], acilHastaIsimleri[i][1],
+                    String.format("0000000%04d", i + 1),
+                    String.format("0500000%04d", i + 1),
+                    String.format("H%03d", i + 1),
+                    22 + (i * 7) % 55,
+                    acilKanGruplari[i % acilKanGruplari.length],
+                    "Başvuru kaydı"
+            ));
+        }
+
+        // Öncelik değerleri kurgusal olup yalnızca durum ve sıra işlemlerini göstermek içindir.
+        for (int i = 0; i < 24; i++) {
+            String no = String.format("AC-%03d", i + 1);
+            AcilKayit.Oncelik oncelik = AcilKayit.Oncelik.values()[(i + 1) % 3];
+            acilServis.kayitEkle(no, denemeHastalari.get(i),
+                    acilSikayetler[i % acilSikayetler.length], oncelik);
+
+            if (i < 10) {
+                if (i % 3 == 0) acilServis.doktorAta(no, String.format("D%03d", (i % 7) + 1));
+            } else if (i < 16) {
+                acilServis.doktorAta(no, String.format("D%03d", (i % 7) + 1));
+                acilServis.tedaviBaslat(no);
+            } else if (i < 23) {
+                acilServis.doktorAta(no, String.format("D%03d", (i % 7) + 1));
+                acilServis.tedaviBaslat(no);
+                acilServis.tedaviTamamla(no);
+                // ACIL_V4_CIKIS_ORNEKLERI
+                if (i < 19) acilServis.taburcuEt(no);
+                else if (i < 21) acilServis.sevkEt(no, "İlgili klinik");
+            } else {
+                acilServis.kayitIptalEt(no);
+            }
+        }
+
         sayfaKaydet("Acil Servis",
-                () -> hazirlikSayfasi("Acil Servis"));
+                () -> new AcilServisView(acilServis, denemeHastalari));
 
         sayfaKaydet("Hastane ve Raporlar",
                 () -> hazirlikSayfasi("Hastane ve Raporlar"));

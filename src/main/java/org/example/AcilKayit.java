@@ -21,6 +21,11 @@ public class AcilKayit {
     private Durum durum;
     private final LocalDateTime kayitZamani;
 
+    // ACIL_V4_ISLEM_GECMISI
+    private final java.util.List<String> islemGecmisi = new java.util.ArrayList<>();
+    private String cikisSonucu;
+    private String sevkHedefi;
+
     // Constructor
     public AcilKayit(String kayitNo, Hasta hasta,
                      String sikayet, Oncelik oncelik) {
@@ -43,6 +48,7 @@ public class AcilKayit {
 
         this.durum = Durum.BEKLIYOR;
         this.kayitZamani = LocalDateTime.now();
+        gecmiseEkle("Acil kayıt oluşturuldu.");
     }
 
     // Getter metotlari
@@ -111,6 +117,7 @@ public class AcilKayit {
         }
 
         this.doktorNo = doktorNo;
+        gecmiseEkle("Doktor atandı: " + doktorNo);
     }
 
     // Tedavi baslatma
@@ -128,6 +135,7 @@ public class AcilKayit {
         }
 
         durum = Durum.TEDAVIDE;
+        gecmiseEkle("Tedavi başlatıldı.");
     }
 
     // Tedavi tamamlama
@@ -140,6 +148,7 @@ public class AcilKayit {
         }
 
         durum = Durum.TAMAMLANDI;
+        gecmiseEkle("Tedavi tamamlandı.");
     }
 
     // Kayit iptal etme
@@ -152,6 +161,7 @@ public class AcilKayit {
         }
 
         durum = Durum.IPTAL;
+        gecmiseEkle("Kayıt iptal edildi.");
     }
 
     // Kayit bilgilerini gosterme
@@ -175,4 +185,52 @@ public class AcilKayit {
         System.out.println("Kayit Zamani: " +
                 kayitZamani.format(formatter));
     }
+
+    public java.util.List<String> getIslemGecmisi() {
+        return java.util.List.copyOf(islemGecmisi);
+    }
+
+    public String getCikisSonucu() { return cikisSonucu; }
+    public String getSevkHedefi() { return sevkHedefi; }
+
+    private void gecmiseEkle(String islem) {
+        islemGecmisi.add(java.time.LocalDateTime.now().format(
+                java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss"))
+                + " · " + islem);
+    }
+
+    public void kayitGuncelle(String yeniSikayet, Oncelik yeniOncelik) {
+        if (durum != Durum.BEKLIYOR && durum != Durum.TEDAVIDE)
+            throw new IllegalStateException("Kapalı kayıt düzenlenemez.");
+        if (yeniSikayet == null || yeniSikayet.isBlank() || yeniOncelik == null)
+            throw new IllegalArgumentException("Şikâyet ve öncelik zorunludur.");
+        if (!this.sikayet.equals(yeniSikayet.trim())) {
+            this.sikayet = yeniSikayet.trim();
+            gecmiseEkle("Şikâyet bilgisi güncellendi.");
+        }
+        if (this.oncelik != yeniOncelik) {
+            Oncelik eski = this.oncelik;
+            this.oncelik = yeniOncelik;
+            gecmiseEkle("Öncelik değiştirildi: " + eski + " → " + yeniOncelik);
+        }
+    }
+
+    public void taburcuEt() {
+        if (durum != Durum.TAMAMLANDI || cikisSonucu != null)
+            throw new IllegalStateException("Taburcu için tedavi tamamlanmış ve çıkış kaydı açık olmalıdır.");
+        cikisSonucu = "TABURCU";
+        gecmiseEkle("Taburcu işlemi kaydedildi.");
+    }
+
+    public void sevkEt(String hedef) {
+        if ((durum != Durum.TEDAVIDE && durum != Durum.TAMAMLANDI) || cikisSonucu != null)
+            throw new IllegalStateException("Bu kayıt için sevk işlemi yapılamaz.");
+        if (hedef == null || hedef.isBlank())
+            throw new IllegalArgumentException("Sevk edilen birim veya kurum zorunludur.");
+        sevkHedefi = hedef.trim();
+        cikisSonucu = "SEVK";
+        durum = Durum.TAMAMLANDI;
+        gecmiseEkle("Sevk işlemi kaydedildi: " + sevkHedefi);
+    }
+
 }
