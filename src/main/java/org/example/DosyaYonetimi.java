@@ -86,6 +86,9 @@ public class DosyaYonetimi {
 
             veriler.setProperty(anahtar + "hastalik",
                     Objects.toString(hasta.getHastalikBilgisi(), ""));
+
+            veriler.setProperty(anahtar + "kayitTarihi",
+                    hasta.getKayitTarihi().toString());
         }
 
         Files.createDirectories(dosyaYolu.getParent());
@@ -155,7 +158,13 @@ public class DosyaYonetimi {
                         Integer.parseInt(
                                 gerekliAlan(veriler, anahtar + "yas")),
                         gerekliAlan(veriler, anahtar + "kanGrubu"),
-                        gerekliAlan(veriler, anahtar + "hastalik")
+                        gerekliAlan(veriler, anahtar + "hastalik"),
+                        LocalDateTime.parse(
+                                veriler.getProperty(
+                                        anahtar + "kayitTarihi",
+                                        LocalDateTime.now().toString()
+                                )
+                        )
                 );
 
                 hastane.hastaEkle(hasta);

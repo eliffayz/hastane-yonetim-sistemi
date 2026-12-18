@@ -15,6 +15,7 @@ public class HastaneView extends VBox {
 
     private final Hastane hastane;
     private final DosyaYonetimi dosyaYonetimi;
+    private final Runnable raporYenileme;
 
     private final TextField adAlani = new TextField();
     private final TextField adresAlani = new TextField();
@@ -31,10 +32,12 @@ public class HastaneView extends VBox {
             new ListView<>();
 
     public HastaneView(Hastane hastane,
-                       DosyaYonetimi dosyaYonetimi) {
+                       DosyaYonetimi dosyaYonetimi,
+                       Runnable raporYenileme) {
 
         this.hastane = hastane;
         this.dosyaYonetimi = dosyaYonetimi;
+        this.raporYenileme = raporYenileme;
 
         setSpacing(22);
         setPadding(new Insets(24));
@@ -186,6 +189,7 @@ public class HastaneView extends VBox {
 
                 formuUygula();
                 bilgileriYenile();
+                raporYenileme.run();
 
                 mesajGoster(
                         "Hastane bilgileri güncellendi.", true
@@ -300,6 +304,7 @@ public class HastaneView extends VBox {
             dosyaYonetimi.kaydet(hastane);
 
             bilgileriYenile();
+            raporYenileme.run();
 
             mesajGoster(
                     "Veriler başarıyla kaydedildi.", true
@@ -343,6 +348,7 @@ public class HastaneView extends VBox {
             hastane.verileriAktar(yuklenen);
 
             bilgileriYenile();
+            raporYenileme.run();
 
             mesajGoster(
                     "Veriler başarıyla yüklendi.", true
