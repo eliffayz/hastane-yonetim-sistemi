@@ -1,0 +1,203 @@
+/* DC MEDICA - Ortak tasarim temasi */
+
+.root {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 14px;
+    -fx-background-color: #F2F7FA;
+}
+
+/* Ust navigasyon */
+
+.header {
+    -fx-background-color: #FFFFFF;
+    -fx-padding: 18 30;
+    -fx-border-color: #DCE7EE;
+    -fx-border-width: 0 0 1 0;
+}
+
+.brand {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #103653;
+}
+
+.header-title {
+    -fx-font-size: 17px;
+    -fx-text-fill: #60788B;
+}
+
+/* Sol menu */
+
+.sidebar {
+    -fx-background-color: #103653;
+    -fx-padding: 24 16;
+    -fx-spacing: 12;
+}
+
+.menu-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #DCEBF5;
+    -fx-background-radius: 10;
+    -fx-alignment: center-left;
+    -fx-padding: 12 18;
+    -fx-font-size: 15px;
+    -fx-cursor: hand;
+}
+
+.menu-button:hover {
+    -fx-background-color: #235575;
+    -fx-text-fill: white;
+}
+
+.menu-button-active {
+    -fx-background-color: #0076A8;
+    -fx-text-fill: white;
+}
+
+/* Ana sayfa */
+
+.content-area {
+    -fx-background-color: #F2F7FA;
+    -fx-padding: 30;
+}
+
+.page-title {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #103653;
+}
+
+.subtitle {
+    -fx-font-size: 14px;
+    -fx-text-fill: #60788B;
+}
+
+.hero {
+    -fx-background-color: linear-gradient(
+            to right, #103653, #0076A8
+    );
+    -fx-background-radius: 20;
+    -fx-padding: 35;
+}
+
+.hero-title {
+    -fx-font-size: 34px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.hero-text {
+    -fx-font-size: 16px;
+    -fx-text-fill: #EAF4F9;
+}
+
+/* Bilgi ve istatistik kartlari */
+
+.card {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+    -fx-padding: 22;
+    -fx-border-color: #E0EAF0;
+    -fx-border-radius: 16;
+    -fx-effect: dropshadow(
+            gaussian, #10365312, 15, 0, 0, 4
+    );
+}
+
+.card-title {
+    -fx-font-size: 15px;
+    -fx-text-fill: #60788B;
+}
+
+.card-value {
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #103653;
+}
+
+/* Butonlar */
+
+.primary-button {
+    -fx-background-color: #0076A8;
+    -fx-text-fill: white;
+    -fx-background-radius: 10;
+    -fx-padding: 12 24;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.primary-button:hover {
+    -fx-background-color: #005D87;
+}
+
+/* Acil servis */
+
+.emergency-button {
+    -fx-background-color: #C62940;
+    -fx-text-fill: white;
+    -fx-background-radius: 10;
+    -fx-padding: 12 24;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.emergency-button:hover {
+    -fx-background-color: #A91F34;
+}
+
+/* Dijital asistan */
+
+.assistant-panel {
+    -fx-background-color: #EAF4F9;
+    -fx-background-radius: 18;
+    -fx-effect: dropshadow(
+            gaussian, #10365333, 25, 0, 0, 6
+    );
+}
+
+.assistant-header {
+    -fx-background-color: #103653;
+    -fx-background-radius: 18 18 0 0;
+    -fx-padding: 18;
+}
+
+.assistant-title {
+    -fx-text-fill: white;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.assistant-message {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 14;
+    -fx-padding: 12;
+    -fx-text-fill: #103653;
+}
+
+.user-message {
+    -fx-background-color: #0076A8;
+    -fx-background-radius: 14;
+    -fx-padding: 12;
+    -fx-text-fill: white;
+}
+
+.assistant-launcher {
+    -fx-background-color: #0076A8;
+    -fx-text-fill: white;
+    -fx-background-radius: 30;
+    -fx-padding: 16 22;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.text-field {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-border-color: #DAE5ED;
+    -fx-border-radius: 10;
+    -fx-padding: 12;
+}
+
+.text-field:focused {
+    -fx-border-color: #0076A8;
+}
