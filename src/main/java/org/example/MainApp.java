@@ -33,7 +33,7 @@ public class MainApp extends Application {
     private Stage anaPencere;
     private BorderPane anaDuzen;
     private Label sayfaBasligi;
-
+    private PersonelPaneli personelPaneli;
     private VBox asistanPaneli;
     private VBox mesajAlani;
     private ScrollPane sohbetScroll;
@@ -101,8 +101,14 @@ public class MainApp extends Application {
         sayfaKaydet("Hasta Yönetimi",
                 () -> hazirlikSayfasi("Hasta Yönetimi"));
 
-        sayfaKaydet("Doktor ve Personel",
-                () -> hazirlikSayfasi("Doktor ve Personel"));
+        sayfaKaydet("Doktor ve Personel", () -> {
+
+            if (personelPaneli == null) {
+                personelPaneli = new PersonelPaneli();
+            }
+
+            return personelPaneli;
+        });
 
         sayfaKaydet("Acil Servis",
                 () -> hazirlikSayfasi("Acil Servis"));

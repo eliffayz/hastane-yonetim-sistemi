@@ -1,0 +1,51 @@
+/* DC MEDICA – yalnızca doktor ve personel ekranı */
+.personel-paneli { -fx-background-color: #F2F7FA; }
+.personel-paneli .scroll-pane { -fx-background-color: transparent; -fx-border-color: transparent; }
+.personel-paneli .scroll-pane > .viewport { -fx-background-color: #F2F7FA; }
+.personel-paneli .scroll-bar { -fx-background-color: transparent; }
+.personel-paneli .scroll-bar .thumb { -fx-background-color: #AFC9D9; -fx-background-radius: 10; }
+.personel-paneli .doktor-karti {
+    -fx-background-color: white; -fx-background-radius: 14;
+    -fx-border-color: #DCE7EE; -fx-border-radius: 14;
+    -fx-effect: dropshadow(gaussian, #10365314, 14, 0, 0, 4);
+}
+.personel-paneli .doktor-karti:hover { -fx-border-color: #78B2CC; }
+.personel-paneli .doktor-foto { -fx-background-color: #AEC0D2; -fx-background-radius: 12; }
+.personel-paneli .doktor-harf { -fx-font-size: 30px; -fx-font-weight: bold; -fx-text-fill: #103653; }
+.personel-paneli .doktor-isim { -fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #103653; }
+.personel-paneli .doktor-brans { -fx-text-fill: #0076A8; -fx-font-size: 15px; -fx-font-weight: bold; }
+.personel-paneli .personel-section { -fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #103653; }
+.personel-paneli .personel-profile-name { -fx-font-size: 30px; -fx-font-weight: bold; -fx-text-fill: #103653; }
+.personel-paneli .personel-field-value { -fx-text-fill: #103653; -fx-font-weight: bold; }
+.personel-paneli .personel-info-row { -fx-border-color: transparent transparent #E0EAF0 transparent; -fx-padding: 8 0; }
+.personel-paneli .personel-roster-name { -fx-font-weight: bold; -fx-text-fill: #103653; }
+.personel-paneli .personel-roster-row, .personel-paneli .personel-roster-selected {
+    -fx-background-radius: 9; -fx-padding: 8; -fx-cursor: hand;
+}
+.personel-paneli .personel-roster-row:hover { -fx-background-color: #F2F7FA; }
+.personel-paneli .personel-roster-selected { -fx-background-color: #D4EAF6; }
+.personel-paneli .personel-outline, .personel-paneli .toggle-button {
+    -fx-background-color: white; -fx-text-fill: #0076A8; -fx-border-color: #B6D0DF;
+    -fx-border-radius: 9; -fx-background-radius: 9; -fx-padding: 10 14;
+    -fx-font-weight: bold; -fx-cursor: hand;
+}
+.personel-paneli .personel-outline:hover { -fx-background-color: #EAF4F9; }
+.personel-paneli .toggle-button:selected { -fx-background-color: #0076A8; -fx-text-fill: white; -fx-border-color: #0076A8; }
+.personel-paneli .combo-box {
+    -fx-background-color: white; -fx-background-radius: 10;
+    -fx-border-color: #DAE5ED; -fx-border-radius: 10; -fx-padding: 4;
+}
+.personel-paneli .table-view {
+    -fx-background-color: white; -fx-background-radius: 12;
+    -fx-border-color: #DCE7EE; -fx-border-radius: 12; -fx-padding: 0;
+}
+.personel-paneli .table-view .column-header-background { -fx-background-color: #103653; -fx-background-radius: 12 12 0 0; -fx-padding: 4; }
+.personel-paneli .table-view .column-header, .personel-paneli .table-view .filler { -fx-background-color: transparent; -fx-size: 44px; }
+.personel-paneli .table-view .column-header .label { -fx-text-fill: white; -fx-font-weight: bold; }
+.personel-paneli .table-row-cell { -fx-background-color: white; -fx-cell-size: 48px; }
+.personel-paneli .table-row-cell:odd { -fx-background-color: #F5F9FC; }
+.personel-paneli .table-row-cell:filled:selected { -fx-background-color: #D4EAF6; }
+.personel-paneli .table-cell { -fx-text-fill: #103653; -fx-alignment: CENTER_LEFT; -fx-padding: 8; -fx-border-color: transparent; }
+.personel-durum-musait { -fx-background-color: #E0F4EA; -fx-text-fill: #16834B; -fx-background-radius: 20; -fx-padding: 5 12; -fx-font-weight: bold; }
+.personel-durum-mesgul { -fx-background-color: #FFF0E0; -fx-text-fill: #B66A13; -fx-background-radius: 20; -fx-padding: 5 12; -fx-font-weight: bold; }
+.personel-paneli .personel-feedback { -fx-text-fill: #103653; -fx-font-weight: bold; }

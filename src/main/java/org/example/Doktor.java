@@ -7,6 +7,9 @@ public class Doktor extends Personel {
     private int deneyimYili;
     private int bakilanHastaSayisi;
 
+    private Hasta aktifHasta;
+    private boolean muayeneDevamEdiyor;
+
     // Constructor
     public Doktor(String ad, String soyad,
                   String tcNo, String telefon,
@@ -22,6 +25,8 @@ public class Doktor extends Personel {
         this.diplomaNo = diplomaNo;
         setDeneyimYili(deneyimYili);
         this.bakilanHastaSayisi = 0;
+        this.aktifHasta = null;
+        this.muayeneDevamEdiyor = false;
     }
 
     // Getter ve Setter metotlari
@@ -59,22 +64,79 @@ public class Doktor extends Personel {
         return bakilanHastaSayisi;
     }
 
-    // Hasta muayenesini baslatma
+    public Hasta getAktifHasta() {
+        return aktifHasta;
+    }
+
+    public boolean isMuayeneDevamEdiyor() {
+        return muayeneDevamEdiyor;
+    }
+
+    // Temel muayene baslatma
     public boolean muayeneBaslat() {
-        if (!isMusait()) {
+        if (!isMusait() || muayeneDevamEdiyor) {
             return false;
         }
 
-        setMusait(false);
+        muayeneDevamEdiyor = true;
+        super.setMusait(false);
         return true;
     }
 
-    // Muayeneyi bitirme
-    public void muayeneBitir() {
-        if (!isMusait()) {
-            bakilanHastaSayisi++;
-            setMusait(true);
+    // Hasta nesnesi ile muayene baslatma
+    // Method overloading
+    public boolean muayeneBaslat(Hasta hasta) {
+
+        if (hasta == null) {
+            throw new IllegalArgumentException(
+                    "Hasta bos olamaz.");
         }
+
+        if (!muayeneBaslat()) {
+            return false;
+        }
+
+        this.aktifHasta = hasta;
+        return true;
+    }
+
+    // Muayeneyi tamamlama
+    public void muayeneBitir() {
+        if (!muayeneDevamEdiyor) {
+            return;
+        }
+
+        bakilanHastaSayisi++;
+        aktifHasta = null;
+        muayeneDevamEdiyor = false;
+        super.setMusait(true);
+    }
+
+    // Muayeneyi iptal etme
+    public void muayeneIptalEt() {
+        if (!muayeneDevamEdiyor) {
+            return;
+        }
+
+        aktifHasta = null;
+        muayeneDevamEdiyor = false;
+        super.setMusait(true);
+    }
+
+    // Muayene sirasinda musaitlik kontrolu
+    @Override
+    public void setMusait(boolean musait) {
+        if (musait && muayeneDevamEdiyor) {
+            throw new IllegalStateException(
+                    "Muayene devam ediyor.");
+        }
+
+        super.setMusait(musait);
+    }
+
+    @Override
+    public void musaitlikDegistir() {
+        setMusait(!isMusait());
     }
 
     // Gunluk hasta sayisini sifirlama
@@ -82,9 +144,16 @@ public class Doktor extends Personel {
         this.bakilanHastaSayisi = 0;
     }
 
-    // Doktorun unvanli adini getirme
     public String getDoktorUnvani() {
         return "Dr. " + getAdSoyad();
+    }
+
+    public String getAktifHastaAdi() {
+        if (aktifHasta == null) {
+            return "Hasta bulunmuyor";
+        }
+
+        return aktifHasta.getAdSoyad();
     }
 
     // Overriding
@@ -98,5 +167,7 @@ public class Doktor extends Personel {
         System.out.println("Deneyim Yili: " + deneyimYili);
         System.out.println("Bakilan Hasta Sayisi: "
                 + bakilanHastaSayisi);
+        System.out.println("Aktif Hasta: "
+                + getAktifHastaAdi());
     }
 }
