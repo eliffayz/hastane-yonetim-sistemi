@@ -30,6 +30,15 @@ import java.util.function.Supplier;
 
 public class MainApp extends Application {
 
+    private final Hastane ortakHastane =
+            new Hastane("DC MEDİCA", "İstanbul", "", 200);
+
+    private final DosyaYonetimi ortakDosyaYonetimi =
+            new DosyaYonetimi();
+
+    private TabPane hastaneSayfasi;
+
+
     private Stage anaPencere;
     private BorderPane anaDuzen;
     private Label sayfaBasligi;
@@ -107,8 +116,51 @@ public class MainApp extends Application {
         sayfaKaydet("Acil Servis",
                 () -> hazirlikSayfasi("Acil Servis"));
 
-        sayfaKaydet("Hastane ve Raporlar",
-                () -> hazirlikSayfasi("Hastane ve Raporlar"));
+        sayfaKaydet("Hastane ve Raporlar", () -> {
+
+            if (hastaneSayfasi == null) {
+
+                HastaneView hastaneEkrani = new HastaneView(
+                        ortakHastane, ortakDosyaYonetimi);
+
+                RaporView raporEkrani =
+                        new RaporView(ortakHastane);
+
+                ScrollPane hastaneScroll =
+                        new ScrollPane(hastaneEkrani);
+
+                hastaneScroll.setFitToWidth(true);
+
+                ScrollPane raporScroll =
+                        new ScrollPane(raporEkrani);
+
+                raporScroll.setFitToWidth(true);
+
+                Tab hastaneTab = new Tab(
+                        "Hastane Yönetimi", hastaneScroll);
+
+                Tab raporTab = new Tab(
+                        "Raporlar ve İstatistikler", raporScroll);
+
+                hastaneSayfasi = new TabPane(
+                        hastaneTab, raporTab);
+
+                hastaneSayfasi.setTabClosingPolicy(
+                        TabPane.TabClosingPolicy.UNAVAILABLE);
+
+                hastaneSayfasi.setStyle(
+                        "-fx-tab-min-width: 180px;"
+                        + "-fx-tab-min-height: 35px;");
+
+                raporTab.setOnSelectionChanged(e -> {
+                    if (raporTab.isSelected()) {
+                        raporEkrani.yenile();
+                    }
+                });
+            }
+
+            return hastaneSayfasi;
+        });
     }
 
     public void sayfaKaydet(String isim, Supplier<Node> sayfa) {
