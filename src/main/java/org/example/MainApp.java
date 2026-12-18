@@ -108,7 +108,7 @@ public class MainApp extends Application {
         sayfaKaydet("Ana Sayfa", this::anaSayfaOlustur);
 
         sayfaKaydet("Hasta Yönetimi",
-                () -> hazirlikSayfasi("Hasta Yönetimi"));
+                () -> new HastaPaneli(ortakHastane));
 
         sayfaKaydet("Doktor ve Personel",
                 () -> hazirlikSayfasi("Doktor ve Personel"));
