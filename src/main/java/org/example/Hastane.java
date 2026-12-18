@@ -157,4 +157,19 @@ public class Hastane {
         System.out.println("Yatak Kapasitesi: " + yatakKapasitesi);
         System.out.println("Toplam Hasta: " + getToplamHastaSayisi());
     }
+    public void verileriAktar(Hastane kaynak) {
+
+        List<Hasta> yeniHastalar =
+                new ArrayList<>(kaynak.getHastalar());
+
+        bilgiGuncelle(
+                kaynak.getHastaneAdi(),
+                kaynak.getAdres(),
+                kaynak.getTelefon(),
+                kaynak.getYatakKapasitesi()
+        );
+
+        hastalar.clear();
+        hastalar.addAll(yeniHastalar);
+    }
 }
