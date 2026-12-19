@@ -678,11 +678,127 @@ public class PersonelPaneli extends VBox {
         doktorEkle("D005", "Şükran Nur", "Sungur", "Beyin Cerrahisi", "Beyin ve Sinir Cerrahisi", "Gündüz", 95000, 11, "sukran");
         doktorEkle("D006", "Burak", "Aydın", "Dermatoloji", "Dermatoloji", "Gündüz", 76000, 6, "burak");
         doktorEkle("D007", "Merve Cevizci", "Pınar", "Dermatoloji", "Dermatoloji", "Gündüz", 90000, 12, "merve");
-        doktorEkle("D008", "Fatma Bayhan", "Oğurlu", "Kadın Hastalıkları", "Kadın Hastalıkları ve Doğum", "Gece", 92000, 18, "fatma");
-        doktorEkle("D009", "Selin", "Karaca", "Dahiliye", "İç Hastalıkları", "Gündüz", 81000, 9, "selin");
-        doktorEkle("D010", "Mert", "Demir", "Göğüs Hastalıkları", "Göğüs Hastalıkları", "Nöbet", 84000, 14, "mert");
-        doktorEkle("D011", "Ece", "Korkmaz", "Göz Hastalıkları", "Göz Hastalıkları", "Gündüz", 83000, 8, "ece");
-        doktorEkle("D012", "Emre", "Yalçın", "Radyoloji", "Radyoloji", "Gece", 80000, 7, "emre");
+        doktorEkle("D008", "Kazım", "Yıldız", "Romatoloji", "Romatoloji", "Gündüz", 80000, 12, "kazım");
+        doktorEkle("D009", "Damla", "Mengüş", "Nefroloji", "Nefroloji", "Gece", 90000, 10, "damla");
+        doktorEkle("D010", "Fatma Bayhan", "Oğurlu", "Kadın Hastalıkları", "Kadın Hastalıkları ve Doğum", "Gece", 92000, 18, "fatma");
+        doktorEkle("D011", "Selin", "Karaca", "Dahiliye", "İç Hastalıkları", "Gündüz", 81000, 9, "selin");
+        doktorEkle("D012", "Mert", "Demir", "Göğüs Hastalıkları", "Göğüs Hastalıkları", "Nöbet", 84000, 14, "mert");
+        doktorEkle("D013", "Ece", "Korkmaz", "Göz Hastalıkları", "Göz Hastalıkları", "Gündüz", 83000, 8, "ece");
+        doktorEkle("D014", "Emre", "Yalçın", "Radyoloji", "Radyoloji", "Gece", 80000, 7, "emre");
+        doktorEkle("D015", "Deniz", "Aksoy",
+                "Kulak Burun Boğaz", "Kulak Burun Boğaz",
+                "Gündüz", 82000, 8, "deniz");
+
+        doktorEkle("D016", "Kerem", "Yıldız",
+                "Gastroenteroloji", "Gastroenteroloji",
+                "Gündüz", 88000, 12, "kerem");
+
+        doktorEkle("D017", "Onur", "Demir",
+                "Üroloji", "Üroloji", "Gece", 85000, 10, "onur");
+
+        doktorEkle("D018", "Aslı", "Yılmaz",
+                "Endokrinoloji", "Endokrinoloji",
+                "Gündüz", 90000, 11, "asli");
+
+        doktorEkle("D019", "Eylül", "Aydın",
+                "Psikiyatri", "Psikiyatri", "Gündüz", 86000, 9, "eylul");
+
+        doktorEkle("D020", "Barış", "Çelik",
+                "Genel Cerrahi", "Genel Cerrahi",
+                "Nöbet", 94000, 15, "baris");
+
+        doktorEkle("D021", "Derya", "Akın",
+                "Ortopedi", "Ortopedi ve Travmatoloji",
+                "Gündüz", 87000, 10, "derya");
+
+        doktorEkle("D022", "Ceren", "Şahin",
+                "Fizik Tedavi", "Fizik Tedavi ve Rehabilitasyon",
+                "Gündüz", 83000, 7, "ceren");
+
+        doktorEkle("D023", "Tolga", "Arslan",
+                "Enfeksiyon Hastalıkları", "Enfeksiyon Hastalıkları",
+                "Nöbet", 89000, 13, "tolga");
+        // D024 - D043 Ek Doktor Kadrosu
+
+        doktorEkle("D024", "Ayşe", "Demir",
+                "Kardiyoloji", "Kardiyoloji",
+                "Gündüz", 87000, 14, "ayse");
+
+        doktorEkle("D025", "Mehmet", "Kaya",
+                "Kardiyoloji", "Kardiyoloji",
+                "Gece", 90000, 16, "mehmet");
+
+        doktorEkle("D026", "Sude", "Ergin",
+                "Acil Servis", "Acil Tıp",
+                "Nöbet", 85000, 7, "sude");
+
+        doktorEkle("D027", "Can", "Yılmaz",
+                "Nöroloji", "Nöroloji",
+                "Gündüz", 88000, 11, "can");
+
+        doktorEkle("D028", "Melis", "Acar",
+                "Pediatri", "Çocuk Sağlığı",
+                "Gündüz", 82000, 6, "melis");
+
+        doktorEkle("D029", "Ahmet", "Şahin",
+                "Beyin Cerrahisi", "Beyin ve Sinir Cerrahisi",
+                "Nöbet", 96000, 17, "ahmet");
+
+        doktorEkle("D030", "İrem", "Koç",
+                "Kadın Hastalıkları", "Kadın Hastalıkları ve Doğum",
+                "Gündüz", 89000, 10, "irem2");
+
+        doktorEkle("D031", "Eda", "Yıldırım",
+                "Dermatoloji", "Dermatoloji",
+                "Gündüz", 83000, 8, "eda");
+
+        doktorEkle("D032", "Berk", "Öztürk",
+                "Romatoloji", "Romatoloji",
+                "Gündüz", 85000, 9, "berk");
+
+        doktorEkle("D033", "Esra", "Çetin",
+                "Nefroloji", "Nefroloji",
+                "Gece", 88000, 12, "esra");
+
+        doktorEkle("D034", "Burcu", "Arslan",
+                "Dahiliye", "İç Hastalıkları",
+                "Gündüz", 84000, 10, "burcu");
+
+        doktorEkle("D035", "Oğuz", "Demir",
+                "Göğüs Hastalıkları", "Göğüs Hastalıkları",
+                "Nöbet", 86000, 13, "oguz");
+
+        doktorEkle("D036", "Nazlı", "Korkmaz",
+                "Göz Hastalıkları", "Göz Hastalıkları",
+                "Gündüz", 82000, 7, "nazli");
+
+        doktorEkle("D037", "Selim", "Aydın",
+                "Radyoloji", "Radyoloji",
+                "Gece", 85000, 9, "selim");
+
+        doktorEkle("D038", "Merve", "Aksoy",
+                "Kulak Burun Boğaz", "Kulak Burun Boğaz",
+                "Gündüz", 83000, 8, "merve2");
+
+        doktorEkle("D039", "Elif", "Yalçın",
+                "Gastroenteroloji", "Gastroenteroloji",
+                "Gündüz", 88000, 11, "elif2");
+
+        doktorEkle("D040", "Deniz", "Kaya",
+                "Üroloji", "Üroloji",
+                "Nöbet", 87000, 10, "deniz2");
+
+        doktorEkle("D041", "Zeynep", "Erdem",
+                "Endokrinoloji", "Endokrinoloji",
+                "Gündüz", 90000, 12, "zeynep2");
+
+        doktorEkle("D042", "Eren", "Çelik",
+                "Genel Cerrahi", "Genel Cerrahi",
+                "Nöbet", 94000, 15, "eren");
+
+        doktorEkle("D043", "Dila", "Şahin",
+                "Ortopedi", "Ortopedi ve Travmatoloji",
+                "Gündüz", 87000, 9, "dila");
         kayitlar.addAll(
                 new Personel("Zeynep", "Aksoy", "00000000007", "05000000007", "P001", "Hemşirelik", "Gündüz", 42000),
                 new Personel("İrem", "Koç", "00000000008", "05000000008", "P002", "Hasta Kayıt", "Gece", 35000),
@@ -694,18 +810,30 @@ public class PersonelPaneli extends VBox {
         kayitlar.get(9).setMusait(false);
     }
 
-    private void doktorEkle(String no, String ad, String soyad, String dep, String brans,
-                            String vardiya, double maas, int yil, String foto) {
+    private void doktorEkle(String no, String ad, String soyad,
+                            String dep, String brans,
+                            String vardiya, double maas,
+                            int yil, String foto) {
+
         int n = Integer.parseInt(no.substring(1));
         int testKimlik = n <= 6 ? n : n + 4;
-        Doktor d = new Doktor(ad, soyad, String.format(Locale.ROOT, "%011d", testKimlik),
-                String.format(Locale.ROOT, "050%08d", testKimlik), no, dep, vardiya, maas, brans,
+
+        Doktor d = new Doktor(ad, soyad,
+                String.format(Locale.ROOT, "%011d", testKimlik),
+                String.format(Locale.ROOT, "050%08d", testKimlik),
+                no, dep, vardiya, maas, brans,
                 String.format(Locale.ROOT, "DP%03d", n), yil);
+
         kayitlar.add(d);
-        var url = getClass().getResource("/images/doktorlar/" + foto + ".jpg");
+
+        var url = getClass().getResource("/images/" + foto + ".jpg");
+
         if (url != null) {
             Image im = new Image(url.toExternalForm());
-            if (!im.isError()) fotograflar.put(d, im);
+
+            if (!im.isError()) {
+                fotograflar.put(d, im);
+            }
         }
     }
 
