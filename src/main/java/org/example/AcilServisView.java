@@ -1,3 +1,4 @@
+
 package org.example;
 
 import javafx.beans.property.SimpleStringProperty;
@@ -25,7 +26,8 @@ import java.util.function.Function;
 public class AcilServisView extends VBox {
 
     private final AcilServis servis;
-    private final List<Hasta> hastalar;
+    private final java.util.function.Supplier<List<Hasta>> hastaKaynagi;
+    private final java.util.function.Consumer<Hasta> hastaKaydedici;
     private final ComboBox<Hasta> hastaSecimi = new ComboBox<>();
     private final TextArea sikayetAlani = new TextArea();
     private final ComboBox<AcilKayit.Oncelik> oncelikSecimi = new ComboBox<>();
@@ -94,8 +96,15 @@ public class AcilServisView extends VBox {
     private final Button sevk = new Button("Sevk Kaydı");
 
     public AcilServisView(AcilServis servis, List<Hasta> hastalar) {
+        this(servis, () -> hastalar, hasta -> hastalar.add(hasta));
+    }
+
+    public AcilServisView(AcilServis servis,
+                          java.util.function.Supplier<List<Hasta>> hastaKaynagi,
+                          java.util.function.Consumer<Hasta> hastaKaydedici) {
         this.servis = Objects.requireNonNull(servis);
-        this.hastalar = Objects.requireNonNull(hastalar);
+        this.hastaKaynagi = Objects.requireNonNull(hastaKaynagi);
+        this.hastaKaydedici = Objects.requireNonNull(hastaKaydedici);
         getStyleClass().add("acil-view");
         URL css = getClass().getResource("/css/acil-servis.css");
         if (css != null) {
@@ -108,7 +117,7 @@ public class AcilServisView extends VBox {
         beklemeSaati.setCycleCount(javafx.animation.Animation.INDEFINITE);
         sceneProperty().addListener((obs, eski, yeni) -> {
             if (yeni == null) { beklemeSaati.stop(); girisEfektiDurdur(); }
-            else { beklemeYenile(); beklemeSaati.play(); girisEfektiBaslat(); }
+            else { ekranGuncelle(); beklemeSaati.play(); girisEfektiBaslat(); }
         });
     }
 
@@ -1091,7 +1100,7 @@ public class AcilServisView extends VBox {
                 bransSecimi.setValue(oneri);
                 doktorOneri.setText(k == null ? "Doktor atamak için bir hasta seçin." :
                         (oneri == null ? "Otomatik öneri bulunamadı. Yetkili personel branşı seçmelidir." : "Örnek branş önerisi: " + oneri
-                        + " — seçimi değiştirebilirsiniz."));
+                                + " — seçimi değiştirebilirsiniz."));
                 doktorAlani.setValue(null);
             } finally { doktorListeGuncelleniyor = false; }
         }
@@ -1587,7 +1596,7 @@ public class AcilServisView extends VBox {
                         || k.getDurum() == AcilKayit.Durum.TEDAVIDE)
                 .map(k -> k.getHasta().getHastaNo())
                 .collect(Collectors.toSet());
-        List<Hasta> uygunlar = hastalar.stream()
+        List<Hasta> uygunlar = hastaKaynagi.get().stream()
                 .filter(h -> !aktifHastaNolari.contains(h.getHastaNo()))
                 .toList();
 
@@ -1678,7 +1687,7 @@ public class AcilServisView extends VBox {
                 if (!tel.matches("[0-9]{10,11}")) {
                     throw new IllegalArgumentException("Telefon numarası 10 veya 11 rakam olmalıdır.");
                 }
-                if (hastalar.stream().anyMatch(h -> kimlik.equals(h.getTcNo()))) {
+                if (hastaKaynagi.get().stream().anyMatch(h -> kimlik.equals(h.getTcNo()))) {
                     throw new IllegalArgumentException("Bu kimlik numarasına ait hasta zaten kayıtlı.");
                 }
                 int hastaYasi;
@@ -1695,8 +1704,8 @@ public class AcilServisView extends VBox {
                 }
                 sonuc[0] = new Hasta(a, s, kimlik, tel,
                         yeniHastaNo(), hastaYasi, kan.getValue(), "Belirtilmedi");
-                // Paylaşılan değiştirilebilir hasta listesine kaydet.
-                hastalar.add(sonuc[0]);
+                // Hastayı bağlı kayıt kaynağına kaydet.
+                hastaKaydedici.accept(sonuc[0]);
             } catch (UnsupportedOperationException ex) {
                 hata.setText("Hasta listesi düzenlemeye kapalı. Ortak hasta listesi bağlantısını kontrol edin.");
                 olay.consume();
@@ -1715,10 +1724,10 @@ public class AcilServisView extends VBox {
     }
 
     private String yeniHastaNo() {
-        int sayi = hastalar.size() + 1;
+        int sayi = hastaKaynagi.get().size() + 1;
         while (true) {
             String no = String.format("H%03d", sayi);
-            boolean var = hastalar.stream().anyMatch(h -> no.equals(h.getHastaNo()))
+            boolean var = hastaKaynagi.get().stream().anyMatch(h -> no.equals(h.getHastaNo()))
                     || servis.getKayitlar().stream().anyMatch(k -> no.equals(k.getHasta().getHastaNo()));
             if (!var) return no;
             sayi++;
