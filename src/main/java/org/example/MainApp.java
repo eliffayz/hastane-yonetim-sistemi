@@ -140,19 +140,26 @@ public class MainApp extends Application {
         }
 
         // Öncelik değerleri kurgusal olup yalnızca durum ve sıra işlemlerini göstermek içindir.
+        // ACIL_V52_KABUL: kurgusal örnek başvuruların kabul zamanları farklıdır.
+        int[] acilBeklemeDk = {17, 26, 4, 32, 11, 8, 23, 15, 2, 41,
+                35, 29, 21, 14, 38, 49, 57, 65, 72, 86, 94, 106, 115, 124};
+        java.time.LocalDateTime acilOrnekBaslangic = java.time.LocalDateTime.now();
+        String[] acilMusaitDoktorlar = {"D001", "D003", "D005", "D006", "D007", "D008", "D009", "D011", "D012", "D013", "D014"};
+        int acilDoktorSirasi = 0;
         for (int i = 0; i < 24; i++) {
             String no = String.format("AC-%03d", i + 1);
             AcilKayit.Oncelik oncelik = AcilKayit.Oncelik.values()[(i + 1) % 3];
             acilServis.kayitEkle(no, denemeHastalari.get(i),
-                    acilSikayetler[i % acilSikayetler.length], oncelik);
+                    acilSikayetler[i % acilSikayetler.length], oncelik,
+                    acilOrnekBaslangic.minusMinutes(acilBeklemeDk[i]));
 
             if (i < 10) {
-                if (i % 3 == 0) acilServis.doktorAta(no, String.format("D%03d", (i % 7) + 1));
+                if (i % 3 == 0) acilServis.doktorAta(no, acilMusaitDoktorlar[acilDoktorSirasi++]);
             } else if (i < 16) {
-                acilServis.doktorAta(no, String.format("D%03d", (i % 7) + 1));
+                acilServis.doktorAta(no, acilMusaitDoktorlar[acilDoktorSirasi++]);
                 acilServis.tedaviBaslat(no);
             } else if (i < 23) {
-                acilServis.doktorAta(no, String.format("D%03d", (i % 7) + 1));
+                acilServis.doktorAta(no, acilMusaitDoktorlar[10]);
                 acilServis.tedaviBaslat(no);
                 acilServis.tedaviTamamla(no);
                 // ACIL_V4_CIKIS_ORNEKLERI
