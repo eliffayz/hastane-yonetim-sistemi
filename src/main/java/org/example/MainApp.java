@@ -30,6 +30,21 @@ import java.util.function.Supplier;
 
 public class MainApp extends Application {
 
+    private final Hastane ortakHastane =
+            new Hastane("DC MEDİCA", "İstanbul", "", 200);
+
+    private final DosyaYonetimi ortakDosyaYonetimi =
+            new DosyaYonetimi();
+
+    private final AcilServis ortakAcilServis =
+            new AcilServis();
+
+    private final AcilServisDosyaYonetimi acilDosyaYonetimi =
+            new AcilServisDosyaYonetimi();
+
+    private TabPane hastaneSayfasi;
+
+
     private Stage anaPencere;
     private BorderPane anaDuzen;
     private Label sayfaBasligi;
@@ -55,6 +70,45 @@ public class MainApp extends Application {
 
         anaPencere = stage;
         anaDuzen = new BorderPane();
+
+        // Kayitli hastane verilerini uygulama acilisinda yukle
+        if (ortakDosyaYonetimi.dosyaVarMi()) {
+            try {
+                ortakHastane.verileriAktar(
+                        ortakDosyaYonetimi.yukle());
+                System.out.println(
+                        "Kayitli hastane verileri otomatik yuklendi.");
+            } catch (java.io.IOException e) {
+                System.err.println(
+                        "Hastane verileri yuklenemedi: "
+                                + e.getMessage());
+            }
+        }
+
+        // Acil servis kayitlarini dosyadan yukle
+        try {
+            acilDosyaYonetimi.yukle(
+                    ortakAcilServis, ortakHastane);
+        } catch (java.io.IOException e) {
+            System.err.println(
+                    "Acil servis verileri yuklenemedi: "
+                            + e.getMessage());
+        }
+
+        // Demo verilerini yalnizca bir kez olustur
+        if (ortakHastane.hastaAra("DEMO-H001") == null) {
+            DemoVeriOlusturucu.olustur(
+                    ortakHastane, ortakAcilServis);
+
+            try {
+                ortakDosyaYonetimi.kaydet(ortakHastane);
+                acilDosyaYonetimi.kaydet(ortakAcilServis);
+            } catch (java.io.IOException e) {
+                System.err.println(
+                        "Demo verileri kaydedilemedi: "
+                                + e.getMessage());
+            }
+        }
 
         sayfalariHazirla();
 
@@ -87,6 +141,18 @@ public class MainApp extends Application {
         stage.setMinHeight(750);
         stage.setScene(scene);
         stage.setMaximized(true);
+        stage.setOnCloseRequest(e -> {
+            try {
+                ortakDosyaYonetimi.kaydet(ortakHastane);
+                acilDosyaYonetimi.kaydet(ortakAcilServis);
+                System.out.println("Tum hastane verileri kaydedildi.");
+            } catch (java.io.IOException hata) {
+                System.err.println(
+                        "Kapanista kayit hatasi: "
+                                + hata.getMessage());
+            }
+        });
+
         stage.show();
     }
 
@@ -113,8 +179,60 @@ public class MainApp extends Application {
         sayfaKaydet("Acil Servis",
                 () -> hazirlikSayfasi("Acil Servis"));
 
-        sayfaKaydet("Hastane ve Raporlar",
-                () -> hazirlikSayfasi("Hastane ve Raporlar"));
+        sayfaKaydet("Hastane ve Raporlar", () -> {
+
+            if (hastaneSayfasi == null) {
+
+                RaporView raporEkrani =
+                        new RaporView(ortakHastane, ortakAcilServis);
+
+                HastaneView hastaneEkrani = new HastaneView(
+                        ortakHastane,
+                        ortakDosyaYonetimi,
+                        raporEkrani::yenile
+                );
+
+                ScrollPane hastaneScroll =
+                        new ScrollPane(hastaneEkrani);
+
+                hastaneScroll.setFitToWidth(true);
+
+                ScrollPane raporScroll =
+                        new ScrollPane(raporEkrani);
+
+                raporScroll.setFitToWidth(true);
+
+                Tab hastaneTab = new Tab(
+                        "Hastane Yönetimi", hastaneScroll);
+
+                Tab raporTab = new Tab(
+                        "Raporlar ve İstatistikler", raporScroll);
+
+                hastaneSayfasi = new TabPane(
+                        hastaneTab, raporTab);
+
+                hastaneSayfasi.setTabClosingPolicy(
+                        TabPane.TabClosingPolicy.UNAVAILABLE);
+
+                hastaneSayfasi.setStyle(
+                        "-fx-tab-min-width: 180px;"
+                        + "-fx-tab-min-height: 35px;");
+
+                hastaneTab.setOnSelectionChanged(e -> {
+                    if (hastaneTab.isSelected()) {
+                        hastaneEkrani.bilgileriYenile();
+                    }
+                });
+
+                raporTab.setOnSelectionChanged(e -> {
+                    if (raporTab.isSelected()) {
+                        raporEkrani.yenile();
+                    }
+                });
+            }
+
+            return hastaneSayfasi;
+        });
     }
 
     public void sayfaKaydet(String isim, Supplier<Node> sayfa) {

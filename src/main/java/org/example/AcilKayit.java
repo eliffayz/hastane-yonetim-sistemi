@@ -21,9 +21,17 @@ public class AcilKayit {
     private Durum durum;
     private final LocalDateTime kayitZamani;
 
-    // Constructor
+    // Normal constructor
     public AcilKayit(String kayitNo, Hasta hasta,
                      String sikayet, Oncelik oncelik) {
+        this(kayitNo, hasta, sikayet, oncelik,
+                LocalDateTime.now());
+    }
+
+    // Tarihli constructor
+    public AcilKayit(String kayitNo, Hasta hasta,
+                     String sikayet, Oncelik oncelik,
+                     LocalDateTime kayitZamani) {
 
         if (kayitNo == null || kayitNo.isBlank()) {
             throw new IllegalArgumentException(
@@ -35,14 +43,18 @@ public class AcilKayit {
                     "Hasta secilmelidir!");
         }
 
+        if (kayitZamani == null) {
+            throw new IllegalArgumentException(
+                    "Kayit zamani bos olamaz!");
+        }
+
         this.kayitNo = kayitNo;
         this.hasta = hasta;
-
         setSikayet(sikayet);
         setOncelik(oncelik);
 
         this.durum = Durum.BEKLIYOR;
-        this.kayitZamani = LocalDateTime.now();
+        this.kayitZamani = kayitZamani;
     }
 
     // Getter metotlari
