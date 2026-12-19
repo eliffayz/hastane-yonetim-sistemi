@@ -5,8 +5,10 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
@@ -14,6 +16,9 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
+import javafx.scene.media.Media;
+import javafx.scene.media.MediaPlayer;
+import javafx.scene.media.MediaView;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
@@ -23,6 +28,11 @@ import java.net.URL;
 import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -43,6 +53,7 @@ public class MainApp extends Application {
             new AcilServisDosyaYonetimi();
 
     private TabPane hastaneSayfasi;
+    private Runnable hastaneSayfasiYenile = () -> {};
 
 
     private Stage anaPencere;
@@ -54,6 +65,13 @@ public class MainApp extends Application {
     private ScrollPane sohbetScroll;
     private TextField mesajKutusu;
     private Timeline saatZamanlayici;
+    private MediaPlayer tanitimOynatici;
+    private Button bildirimButonu;
+    private final Set<SistemBildirimi> okunanBildirimler = new LinkedHashSet<>();
+
+    private record SistemBildirimi(String baslik, String aciklama,
+                                   String hedef, String ikon) {}
+    private record AramaSonucu(String baslik, String bilgi, String hedef) {}
 
     private final Map<String, Supplier<Node>> sayfalar =
             new LinkedHashMap<>();
@@ -167,76 +185,12 @@ public class MainApp extends Application {
         sayfaKaydet("Hasta Yönetimi",
                 () -> new HastaPaneli(ortakHastane));
 
-        sayfaKaydet("Doktor ve Personel", () -> {
+        sayfaKaydet("Doktor ve Personel", this::personelPaneliniAl);
 
-            if (personelPaneli == null) {
-                personelPaneli = new PersonelPaneli();
-            }
-
-            return personelPaneli;
-        });
-
-        // ACIL_SUNUM_VERISI_V3
-        // Bu kurgusal başlangıç verileri ortak hasta/veri deposu entegrasyonunda değiştirilir.
-        AcilServis acilServis = new AcilServis();
-        java.util.List<Hasta> denemeHastalari = new java.util.ArrayList<>();
-
-        String[][] acilHastaIsimleri = {
-            {"Ayşe", "Yılmaz"}, {"Mehmet", "Kaya"}, {"Selin", "Demir"},
-            {"Ece", "Çelik"}, {"Burak", "Aydın"}, {"Deniz", "Koç"},
-            {"Mert", "Şahin"}, {"Elvan", "Arslan"}, {"Seda", "Yıldız"},
-            {"Kerem", "Öztürk"}, {"Aslı", "Aksoy"}, {"Emre", "Kurt"},
-            {"Derya", "Kılıç"}, {"Can", "Güneş"}, {"Elif", "Özkan"},
-            {"Ozan", "Yalçın"}, {"Zeynep", "Tekin"}, {"Eren", "Bulut"},
-            {"Melis", "Acar"}, {"Berk", "Özer"}, {"Ceren", "Keskin"},
-            {"Onur", "Polat"}, {"Nazlı", "Ergin"}, {"Arda", "Yücel"},
-            {"İlayda", "Sarı"}, {"Umut", "Doğan"}, {"Pelin", "Avcı"},
-            {"Kaan", "Erdem"}, {"Sinem", "Işık"}, {"Alp", "Durmaz"},
-            {"Nil", "Karaca"}, {"Buse", "Korkmaz"}
-        };
-
-        String[] acilKanGruplari = {"A+", "0+", "B+", "AB+", "A-", "0-", "B-", "AB-"};
-        String[] acilSikayetler = {"Baş ağrısı", "Karın ağrısı", "Burkulma",
-                "Baş dönmesi", "Öksürük", "Bel ağrısı", "Bulantı", "Halsizlik"};
-
-        for (int i = 0; i < acilHastaIsimleri.length; i++) {
-            denemeHastalari.add(new Hasta(
-                    acilHastaIsimleri[i][0], acilHastaIsimleri[i][1],
-                    String.format("0000000%04d", i + 1),
-                    String.format("0500000%04d", i + 1),
-                    String.format("H%03d", i + 1),
-                    22 + (i * 7) % 55,
-                    acilKanGruplari[i % acilKanGruplari.length],
-                    "Başvuru kaydı"
-            ));
-        }
-
-        // Öncelik değerleri kurgusal olup yalnızca durum ve sıra işlemlerini göstermek içindir.
-        for (int i = 0; i < 24; i++) {
-            String no = String.format("AC-%03d", i + 1);
-            AcilKayit.Oncelik oncelik = AcilKayit.Oncelik.values()[(i + 1) % 3];
-            acilServis.kayitEkle(no, denemeHastalari.get(i),
-                    acilSikayetler[i % acilSikayetler.length], oncelik);
-
-            if (i < 10) {
-                if (i % 3 == 0) acilServis.doktorAta(no, String.format("D%03d", (i % 7) + 1));
-            } else if (i < 16) {
-                acilServis.doktorAta(no, String.format("D%03d", (i % 7) + 1));
-                acilServis.tedaviBaslat(no);
-            } else if (i < 23) {
-                acilServis.doktorAta(no, String.format("D%03d", (i % 7) + 1));
-                acilServis.tedaviBaslat(no);
-                acilServis.tedaviTamamla(no);
-                // ACIL_V4_CIKIS_ORNEKLERI
-                if (i < 19) acilServis.taburcuEt(no);
-                else if (i < 21) acilServis.sevkEt(no, "İlgili klinik");
-            } else {
-                acilServis.kayitIptalEt(no);
-            }
-        }
-
+        // Acil servis, hasta yönetimi ve raporlar aynı veri kaynağını kullanır.
         sayfaKaydet("Acil Servis",
-                () -> new AcilServisView(acilServis, denemeHastalari));
+                () -> new AcilServisView(
+                        ortakAcilServis, ortakHastane));
 
         sayfaKaydet("Hastane ve Raporlar", () -> {
 
@@ -275,7 +229,7 @@ public class MainApp extends Application {
 
                 hastaneSayfasi.setStyle(
                         "-fx-tab-min-width: 180px;"
-                        + "-fx-tab-min-height: 35px;");
+                                + "-fx-tab-min-height: 35px;");
 
                 hastaneTab.setOnSelectionChanged(e -> {
                     if (hastaneTab.isSelected()) {
@@ -288,10 +242,32 @@ public class MainApp extends Application {
                         raporEkrani.yenile();
                     }
                 });
+
+                // Sekme değişmese bile menüye geri dönünce ortak verileri yeniden oku.
+                hastaneSayfasiYenile = () -> {
+                    if (raporTab.isSelected()) {
+                        raporEkrani.yenile();
+                    } else {
+                        hastaneEkrani.bilgileriYenile();
+                    }
+                };
             }
 
+            hastaneSayfasiYenile.run();
             return hastaneSayfasi;
         });
+    }
+
+    private PersonelPaneli personelPaneliniAl() {
+        if (personelPaneli == null) {
+            personelPaneli = new PersonelPaneli();
+        }
+
+        // Doktor paneli her açıldığında en güncel hastane hastalarını alır.
+        // Kopya liste, ortak Hasta nesnelerini kullanır; yeni demo hasta oluşturmaz.
+        personelPaneli.setHastaKaynak(
+                FXCollections.observableArrayList(ortakHastane.getHastalar()));
+        return personelPaneli;
     }
 
     public void sayfaKaydet(String isim, Supplier<Node> sayfa) {
@@ -312,11 +288,13 @@ public class MainApp extends Application {
                 );
             }
 
+            tanitimVideosunuKapat();
             Node icerik = sayfa.get();
 
             anaDuzen.setCenter(icerik);
 
             sayfaBasligi.setText(sayfaAdi);
+            bildirimSayisiniGuncelle();
 
             menuButonlari.forEach((isim, buton) -> {
 
@@ -408,7 +386,10 @@ public class MainApp extends Application {
 
                 new KeyFrame(
                         Duration.seconds(1),
-                        e -> saatGuncelle.run()
+                        e -> {
+                            saatGuncelle.run();
+                            bildirimSayisiniGuncelle();
+                        }
                 )
         );
 
@@ -428,46 +409,30 @@ public class MainApp extends Application {
         sayfaBasligi = etiket("Ana Sayfa", "header-title");
 
         TextField arama = new TextField();
-
-        arama.setPromptText("Sistemde bölüm ara...");
-        arama.setPrefWidth(260);
+        arama.setPromptText("Hasta, doktor, sicil veya bölüm ara...");
+        arama.setPrefWidth(290);
+        arama.setMinWidth(150);
 
         Button ara = buton("Ara", "primary-button");
-
         ara.setGraphic(ikonOlustur("fas-search"));
         ara.setGraphicTextGap(8);
 
-        Runnable aramaIslemi = () -> {
-
-            String sonuc = sayfaBul(arama.getText());
-
-            if (sonuc != null) {
-
-                sayfaGoster(sonuc);
-                arama.clear();
-
-            } else {
-
-                bilgiGoster("Aradığınız bölüm bulunamadı.");
-            }
-        };
-
+        ContextMenu aramaMenusu = new ContextMenu();
+        Runnable aramaIslemi = () -> aramaSonuclariniGoster(arama, aramaMenusu);
         ara.setOnAction(e -> aramaIslemi.run());
-
         arama.setOnAction(e -> aramaIslemi.run());
+        arama.textProperty().addListener((o, eski, yeni) -> {
+            if (aramaMenusu.isShowing()) aramaIslemi.run();
+        });
+        arama.setOnKeyPressed(e -> {
+            if (e.getCode() == javafx.scene.input.KeyCode.ESCAPE) aramaMenusu.hide();
+        });
 
-        Button bildirim = buton(
-                "Bildirimler", "primary-button"
-        );
-
-        bildirim.setGraphic(ikonOlustur("fas-bell"));
-        bildirim.setGraphicTextGap(8);
-
-        bildirim.setOnAction(e -> bilgiGoster(
-
-                "Bildirim altyapısı diğer modüllerle "
-                        + "entegrasyon aşamasındadır."
-        ));
+        bildirimButonu = buton("Bildirimler", "primary-button");
+        bildirimButonu.setGraphic(ikonOlustur("fas-bell"));
+        bildirimButonu.setGraphicTextGap(8);
+        bildirimButonu.setOnAction(e -> bildirimleriGoster());
+        bildirimSayisiniGuncelle();
 
         Region ikinciBosluk = new Region();
 
@@ -479,7 +444,7 @@ public class MainApp extends Application {
                 ikinciBosluk,
                 arama,
                 ara,
-                bildirim
+                bildirimButonu
         );
 
         altSatir.setAlignment(Pos.CENTER_LEFT);
@@ -489,6 +454,152 @@ public class MainApp extends Application {
         ustMenu.getStyleClass().add("header");
 
         return ustMenu;
+    }
+
+    private List<SistemBildirimi> guncelBildirimler() {
+        List<SistemBildirimi> liste = new ArrayList<>();
+        liste.add(new SistemBildirimi("Hasta kayıtları",
+                ortakHastane.getToplamHastaSayisi() + " hasta sistemde kayıtlı.",
+                "Hasta Yönetimi", "fas-users"));
+        liste.add(new SistemBildirimi("Acil servis özeti",
+                ortakAcilServis.getBekleyenHastaSayisi() + " bekleyen, "
+                        + ortakAcilServis.getTedavidekiHastaSayisi() + " tedavide kayıt.",
+                "Acil Servis", "fas-ambulance"));
+        liste.add(new SistemBildirimi("Hastane istatistikleri",
+                ortakAcilServis.getToplamKayitSayisi() + " acil kayıt; "
+                        + ortakHastane.getYatakKapasitesi() + " yatak kapasitesi.",
+                "Hastane ve Raporlar", "fas-chart-bar"));
+        if (personelPaneli != null) {
+            long toplam = personelPaneli.getKayitlar().stream()
+                    .filter(Doktor.class::isInstance).count();
+            long musait = personelPaneli.getKayitlar().stream()
+                    .filter(Doktor.class::isInstance).filter(Personel::isMusait).count();
+            liste.add(new SistemBildirimi("Doktor kadrosu",
+                    toplam + " doktor, " + musait + " panelde müsait.",
+                    "Doktor ve Personel", "fas-user-md"));
+        }
+        return liste;
+    }
+
+    private void bildirimSayisiniGuncelle() {
+        if (bildirimButonu == null) return;
+        List<SistemBildirimi> liste = guncelBildirimler();
+        // Yalnızca güncel içeriklerin okunma bilgisini tut.
+        okunanBildirimler.retainAll(liste);
+        long okunmayan = liste.stream().filter(b -> !okunanBildirimler.contains(b)).count();
+        bildirimButonu.setText(okunmayan == 0 ? "Bildirimler" : "Bildirimler (" + okunmayan + ")");
+    }
+
+    private void bildirimleriGoster() {
+        List<SistemBildirimi> liste = guncelBildirimler();
+        Dialog<Void> pencere = new Dialog<>();
+        pencere.initOwner(anaPencere);
+        pencere.setTitle("DC MEDICA | Bildirim Merkezi");
+        pencere.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        URL css = getClass().getResource("/css/style.css");
+        if (css != null) pencere.getDialogPane().getStylesheets().add(css.toExternalForm());
+
+        VBox icerik = new VBox(12);
+        icerik.setPadding(new Insets(14));
+        icerik.setPrefWidth(490);
+
+        Label baslik = etiket("Bildirim Merkezi", "page-title");
+        Label alt = etiket("Güncel sistem özeti • Açılışta ve veri değiştiğinde yenilenir.", "subtitle");
+        alt.setWrapText(true);
+        icerik.getChildren().addAll(baslik, alt);
+
+        for (SistemBildirimi b : liste) {
+            boolean yeni = !okunanBildirimler.contains(b);
+            FontIcon simge = ikonOlustur(b.ikon());
+            simge.setIconSize(23);
+            simge.setIconColor(Color.web("#0876A8"));
+            Label ad = etiket(b.baslik() + (yeni ? "  • Yeni" : ""), "card-title");
+            Label detay = etiket(b.aciklama(), "subtitle");
+            detay.setWrapText(true);
+            VBox metin = new VBox(5, ad, detay);
+            HBox.setHgrow(metin, Priority.ALWAYS);
+            Button ac = buton("Aç", "primary-button");
+            ac.setOnAction(e -> {
+                pencere.close();
+                sayfaGoster(b.hedef());
+            });
+            HBox kart = new HBox(12, simge, metin, ac);
+            kart.setAlignment(Pos.CENTER_LEFT);
+            kart.setPadding(new Insets(13));
+            kart.setStyle("-fx-background-color: " + (yeni ? "#EEF7FC" : "#FFFFFF")
+                    + "; -fx-background-radius: 13; -fx-border-color: #D8E5EF; -fx-border-radius: 13;");
+            icerik.getChildren().add(kart);
+        }
+
+        okunanBildirimler.addAll(liste);
+        bildirimSayisiniGuncelle();
+        pencere.getDialogPane().setContent(icerik);
+        pencere.showAndWait();
+    }
+
+    private List<AramaSonucu> aramaSonuclari(String sorgu) {
+        String q = asistanMetni(sorgu);
+        List<AramaSonucu> sonuc = new ArrayList<>();
+        for (String sayfa : sayfalar.keySet()) {
+            if (q.isBlank() || asistanMetni(sayfa).contains(q)
+                    || sayfa.equals(sayfaBul(sorgu))) {
+                sonuc.add(new AramaSonucu(sayfa, "Bölüm", sayfa));
+            }
+        }
+        if (q.isBlank()) return sonuc;
+        for (Hasta h : ortakHastane.getHastalar()) {
+            String metin = asistanMetni(h.getAdSoyad() + " " + h.getHastaNo());
+            if (metin.contains(q)) {
+                sonuc.add(new AramaSonucu(h.getAdSoyad(), "Hasta • " + h.getHastaNo(), "Hasta Yönetimi"));
+            }
+        }
+        for (Personel kisi : personelPaneliniAl().getKayitlar()) {
+            String brans = kisi instanceof Doktor d ? d.getUzmanlikAlani() : "";
+            String metin = asistanMetni(kisi.getAdSoyad() + " " + kisi.getPersonelNo()
+                    + " " + kisi.getDepartman() + " " + brans);
+            if (metin.contains(q)) {
+                String tur = kisi instanceof Doktor ? "Doktor" : "Personel";
+                sonuc.add(new AramaSonucu(kisi.getAdSoyad(),
+                        tur + " • " + kisi.getPersonelNo() + " • " + kisi.getDepartman(),
+                        "Doktor ve Personel"));
+            }
+        }
+        return sonuc;
+    }
+
+    private void aramaSonuclariniGoster(TextField arama, ContextMenu menu) {
+        List<AramaSonucu> sonuclar = aramaSonuclari(arama.getText());
+        menu.getItems().clear();
+        MenuItem baslik = new MenuItem(sonuclar.size() + " sonuç • Bölümü açmak için seçin");
+        baslik.setDisable(true);
+        menu.getItems().add(baslik);
+        for (AramaSonucu s : sonuclar.stream().limit(10).toList()) {
+            Label ad = new Label(s.baslik());
+            ad.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #163B68;");
+            Label bilgi = new Label(s.bilgi());
+            bilgi.setWrapText(true);
+            bilgi.setStyle("-fx-font-size: 11px; -fx-text-fill: #52677B;");
+            VBox satir = new VBox(3, ad, bilgi);
+            satir.setPadding(new Insets(8, 14, 8, 10));
+            satir.setPrefWidth(320);
+            CustomMenuItem secenek = new CustomMenuItem(satir, true);
+            secenek.setOnAction(e -> {
+                menu.hide();
+                sayfaGoster(s.hedef());
+                arama.clear();
+            });
+            menu.getItems().add(secenek);
+        }
+        if (sonuclar.isEmpty()) {
+            MenuItem bos = new MenuItem("Sonuç bulunamadı. Farklı bir ad veya numara yazın.");
+            bos.setDisable(true);
+            menu.getItems().add(bos);
+        } else if (sonuclar.size() > 10) {
+            MenuItem daha = new MenuItem("İlk 10 sonuç gösteriliyor. Aramayı daraltın.");
+            daha.setDisable(true);
+            menu.getItems().add(daha);
+        }
+        if (!menu.isShowing()) menu.show(arama, Side.BOTTOM, 0, 4);
     }
 
     // =====================================
@@ -595,74 +706,7 @@ public class MainApp extends Application {
                 "subtitle"
         );
 
-        HBox hero = new HBox(25);
-
-        hero.getStyleClass().add("hero");
-
-        hero.setAlignment(Pos.CENTER_LEFT);
-
-        hero.setMinHeight(230);
-
-        Label heroBaslik = etiket(
-                "Sağlıkta Güven,\nYönetimde Teknoloji",
-                "hero-title"
-        );
-
-        Label heroMetin = etiket(
-
-                "DC MEDICA ile hasta, personel ve hastane "
-                        + "işlemlerini kolayca yönetin.",
-
-                "hero-text"
-        );
-
-        heroMetin.setWrapText(true);
-
-        Button islemler = buton(
-                "Hasta Yönetimine Git", "primary-button"
-        );
-
-        islemler.setGraphic(
-                ikonOlustur("fas-arrow-right")
-        );
-
-        islemler.setGraphicTextGap(10);
-
-        islemler.setOnAction(
-                e -> sayfaGoster("Hasta Yönetimi")
-        );
-
-        VBox heroIcerik = new VBox(
-                16, heroBaslik, heroMetin, islemler
-        );
-
-        HBox.setHgrow(heroIcerik, Priority.ALWAYS);
-
-        hero.getChildren().add(heroIcerik);
-
-        // Hastane fotografi
-
-        URL fotograf = getClass().getResource(
-                "/images/hastane.png"
-        );
-
-        if (fotograf != null) {
-
-            ImageView gorsel = new ImageView(
-
-                    new Image(fotograf.toExternalForm())
-            );
-
-            gorsel.setFitWidth(420);
-
-            gorsel.setFitHeight(240);
-
-            gorsel.setPreserveRatio(true);
-
-            gorsel.setSmooth(true);
-
-            hero.getChildren().add(gorsel);
-        }
+        StackPane hero = tanitimAlaniOlustur();
 
         Label hizliIslemler = etiket(
                 "Hızlı İşlemler", "page-title"
@@ -744,6 +788,229 @@ public class MainApp extends Application {
         );
 
         return scroll;
+    }
+
+
+    private StackPane tanitimAlaniOlustur() {
+
+        StackPane goruntu = new StackPane();
+        goruntu.getStyleClass().add("hospital-hero");
+
+        goruntu.setMinHeight(520);
+        goruntu.setPrefHeight(520);
+        goruntu.setMaxHeight(520);
+        goruntu.setMaxWidth(Double.MAX_VALUE);
+        goruntu.setMinWidth(0);
+
+        // Yuvarlatılmış köşeler
+        javafx.scene.shape.Rectangle kirpma =
+                new javafx.scene.shape.Rectangle();
+
+        kirpma.widthProperty().bind(goruntu.widthProperty());
+        kirpma.heightProperty().bind(goruntu.heightProperty());
+        kirpma.setArcWidth(36);
+        kirpma.setArcHeight(36);
+
+        goruntu.setClip(kirpma);
+
+        // Hastane fotoğrafı
+        ImageView afis = new ImageView();
+
+        URL fotograf = getClass().getResource(
+                "/images/hastane-ana-ekran.jpg"
+        );
+
+        if (fotograf == null) {
+            fotograf = getClass().getResource(
+                    "/images/hastane.png"
+            );
+        }
+
+        if (fotograf != null) {
+            afis.setImage(new Image(fotograf.toExternalForm()));
+        }
+
+        afis.fitWidthProperty().bind(goruntu.widthProperty());
+        afis.fitHeightProperty().bind(goruntu.heightProperty());
+
+        afis.setPreserveRatio(false);
+        afis.setSmooth(true);
+        afis.setMouseTransparent(true);
+
+        // Video alanı
+        MediaView video = new MediaView();
+
+        video.fitWidthProperty().bind(goruntu.widthProperty());
+        video.fitHeightProperty().bind(goruntu.heightProperty());
+
+        video.setPreserveRatio(false);
+        video.setSmooth(true);
+        video.setOpacity(0);
+        video.setMouseTransparent(true);
+
+        // Yazıların okunmasını sağlayan gölge
+        Region golge = new Region();
+        golge.getStyleClass().add("hospital-overlay");
+        golge.setMouseTransparent(true);
+
+        Label baslik = etiket(
+                "Sağlıkta Güven,\nYönetimde Teknoloji",
+                "hospital-hero-title"
+        );
+
+        Label aciklama = etiket(
+                "DC MEDICA ile sağlık yönetiminde\n"
+                        + "güven, kalite ve teknoloji.",
+                "hospital-hero-text"
+        );
+
+        Button hastaButonu = buton(
+                "Hasta Yönetimine Git",
+                "hospital-hero-button"
+        );
+
+        hastaButonu.setGraphic(
+                ikonOlustur("fas-arrow-right")
+        );
+
+        hastaButonu.setGraphicTextGap(10);
+
+        hastaButonu.setOnAction(
+                e -> sayfaGoster("Hasta Yönetimi")
+        );
+
+        VBox metinler = new VBox(
+                18, baslik, aciklama, hastaButonu
+        );
+
+        metinler.setAlignment(Pos.CENTER_LEFT);
+        metinler.setPadding(new Insets(35));
+        metinler.setMaxWidth(500);
+        metinler.setMaxHeight(Region.USE_PREF_SIZE);
+        metinler.setPickOnBounds(false);
+
+        StackPane.setAlignment(metinler, Pos.CENTER_LEFT);
+
+        goruntu.getChildren().addAll(
+                afis, video, golge, metinler
+        );
+
+        URL kaynak = getClass().getResource(
+                "/videos/dc-medica-tanitim.mp4"
+        );
+
+        if (kaynak != null) {
+
+            try {
+
+                MediaPlayer oynatici = new MediaPlayer(
+                        new Media(kaynak.toExternalForm())
+                );
+
+                tanitimOynatici = oynatici;
+
+                oynatici.setMute(true);
+                oynatici.setAutoPlay(false);
+                oynatici.setCycleCount(MediaPlayer.INDEFINITE);
+
+                video.setMediaPlayer(oynatici);
+
+                FadeTransition gecis =
+                        new FadeTransition(
+                                Duration.millis(650), video
+                        );
+
+                javafx.animation.PauseTransition bekleme =
+                        new javafx.animation.PauseTransition(
+                                Duration.millis(180)
+                        );
+
+                Runnable videoyuGoster = () -> {
+
+                    if (!goruntu.isHover()
+                            || tanitimOynatici != oynatici) {
+                        return;
+                    }
+
+                    gecis.stop();
+                    gecis.setOnFinished(null);
+                    gecis.setFromValue(video.getOpacity());
+                    gecis.setToValue(1);
+                    gecis.playFromStart();
+                };
+
+                oynatici.setOnPlaying(videoyuGoster);
+
+                bekleme.setOnFinished(e -> {
+
+                    if (goruntu.isHover()
+                            && tanitimOynatici == oynatici) {
+
+                        if (oynatici.getStatus()
+                                == MediaPlayer.Status.PLAYING) {
+                            videoyuGoster.run();
+                        } else {
+                            oynatici.play();
+                        }
+                    }
+                });
+
+                // Fare fotoğrafın üzerine geldiğinde
+                goruntu.setOnMouseEntered(e -> {
+
+                    gecis.stop();
+                    gecis.setOnFinished(null);
+                    bekleme.playFromStart();
+                });
+
+                // Fare fotoğraftan ayrıldığında
+                goruntu.setOnMouseExited(e -> {
+
+                    bekleme.stop();
+                    gecis.stop();
+
+                    gecis.setFromValue(video.getOpacity());
+                    gecis.setToValue(0);
+
+                    gecis.setOnFinished(olay -> {
+
+                        if (!goruntu.isHover()
+                                && tanitimOynatici == oynatici) {
+                            oynatici.pause();
+                        }
+                    });
+
+                    gecis.playFromStart();
+                });
+
+                oynatici.setOnError(() -> {
+
+                    bekleme.stop();
+                    gecis.stop();
+                    video.setOpacity(0);
+                });
+
+            } catch (RuntimeException hata) {
+
+                video.setOpacity(0);
+
+                System.err.println(
+                        "Tanıtım videosu açılamadı: "
+                                + hata.getMessage()
+                );
+            }
+        }
+
+        return goruntu;
+    }
+
+
+    private void tanitimVideosunuKapat() {
+        if (tanitimOynatici != null) {
+            MediaPlayer eski = tanitimOynatici;
+            tanitimOynatici = null;
+            eski.dispose();
+        }
     }
 
     // =====================================
@@ -885,7 +1152,7 @@ public class MainApp extends Application {
         mesajKutusu = new TextField();
 
         mesajKutusu.setPromptText(
-                "Sorunuzu yazın..."
+                "Branş, doktor veya şikâyet yazın..."
         );
 
         HBox.setHgrow(
@@ -935,9 +1202,9 @@ public class MainApp extends Application {
 
         mesajEkle(
 
-                "Merhaba! Ben DC MEDICA dijital "
-                        + "asistanınızım. Size nasıl "
-                        + "yardımcı olabilirim?",
+                "Merhaba! Ben DC MEDICA dijital asistanıyım. "
+                        + "Branş, doktor adı veya bölüm yazarak kadroyu inceleyebilirsiniz. "
+                        + "Örneğin: Cildiye doktorları. Bu eğitim amaçlı demo tanı koymaz.",
 
                 false
         );
@@ -1010,6 +1277,11 @@ public class MainApp extends Application {
 
         mesajKutusu.clear();
 
+        if (doktorYanitla(mesaj)) {
+            Platform.runLater(() -> sohbetScroll.setVvalue(1));
+            return;
+        }
+
         String hedef = sayfaBul(mesaj);
 
         if (hedef != null) {
@@ -1043,7 +1315,9 @@ public class MainApp extends Application {
                     "Hasta, doktor, personel, acil servis "
                             + "ve rapor işlemleri konusunda "
                             + "size yardımcı olabilirim. "
-                            + "Hangi bölüme gitmek istiyorsunuz?",
+                            + "Branş veya doktor adı yazabilirsiniz. "
+                            + "Şikâyetiniz için hasta kabul biriminden profesyonel destek alın. "
+                            + "Acil bir durum varsa 112'yi arayın.",
 
                     false
             );
@@ -1052,6 +1326,164 @@ public class MainApp extends Application {
         Platform.runLater(
                 () -> sohbetScroll.setVvalue(1)
         );
+    }
+
+    // Türkçe karakterleri ve noktalama işaretlerini arama için sadeleştir.
+    private static String asistanMetni(String metin) {
+        if (metin == null) return "";
+        return Normalizer.normalize(metin.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .replace('ı', 'i')
+                .replaceAll("[^a-z0-9]+", " ")
+                .strip();
+    }
+
+    private static boolean ifadeVar(String metin, String ifade) {
+        String anahtar = asistanMetni(ifade);
+        return !anahtar.isBlank() && (" " + metin + " ").contains(" " + anahtar + " ");
+    }
+
+    private static boolean ifadelerdenBiriVar(String metin, String... ifadeler) {
+        for (String ifade : ifadeler) {
+            if (ifadeVar(metin, ifade)) return true;
+        }
+        return false;
+    }
+
+    // Bu sözlük yalnızca eğitim demosundaki kadro aramasını kolaylaştırır.
+    // Tıbbi triyaj, tanı, tedavi veya randevu karar mekanizması değildir.
+    private static final Map<String, List<String>> BRANS_TERIMLERI = Map.ofEntries(
+            Map.entry("Dermatoloji", List.of("cildiye", "cilt", "sivilce", "sivilceler", "kaşıntı", "cilt döküntüsü", "akne", "cildim kaşınıyor", "cildimde kızarıklık", "sivilcem var", "kaşınıyorum")),
+            Map.entry("Kulak Burun Boğaz", List.of("kbb", "kulak", "burun", "boğaz", "kulak ağrısı", "boğaz ağrısı", "kulağım ağrıyor", "boğazım ağrıyor", "burnum tıkalı", "burun akıntısı")),
+            Map.entry("Göz Hastalıkları", List.of("göz", "göz doktoru", "gözlük", "gözüm kaşınıyor", "gözüm kızardı")),
+            Map.entry("Ortopedi", List.of("ortopedi", "kemik", "eklem", "diz ağrısı", "dizim ağrıyor", "eklem ağrısı", "bileğim ağrıyor")),
+            Map.entry("Fizik Tedavi", List.of("fizyoterapi", "rehabilitasyon", "fizik tedavi")),
+            Map.entry("Dahiliye", List.of("iç hastalıkları", "dahiliye", "halsizlik", "halsizim", "ateşim var", "karın ağrısı", "karnım ağrıyor")),
+            Map.entry("Pediatri", List.of("pediatri", "çocuk doktoru", "çocuk sağlığı", "çocuk hastalıkları", "çocuğum", "bebeğim")),
+            Map.entry("Kardiyoloji", List.of("kardiyoloji", "kalp doktoru")),
+            Map.entry("Nöroloji", List.of("nöroloji", "sinir hastalıkları", "baş ağrısı", "başım ağrıyor", "migren")),
+            Map.entry("Beyin Cerrahisi", List.of("beyin cerrahisi", "beyin ve sinir cerrahisi")),
+            Map.entry("Gastroenteroloji", List.of("gastroenteroloji", "mide", "mide doktoru", "hazımsızlık", "reflü", "mide ağrısı", "midem ağrıyor", "şişkinlik", "karın ağrısı", "karnım ağrıyor")),
+            Map.entry("Üroloji", List.of("üroloji", "idrar", "ürolog", "idrar yaparken yanma")),
+            Map.entry("Nefroloji", List.of("nefroloji", "böbrek doktoru")),
+            Map.entry("Kadın Hastalıkları", List.of("kadın doğum", "jinekoloji", "kadın hastalıkları", "gebelik takibi")),
+            Map.entry("Göğüs Hastalıkları", List.of("göğüs hastalıkları", "akciğer doktoru", "öksürük", "öksürüyorum")),
+            Map.entry("Endokrinoloji", List.of("endokrinoloji", "tiroit", "tiroid", "diyabet kontrolü")),
+            Map.entry("Psikiyatri", List.of("psikiyatri", "psikiyatrist", "uykusuzluk", "kaygı")),
+            Map.entry("Romatoloji", List.of("romatoloji", "romatizma", "eklem ağrısı")),
+            Map.entry("Radyoloji", List.of("radyoloji", "röntgen", "mr")),
+            Map.entry("Genel Cerrahi", List.of("genel cerrahi")),
+            Map.entry("Enfeksiyon Hastalıkları", List.of("enfeksiyon hastalıkları")),
+            Map.entry("Acil Servis", List.of("acil tıp"))
+    );
+
+    private boolean doktorYanitla(String mesaj) {
+        String metin = asistanMetni(mesaj);
+
+        // Acil belirtilerden söz edildiğinde rutin doktor aramasını başlatma.
+        // Anahtar kelimeler tüm acilleri kapsamaz; aciliyet tespiti yapmaz.
+        if (ifadelerdenBiriVar(metin, "göğüs ağrısı", "göğsüm ağrıyor",
+                "nefes alamıyorum", "nefes alma güçlüğü", "şiddetli nefes darlığı",
+                "bilinç kaybı", "bilinci kapalı", "bayıldı", "ciddi kanama",
+                "konuşma bozukluğu", "ani görme kaybı", "felç",
+                "nöbet geçiriyor", "zehirlenme", "boğulma", "ani şiddetli baş ağrısı",
+                "şiddetli karın ağrısı", "nefes darlığı", "kan kusma",
+                "kendime zarar vermek", "intihar etmek")) {
+            mesajEkle("Bu ifade acil değerlendirme gerektirebilir. "
+                    + "Gerçek bir acil durumda 112'yi arayın; uygulamadan yanıt beklemeyin. "
+                    + "Bu öğrenci projesi acil durumları değerlendiremez.", false);
+            return true;
+        }
+
+        // Mevcut menü komutlarının davranışı değişmesin.
+        if (Set.of("ana sayfa", "hasta yonetimi", "doktor ve personel",
+                "acil servis", "hastane ve raporlar", "raporlar").contains(metin)
+                || (ifadeVar(metin, "acil servis")
+                && ifadelerdenBiriVar(metin, "ekran", "sayfa", "aç", "git"))) {
+            return false;
+        }
+
+        Set<String> bolumler = new LinkedHashSet<>();
+        for (Map.Entry<String, List<String>> kayit : BRANS_TERIMLERI.entrySet()) {
+            if (ifadeVar(metin, kayit.getKey())
+                    || kayit.getValue().stream().anyMatch(terim -> ifadeVar(metin, terim))) {
+                bolumler.add(asistanMetni(kayit.getKey()));
+            }
+        }
+
+        // Reyhan'ın panelindeki canlı listeyi kullan: eklenen ve silinen doktorlar
+        // bir sonraki aramada otomatik olarak sonuçlara yansır.
+        List<Doktor> doktorlar = personelPaneliniAl().getKayitlar().stream()
+                .filter(Doktor.class::isInstance)
+                .map(Doktor.class::cast)
+                .toList();
+
+        List<Doktor> eslesenler = doktorlar.stream()
+                .filter(d -> bolumler.contains(asistanMetni(d.getDepartman()))
+                        || bolumler.contains(asistanMetni(d.getUzmanlikAlani()))
+                        || ifadeVar(metin, d.getDepartman())
+                        || ifadeVar(metin, d.getUzmanlikAlani())
+                        || ifadeVar(metin, d.getAdSoyad())
+                        || ifadeVar(metin, d.getPersonelNo()))
+                .sorted(Comparator.comparing((Doktor d) -> !d.isMusait())
+                        .thenComparing(Doktor::getPersonelNo))
+                .toList();
+
+        if (eslesenler.isEmpty() && bolumler.isEmpty()) return false;
+
+        if (eslesenler.isEmpty()) {
+            mesajEkle("Bu arama için kayıtlı doktor bulunamadı. "
+                    + "Branşı değiştirin veya hasta kabul birimine danışın. "
+                    + "Gerçek bir acil durumda 112'yi arayın.", false);
+            asistanMenuButonu("Doktor ve Personel", "Doktor listesini aç");
+            return true;
+        }
+
+        long musait = eslesenler.stream().filter(Doktor::isMusait).count();
+        String bolumOzeti = eslesenler.stream().map(Doktor::getDepartman)
+                .distinct().sorted().collect(java.util.stream.Collectors.joining(", "));
+        mesajEkle("İncelenebilecek bölüm seçenekleri: " + bolumOzeti + ". "
+                + "Kadro aramanız için " + eslesenler.size() + " doktor bulundu; "
+                + musait + " kayıt panelde müsait işaretli. "
+                + "Bu bir tıbbi yönlendirme veya kesin randevu onayı değildir. "
+                + "Uygun branşı sağlık personeliyle doğrulayın. Acil durumda 112'yi arayın.", false);
+
+        for (Doktor d : eslesenler.stream().limit(8).toList()) {
+            Label ad = new Label("Dr. " + d.getAdSoyad());
+            ad.setWrapText(true);
+            ad.setStyle("-fx-font-weight: bold; -fx-text-fill: #163B68;");
+
+            Label brans = new Label(d.getUzmanlikAlani() + " | " + d.getPersonelNo());
+            brans.setWrapText(true);
+            brans.setStyle("-fx-text-fill: #475569;");
+
+            Label durum = new Label((d.isMusait() ? "Müsait" : "Meşgul")
+                    + " (panel durumu) • " + d.getVardiya());
+            durum.setWrapText(true);
+            durum.setStyle("-fx-text-fill: " + (d.isMusait() ? "#087A4F" : "#9A5B16")
+                    + "; -fx-font-size: 11px;");
+
+            VBox kart = new VBox(5, ad, brans, durum);
+            kart.setMaxWidth(275);
+            kart.setPadding(new Insets(11));
+            kart.setStyle("-fx-background-color: white; -fx-background-radius: 12;"
+                    + "-fx-border-color: #D5E4EF; -fx-border-radius: 12;");
+            mesajAlani.getChildren().add(kart);
+        }
+
+        if (eslesenler.size() > 8) {
+            mesajEkle("İlk 8 eşleşme gösteriliyor. Diğer kayıtlar için personel panelini açın.", false);
+        }
+        asistanMenuButonu("Doktor ve Personel", "Doktor ve Personel panelini aç");
+        return true;
+    }
+
+    private void asistanMenuButonu(String hedef, String baslik) {
+        Button git = buton(baslik, "primary-button");
+        git.setWrapText(true);
+        git.setMaxWidth(275);
+        git.setOnAction(e -> sayfaGoster(hedef));
+        mesajAlani.getChildren().add(git);
     }
 
     private void mesajEkle(
@@ -1300,6 +1732,8 @@ public class MainApp extends Application {
 
     @Override
     public void stop() {
+
+        tanitimVideosunuKapat();
 
         if (saatZamanlayici != null) {
 

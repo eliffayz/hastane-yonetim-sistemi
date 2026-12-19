@@ -201,3 +201,53 @@
 .text-field:focused {
     -fx-border-color: #0076A8;
 }
+
+
+/* DC MEDICA - Yeni ana ekran tasarımı */
+
+.hospital-hero {
+    -fx-background-color: #103653;
+    -fx-background-radius: 18;
+    -fx-effect: dropshadow(
+            gaussian, #10365330, 22, 0, 0, 5
+    );
+}
+
+.hospital-overlay {
+    -fx-background-color: linear-gradient(
+            to right,
+            rgba(8, 30, 52, 0.90) 0%,
+            rgba(8, 30, 52, 0.65) 30%,
+            rgba(8, 30, 52, 0.20) 65%,
+            transparent 100%
+    );
+}
+
+.hospital-hero-title {
+    -fx-font-size: 38px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FFFFFF;
+}
+
+.hospital-hero-text {
+    -fx-font-size: 17px;
+    -fx-text-fill: #E5EFF7;
+    -fx-line-spacing: 5px;
+}
+
+.hospital-hero-button {
+    -fx-background-color: #0076A8;
+    -fx-background-radius: 12;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-padding: 14 24;
+    -fx-cursor: hand;
+}
+
+.hospital-hero-button:hover {
+    -fx-background-color: #0096C7;
+    -fx-effect: dropshadow(
+            gaussian, #0076A850, 12, 0, 0, 3
+    );
+}
