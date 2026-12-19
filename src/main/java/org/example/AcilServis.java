@@ -167,4 +167,25 @@ public class AcilServis {
         System.out.println("Tamamlanan: " + getTamamlananHastaSayisi());
         System.out.println("Iptal edilen: " + getIptalKayitSayisi());
     }
+
+    // ACIL_V4_SERVIS_ISLEMLERI
+    private AcilKayit cikisKaydiBul(String kayitNo) {
+        return getKayitlar().stream()
+                .filter(k -> k.getKayitNo().equals(kayitNo))
+                .findFirst()
+                .orElseThrow(() -> new java.util.NoSuchElementException("Acil kayıt bulunamadı."));
+    }
+
+    public void kayitGuncelle(String kayitNo, String sikayet, AcilKayit.Oncelik oncelik) {
+        cikisKaydiBul(kayitNo).kayitGuncelle(sikayet, oncelik);
+    }
+
+    public void taburcuEt(String kayitNo) {
+        cikisKaydiBul(kayitNo).taburcuEt();
+    }
+
+    public void sevkEt(String kayitNo, String hedef) {
+        cikisKaydiBul(kayitNo).sevkEt(hedef);
+    }
+
 }

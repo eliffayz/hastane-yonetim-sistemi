@@ -1,0 +1,172 @@
+/* Yalnızca AcilServisView ekranına ait ek tasarım. */
+.acil-view, .acil-scroll, .acil-scroll > .viewport {
+    -fx-background-color: #F2F7FA;
+}
+.acil-icerik { -fx-padding: 20; -fx-background-color: #F2F7FA; }
+
+.acil-hero {
+    -fx-background-color: linear-gradient(to right, #103653, #0076A8);
+    -fx-background-radius: 20;
+    -fx-padding: 18 22 18 26;
+}
+.acil-hero-kategori {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #D2F0FA;
+}
+.acil-hero-baslik {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+.acil-hero-aciklama {
+    -fx-font-size: 14px;
+    -fx-text-fill: #EAF4F9;
+}
+.acil-hero-gorsel {
+    -fx-background-color: #398DB1;
+    -fx-background-radius: 14;
+}
+
+.acil-view .acil-kpi, .acil-view .acil-panel {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+    -fx-border-color: #DAE8EF;
+    -fx-border-radius: 16;
+    -fx-effect: dropshadow(gaussian, rgba(16,54,83,0.06), 12, 0.10, 0, 3);
+}
+.acil-view .acil-kpi { -fx-padding: 13; }
+.acil-view .acil-panel { -fx-padding: 17; }
+.acil-kpi-baslik { -fx-text-fill: #557283; -fx-font-size: 12px; }
+.acil-kpi-deger { -fx-text-fill: #103653; -fx-font-size: 27px; -fx-font-weight: bold; }
+.acil-ikon-kutusu { -fx-background-color: #EAF4F9; -fx-background-radius: 10; }
+.acil-panel-baslik { -fx-text-fill: #103653; -fx-font-size: 17px; -fx-font-weight: bold; }
+.acil-alan-baslik { -fx-text-fill: #31556B; -fx-font-size: 12px; -fx-font-weight: bold; }
+.acil-yardim { -fx-text-fill: #607D8B; -fx-font-size: 12px; }
+.acil-secim { -fx-text-fill: #31556B; -fx-font-size: 12px; }
+
+.acil-view .text-field, .acil-view .combo-box, .acil-view .text-area {
+    -fx-background-color: #FFFFFF;
+    -fx-background-insets: 0;
+    -fx-background-radius: 9;
+    -fx-border-color: #CDDFE8;
+    -fx-border-radius: 9;
+    -fx-font-size: 13px;
+    -fx-text-fill: #103653;
+}
+.acil-view .text-field { -fx-padding: 8 10; }
+.acil-view .combo-box { -fx-padding: 3; }
+.acil-view .combo-box .arrow-button { -fx-background-color: transparent; }
+.acil-view .combo-box .list-cell { -fx-text-fill: #103653; -fx-padding: 6; }
+.acil-view .combo-box .list-cell:empty { -fx-text-fill: #607D8B; }
+.acil-view .combo-box-popup .list-view .list-cell:filled:hover,
+.acil-view .combo-box-popup .list-view .list-cell:filled:selected {
+    -fx-background-color: #EAF4F9;
+    -fx-text-fill: #103653;
+}
+.acil-view .text-area .content {
+    -fx-background-color: white;
+    -fx-background-radius: 9;
+}
+.acil-view .text-field:focused, .acil-view .combo-box:focused, .acil-view .text-area:focused {
+    -fx-border-color: #0076A8;
+}
+.acil-view .acil-primary, .acil-view .acil-secondary {
+    -fx-background-radius: 9;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 10 13;
+    -fx-cursor: hand;
+}
+.acil-view .acil-primary { -fx-background-color: #0076A8; -fx-text-fill: white; }
+.acil-view .acil-primary:hover { -fx-background-color: #005E87; }
+.acil-view .acil-secondary {
+    -fx-background-color: #EAF4F9;
+    -fx-text-fill: #103653;
+    -fx-border-color: #D3E5EE;
+    -fx-border-radius: 9;
+}
+.acil-view .acil-secondary:hover { -fx-background-color: #DCEEF6; }
+.acil-view .button:disabled { -fx-opacity: 0.48; -fx-cursor: default; }
+
+.acil-view .table-view {
+    -fx-background-color: white;
+    -fx-background-insets: 0;
+    -fx-background-radius: 10;
+    -fx-border-color: #DCE8EE;
+    -fx-border-radius: 10;
+    -fx-table-cell-border-color: transparent;
+}
+.acil-view .table-view .column-header-background {
+    -fx-background-color: #EAF4F9;
+    -fx-background-radius: 9 9 0 0;
+}
+.acil-view .table-view .column-header, .acil-view .table-view .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-size: 40px;
+}
+.acil-view .table-view .column-header .label {
+    -fx-text-fill: #103653;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-alignment: center-left;
+    -fx-padding: 0 6;
+}
+.acil-view .table-row-cell {
+    -fx-background-color: white;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent transparent #EDF3F6 transparent;
+    -fx-cell-size: 42px;
+}
+.acil-view .table-row-cell:filled:odd { -fx-background-color: #F7FAFC; }
+.acil-view .table-row-cell:filled:hover { -fx-background-color: #EDF6FA; }
+.acil-view .table-row-cell:filled:selected { -fx-background-color: #DAEDF6; }
+.acil-view .table-cell { -fx-text-fill: #103653; -fx-font-size: 12px; -fx-alignment: center-left; }
+.acil-view .table-row-cell:selected .table-cell { -fx-text-fill: #103653; }
+.acil-bos-ikon { -fx-background-color: #EAF4F9; -fx-background-radius: 18; }
+
+.acil-rozet {
+    -fx-background-radius: 12;
+    -fx-padding: 4 9;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+.acil-rozet-kirmizi { -fx-background-color: #FCE7EA; -fx-text-fill: #A61C36; }
+.acil-rozet-sari { -fx-background-color: #FFF3D9; -fx-text-fill: #825C10; }
+.acil-rozet-yesil { -fx-background-color: #E4F5EA; -fx-text-fill: #17653C; }
+.acil-rozet-mavi { -fx-background-color: #E1F1FA; -fx-text-fill: #00618D; }
+.acil-rozet-gri { -fx-background-color: #EFF3F5; -fx-text-fill: #607D8B; }
+.acil-bildirim {
+    -fx-text-fill: #17653C;
+    -fx-background-color: #E4F5EA;
+    -fx-background-radius: 8;
+    -fx-padding: 7 10;
+    -fx-font-size: 12px;
+}
+
+
+
+
+.acil-form-hata {
+    -fx-text-fill: #A61C36;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+.acil-view.dialog-pane {
+    -fx-background-color: #F2F7FA;
+}
+.acil-view.dialog-pane .header-panel {
+    -fx-background-color: #EAF4F9;
+}
+.acil-view.dialog-pane .header-panel .label {
+    -fx-text-fill: #103653;
+    -fx-font-weight: bold;
+}
+
+
+.acil-detay-deger { -fx-text-fill: #103653; -fx-font-size: 13px; }
+.acil-view .list-view { -fx-background-color: white; -fx-border-color: #DCE8EE; -fx-border-radius: 8; }
+.acil-view .list-view .list-cell { -fx-padding: 7 10; -fx-text-fill: #31556B; -fx-font-size: 12px; }
+.acil-view .list-view .list-cell:filled:odd { -fx-background-color: #F2F7FA; }
+.acil-view .list-view .list-cell:filled:selected { -fx-background-color: #DAEDF6; -fx-text-fill: #103653; }
