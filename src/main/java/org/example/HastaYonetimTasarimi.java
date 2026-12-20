@@ -294,8 +294,8 @@ public class HastaYonetimTasarimi extends ScrollPane {
         ikonKutu.setStyle("-fx-background-color:" + acikRenk
                 + ";-fx-background-radius:50;");
 
-        javafx.scene.layout.Region bosluk =
-                new javafx.scene.layout.Region();
+        Region bosluk =
+                new Region();
         HBox.setHgrow(bosluk, Priority.ALWAYS);
 
         HBox kutu = new HBox(10,
@@ -1143,8 +1143,8 @@ public class HastaYonetimTasarimi extends ScrollPane {
 
         ScrollPane odemeScroll = new ScrollPane(ana);
         odemeScroll.setFitToWidth(true);
-        odemeScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        odemeScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        odemeScroll.setHbarPolicy(ScrollBarPolicy.AS_NEEDED);
+        odemeScroll.setVbarPolicy(ScrollBarPolicy.AS_NEEDED);
 
         odemeScroll.setFitToHeight(true);
 
@@ -1318,21 +1318,38 @@ public class HastaYonetimTasarimi extends ScrollPane {
                 hasta.randevuTarihi, hasta.kayitTarihi,
                 0, hasta.tcNo, hasta.eposta, hasta.sikayet);
 
-        if (!kaliciIslem(() -> hastalar.set(index, guncel))) return;
-
+        OdemeKaydi kayit = new OdemeKaydi(
+                "DC-" + java.util.UUID.randomUUID().toString().toUpperCase(Locale.ROOT),
+                hasta.hastaNo, java.math.BigDecimal.valueOf(tutar), yontem, LocalDateTime.now());
+        try {
+            OdemeDosyaYonetimi.hazirla(kayit);
+        } catch (IOException ex) {
+            bilgiPenceresi(Alert.AlertType.ERROR, "Ödeme kaydedilemedi", ex.getMessage());
+            return;
+        }
+        if (!kaliciIslem(() -> hastalar.set(index, guncel))) {
+            try { OdemeDosyaYonetimi.iptal(kayit); }
+            catch (IOException ex) { System.err.println(ex.getMessage()); }
+            return;
+        }
         seciliHasta = guncel;
         verileriYenile();
-
-        odemeFisiGoster(guncel, tutar, yontem);
+        try {
+            OdemeDosyaYonetimi.tamamla(kayit);
+        } catch (IOException ex) {
+            bilgiPenceresi(Alert.AlertType.ERROR, "Finans kaydı bekliyor",
+                    "Hasta borcu kapatıldı ancak finans kaydı tamamlanamadı. İşlem: " + kayit.islemNo());
+            return;
+        }
+        odemeFisiGoster(guncel, tutar, yontem, kayit);
     }
 
     private void odemeFisiGoster(HastaKart hasta, int tutar,
-                                 String yontem) {
+                                 String yontem, OdemeKaydi kayit) {
 
-        String fisNo = "DC-" + java.util.UUID.randomUUID()
-                .toString().substring(0, 8).toUpperCase(Locale.ROOT);
+        String fisNo = kayit.islemNo();
 
-        String tarih = LocalDateTime.now().format(
+        String tarih = kayit.tarih().format(
                 DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"));
 
         Dialog<ButtonType> fis = new Dialog<>();
@@ -2141,7 +2158,7 @@ public class HastaYonetimTasarimi extends ScrollPane {
             sikayetMetni.setMaxWidth(Double.MAX_VALUE);
             ScrollPane sikayetOzet = new ScrollPane(sikayetMetni);
             sikayetOzet.setFitToWidth(true);
-            sikayetOzet.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            sikayetOzet.setHbarPolicy(ScrollBarPolicy.NEVER);
             sikayetOzet.setPrefHeight(75);
             sikayetOzet.setStyle("-fx-background-color:transparent;");
             bilgiler.getChildren().addAll(bolumBasligi("Doktor İçin Ön Bilgi"), sikayetOzet);
