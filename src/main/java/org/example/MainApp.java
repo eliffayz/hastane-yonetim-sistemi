@@ -200,7 +200,8 @@ public class MainApp extends Application {
         sayfaKaydet("Hasta Yönetimi",
                 () -> new HastaYonetimTasarimi(ortakHastane, ortakDosyaYonetimi,
                         hastaNo -> ortakAcilServis.getKayitlar().stream().anyMatch(
-                                k -> hastaNo.equalsIgnoreCase(k.getHasta().getHastaNo()))));
+                                k -> hastaNo.equalsIgnoreCase(k.getHasta().getHastaNo())),
+                        personelPaneliniAl()));
 
         sayfaKaydet("Doktor ve Personel", this::personelPaneliniAl);
 
