@@ -33,6 +33,7 @@ public class HastaneView extends VBox {
     private final Label aktifMuayeneSayisi = new Label();
 
     private final FlowPane birimListesi = new FlowPane(10, 10);
+    private final VBox akilliUyariListesi = new VBox(10);
     private final DosyaYonetimi dosyaYonetimi;
     private final Runnable raporYenileme;
 
@@ -53,8 +54,11 @@ public class HastaneView extends VBox {
             new ListView<>();
     // Yatak yönetimi paneli
     private final GridPane yatakIzgarasi = new GridPane();
+    private int yatakSutunSayisi = 8;
     // Kat filtreleme
     private final ComboBox<String> katSecimi = new ComboBox<>();
+    private final ComboBox<String> yatakDurumSecimi = new ComboBox<>();
+    private final Label yatakFiltreSonucu = new Label();
     private final Label toplamYatakEtiketi = new Label();
     private final Label doluYatakEtiketi = new Label();
     private final Label bosYatakEtiketi = new Label();
@@ -91,37 +95,41 @@ public class HastaneView extends VBox {
     private static final String ALTIN = "#B18B45";
 
     private void ekranOlustur() {
-        Label baslik = etiket("Hastane Yönetimi", "page-title");
-        Label aciklama = etiket("Kurum bilgileri ve veri işlemleri", "subtitle");
-        VBox baslikMetni = new VBox(3, baslik, aciklama);
-        HBox baslikAlani = new HBox(14, ikonKutu("hospital", true), baslikMetni);
-        baslikAlani.setAlignment(Pos.CENTER_LEFT);
-
         StackPane banner = ustBanner();
+
         GridPane istatistikler = new GridPane();
         istatistikler.setHgap(12);
         istatistikler.setVgap(12);
-        istatistikler.getColumnConstraints().addAll(sutun(50), sutun(50));
-        istatistikler.getRowConstraints().addAll(satir(50), satir(50));
-        istatistikler.add(istatistikKarti("Toplam Hasta", hastaSayisi, "users", LACIVERT), 0, 0);
-        istatistikler.add(istatistikKarti("Yatak Kapasitesi", yatakSayisi, "bed", LACIVERT), 1, 0);
-        istatistikler.add(istatistikKarti("Bugünkü Kayıt", bugunkuKayit, "clipboard", LACIVERT), 0, 1);
-        istatistikler.add(istatistikKarti("Veri Durumu", dosyaDurumu, "database", LACIVERT), 1, 1);
-        istatistikler.setMinHeight(190);
 
-        GridPane ustAlan = new GridPane();
+        List<HBox> kartlar = List.of(
+                istatistikKarti("Toplam Hasta", hastaSayisi,
+                        "users", "#0099C2"),
+                istatistikKarti("Yatak Kapasitesi", yatakSayisi,
+                        "bed", "#0076A8"),
+                istatistikKarti("Bugünkü Kayıt", bugunkuKayit,
+                        "clipboard", "#009E6F"),
+                istatistikKarti("Veri Durumu", dosyaDurumu,
+                        "database", "#E3A200")
+        );
+
+        istatistikYerlesimi(istatistikler, kartlar);
+
+        widthProperty().addListener((o, a, b) ->
+                istatistikYerlesimi(istatistikler, kartlar)
+        );
+
         GridPane yonetimAlani = new GridPane();
         VBox bilgiler = hastaneBilgileriKarti();
         VBox veri = dosyaIslemleriKarti();
 
         // Pencere daraldığında kartlar alt alta geçer.
-        ikiPanel(ustAlan, banner, istatistikler, 53, true);
+
         ikiPanel(yonetimAlani, bilgiler, veri, 54, true);
         widthProperty().addListener((obs, eski, yeni) -> {
             boolean eskiGenis = eski.doubleValue() >= 820;
             boolean yeniGenis = yeni.doubleValue() >= 820;
             if (eski.doubleValue() == 0 || eskiGenis != yeniGenis) {
-                ikiPanel(ustAlan, banner, istatistikler, 53, yeniGenis);
+
                 ikiPanel(yonetimAlani, bilgiler, veri, 54, yeniGenis);
             }
         });
@@ -133,8 +141,10 @@ public class HastaneView extends VBox {
         durumMesaji.setManaged(false);
 
         getChildren().addAll(
-                baslikAlani,
-                ustAlan,
+                banner,
+                bolumBasligi("Hastane Genel Durumu", "hospital"),
+                istatistikler,
+                hastaneUyariKarti(),
                 yonetimAlani,
                 birimYonetimiKarti(),
                 yatakYonetimiKarti(),
@@ -156,180 +166,734 @@ public class HastaneView extends VBox {
                 "-fx-text-fill: #60788B; -fx-font-size: 13px;"
         );
 
-        String[] birimler = {
-                "Genel Servis",
-                "Dahiliye",
-                "Cerrahi Servis",
-                "Özel Hasta Odaları"
-        };
+        kart.getChildren().addAll(
+                bolumBasligi("Hastane Birimleri", "hospital"),
+                aciklama, birimListesi
+        );
+        birimKartlariniYenile();
+        return kart;
+    }
 
-        String[] aciklamalar = {
-                "1. Kat | Genel hasta bakım hizmetleri",
-                "2. Kat | Dahiliye ve iç hastalıkları",
-                "3. Kat | Cerrahi hasta hizmetleri",
-                "4. Kat | Özel hasta odaları"
-        };
+
+    private Image birimGorseli;
+
+    private StackPane birimKapak(int kat, int dolu, int toplam) {
+
+        StackPane kapak = new StackPane();
+
+        kapak.setMinHeight(160);
+        kapak.setPrefHeight(160);
+        kapak.setMaxHeight(160);
+        kapak.setMinWidth(0);
+
+        kapak.setStyle(
+                "-fx-background-color: #103653;"
+        );
+
+        Rectangle clip = new Rectangle();
+
+        clip.widthProperty().bind(kapak.widthProperty());
+        clip.heightProperty().bind(kapak.heightProperty());
+        clip.setArcWidth(20);
+        clip.setArcHeight(20);
+
+        kapak.setClip(clip);
+
+        if (birimGorseli == null) {
+
+            var url = getClass().getResource(
+                    "/images/hastane-birimler.png"
+            );
+
+            if (url != null) {
+                birimGorseli = new Image(url.toExternalForm());
+            }
+        }
+
+        if (birimGorseli != null
+                && !birimGorseli.isError()
+                && birimGorseli.getWidth() > 0) {
+
+            ImageView resim = new ImageView(birimGorseli);
+
+            resim.setManaged(false);
+            resim.setSmooth(true);
+
+            int parca = (kat - 1) % 4;
+
+            Runnable kirp = () -> {
+
+                double w = kapak.getWidth();
+                double h = kapak.getHeight();
+
+                if (w <= 0 || h <= 0) {
+                    return;
+                }
+
+                double pw = birimGorseli.getWidth() / 2;
+                double ph = birimGorseli.getHeight() / 2;
+
+                double px = (parca % 2) * pw;
+                double py = (parca / 2) * ph;
+
+                double oran = Math.max(
+                        w / (pw - 2),
+                        h / (ph - 2)
+                );
+
+                double sw = w / oran;
+                double sh = h / oran;
+
+                resim.setViewport(new Rectangle2D(
+                        px + (pw - sw) / 2,
+                        py + (ph - sh) / 2,
+                        sw, sh
+                ));
+
+                resim.setFitWidth(w);
+                resim.setFitHeight(h);
+                resim.relocate(0, 0);
+            };
+
+            kapak.widthProperty().addListener(
+                    (o, a, b) -> kirp.run()
+            );
+
+            kapak.heightProperty().addListener(
+                    (o, a, b) -> kirp.run()
+            );
+
+            kapak.getChildren().add(resim);
+
+            kirp.run();
+        }
+
+        Region perde = new Region();
+
+        perde.setStyle(
+                "-fx-background-color: linear-gradient(to bottom,"
+                + "rgba(5,43,66,0.05),"
+                + "rgba(5,43,66,0.82));"
+        );
+
+        kapak.getChildren().add(perde);
+
+        Label isim = new Label(birimAdi(kat) + " →");
+
+        isim.setWrapText(true);
+        isim.setStyle(
+                "-fx-font-size: 20px;"
+                + "-fx-font-weight: bold;"
+                + "-fx-text-fill: white;"
+        );
+
+        Label alt = new Label(
+                kat + ". Kat  |  " + dolu
+                + "/" + toplam + " dolu yatak"
+        );
+
+        alt.setStyle(
+                "-fx-font-size: 12px;"
+                + "-fx-text-fill: #D8EDF6;"
+        );
+
+        VBox metin = new VBox(5, isim, alt);
+        metin.setPadding(new Insets(15));
+
+        metin.setMaxHeight(Region.USE_PREF_SIZE);
+        kapak.getChildren().add(metin);
+
+        StackPane.setAlignment(metin, Pos.BOTTOM_LEFT);
+
+        return kapak;
+    }
+
+    private void birimKartlariniYenile() {
 
         birimListesi.getChildren().clear();
 
-        for (int kat = 1; kat <= 4; kat++) {
+        for (int kat = 1; kat <= katSayisi(); kat++) {
+
             final int secilenKat = kat;
 
-            int baslangic = (kat - 1) * 50 + 1;
-            int bitis = Math.min(
-                    kat * 50,
-                    hastane.getYatakKapasitesi()
+            int bas = (kat - 1) * 50 + 1;
+            int bit = Math.min(
+                    kat * 50, hastane.getYatakKapasitesi()
             );
 
-            if (baslangic > bitis) {
-                continue;
-            }
-
-            int toplam = bitis - baslangic + 1;
+            int toplam = bit - bas + 1;
             int dolu = 0;
+            int temizlik = 0;
+            int bakim = 0;
 
-            for (int i = baslangic; i <= bitis; i++) {
-                if (hastane.yataktakiHasta(i) != null) {
-                    dolu++;
+            for (int i = bas; i <= bit; i++) {
+
+                switch (hastane.getYatakDurumu(i)) {
+                    case DOLU -> dolu++;
+                    case TEMIZLIKTE -> temizlik++;
+                    case BAKIMDA -> bakim++;
+                    default -> {}
                 }
             }
 
-            int bos = toplam - dolu;
+            int bos = toplam - dolu - temizlik - bakim;
 
             double oran = toplam == 0
                     ? 0 : dolu * 100.0 / toplam;
 
-            VBox birimKart = new VBox(10);
-            birimKart.setPrefWidth(290);
-            birimKart.setMinWidth(260);
-            birimKart.setMaxWidth(310);
-            birimKart.setPadding(new Insets(16));
+            VBox kart = new VBox(10);
 
-            birimKart.setStyle(
+            kart.setPrefWidth(290);
+            kart.setMinWidth(260);
+            kart.setMaxWidth(360);
+            kart.setPadding(new Insets(10));
+
+            kart.setStyle(
                     "-fx-background-color: white;"
-                            + "-fx-background-radius: 13;"
-                            + "-fx-border-color: #DCE7EE;"
-                            + "-fx-border-radius: 13;"
+                    + "-fx-background-radius: 13;"
+                    + "-fx-border-color: #DCE7EE;"
+                    + "-fx-border-radius: 13;"
+                    + "-fx-cursor: hand;"
+                    + "-fx-effect: dropshadow(gaussian, rgba(16,54,83,0.10), 10, 0, 0, 3);"
             );
 
-            Label isim = new Label(birimler[kat - 1]);
-            isim.setStyle(
-                    "-fx-font-size: 16px;"
-                            + "-fx-font-weight: bold;"
-                            + "-fx-text-fill: #103653;"
+            StackPane kapak = birimKapak(
+                    kat, dolu, toplam
             );
 
-            Label detay = new Label(aciklamalar[kat - 1]);
-            detay.setWrapText(true);
-            detay.setStyle(
-                    "-fx-font-size: 11px;"
-                            + "-fx-text-fill: #60788B;"
+            Label bilgi = new Label(
+                    "Boş: " + bos + "   |   Dolu: " + dolu
             );
 
-            Label kapasite = new Label(
-                    "Toplam yatak: " + toplam
+            bilgi.setStyle(
+                    "-fx-text-fill: #103653;"
+                    + "-fx-font-weight: bold;"
             );
 
-            Label doluBilgi = new Label(
-                    "Dolu yatak: " + dolu
+            Label hizmetDisi = new Label(
+                    "Temizlikte: " + temizlik
+                    + "   |   Bakımda: " + bakim
             );
 
-            Label bosBilgi = new Label(
-                    "Boş yatak: " + bos
+            hizmetDisi.setStyle(
+                    "-fx-text-fill: #60788B;"
+                    + "-fx-font-size: 12px;"
             );
 
-            Label doluluk = new Label(
-                    String.format(
-                            java.util.Locale.forLanguageTag("tr-TR"),
-                            "Doluluk: %%%.1f",
-                            oran
-                    )
-            );
+            ProgressBar ilerleme =
+                    new ProgressBar(oran / 100.0);
 
-            for (Label bilgi : List.of(
-                    kapasite, doluBilgi, bosBilgi, doluluk
-            )) {
-                bilgi.setStyle(
-                        "-fx-font-size: 12px;"
-                                + "-fx-text-fill: #31556B;"
-                );
-            }
-
-            ProgressBar ilerleme = new ProgressBar(oran / 100.0);
-            ilerleme.setPrefHeight(10);
-            ilerleme.setMaxWidth(Double.MAX_VALUE);
-            ilerleme.setStyle("-fx-accent: #B18B45;");
             ilerleme.setMaxWidth(Double.MAX_VALUE);
 
-            birimKart.getChildren().addAll(
-                    isim,
-                    detay,
-                    new Separator(),
-                    kapasite,
-                    doluBilgi,
-                    bosBilgi,
-                    ilerleme,
-                    doluluk
+            ilerleme.setStyle(
+                    "-fx-accent: #0099C2;"
             );
-            final int secilenBirim = secilenKat - 1;
-            final int doluYatak = dolu;
-            birimKart.setOnMouseClicked(e -> {
 
-                StringBuilder hastaBilgileri = new StringBuilder();
+            Label doluluk = new Label(String.format(
+                    java.util.Locale.forLanguageTag("tr-TR"),
+                    "Doluluk: %%%.1f", oran
+            ));
 
-                for (int yatakNo = baslangic;
-                     yatakNo <= bitis;
-                     yatakNo++) {
-
-                    String hastaNo = hastane.yataktakiHasta(yatakNo);
-
-                    if (hastaNo != null) {
-                        hastaBilgileri.append(
-                                        "Yatak ").append(yatakNo)
-                                .append(" : ").append(hastaNo)
-                                .append("\n");
-                    }
-                }
-
-                Alert detayPenceresi = new Alert(Alert.AlertType.INFORMATION);
-
-                detayPenceresi.setTitle("Birim Detayları");
-                detayPenceresi.setHeaderText(birimler[secilenBirim]);
-
-                detayPenceresi.setContentText(
-                        aciklamalar[secilenBirim]
-                                + "\n\nToplam yatak: " + toplam
-                                + "\nDolu yatak: " + doluYatak
-                                + "\nBoş yatak: " + bos
-                                + "\nDoluluk: %" + String.format(
-                                java.util.Locale.forLanguageTag("tr-TR"),
-                                "%.1f", oran)
-                                + "\n\nHasta Listesi:\n"
-                                + (hastaBilgileri.length() == 0
-                                ? "Bu birimde kayıtlı hasta bulunmuyor."
-                                : hastaBilgileri.toString())
-                );
-
-                detayPenceresi.showAndWait();
-            });
-
-            birimKart.setStyle(
-                    "-fx-background-color: white;"
-                            + "-fx-background-radius: 13;"
-                            + "-fx-border-color: #DCE7EE;"
-                            + "-fx-border-radius: 13;"
-                            + "-fx-cursor: hand;"
+            doluluk.setStyle(
+                    "-fx-text-fill: #526B7C;"
+                    + "-fx-font-size: 12px;"
             );
-            birimListesi.getChildren().add(birimKart);
+
+            VBox detay = new VBox(
+                    8, bilgi, hizmetDisi, ilerleme, doluluk
+            );
+
+            detay.setPadding(new Insets(0, 6, 6, 6));
+
+            kart.getChildren().addAll(kapak, detay);
+
+            kart.setOnMouseClicked(
+                    e -> birimDetayPenceresi(secilenKat)
+            );
+
+            birimListesi.getChildren().add(kart);
         }
+    }
+
+
+    private VBox hastaneUyariKarti() {
+
+        VBox kart = new VBox(12);
+
+        kartTasarimi(kart);
 
         kart.getChildren().addAll(
-                bolumBasligi("Hastane Birimleri", "hospital"),
-                aciklama,
-                birimListesi
+                bolumBasligi("Akıllı Hastane Uyarıları", "clipboard"),
+                akilliUyariListesi
         );
 
         return kart;
+    }
+
+    private void uyariSatiri(
+            String baslik, String detay,
+            String zemin, String renk, String ikon) {
+
+        StackPane simge = new StackPane(
+                ikonCiz(ikon, renk)
+        );
+
+        simge.setMinSize(38, 38);
+        simge.setMaxSize(38, 38);
+
+        Label ana = new Label(baslik);
+
+        ana.setStyle(
+                "-fx-font-weight: bold;"
+                + "-fx-font-size: 14px;"
+                + "-fx-text-fill: " + renk + ";"
+        );
+
+        ana.setWrapText(true);
+
+        Label alt = new Label(detay);
+
+        alt.setWrapText(true);
+
+        alt.setStyle(
+                "-fx-font-size: 12px;"
+                + "-fx-text-fill: #60788B;"
+        );
+
+        VBox bilgi = new VBox(4, ana, alt);
+
+        HBox.setHgrow(bilgi, Priority.ALWAYS);
+
+        HBox satir = new HBox(12, simge, bilgi);
+
+        satir.setAlignment(Pos.CENTER_LEFT);
+        satir.setPadding(new Insets(12));
+
+        satir.setStyle(
+                "-fx-background-color: " + zemin + ";"
+                + "-fx-background-radius: 10;"
+        );
+
+        akilliUyariListesi.getChildren().add(satir);
+    }
+
+    private void hastaneUyarilariniYenile() {
+
+        akilliUyariListesi.getChildren().clear();
+
+        for (int kat = 1; kat <= katSayisi(); kat++) {
+
+            int bas = (kat - 1) * 50 + 1;
+            int son = Math.min(kat * 50, hastane.getYatakKapasitesi());
+
+            int toplam = son - bas + 1;
+            int dolu = 0;
+            int bos = 0;
+
+            for (int i = bas; i <= son; i++) {
+
+                var durum = hastane.getYatakDurumu(i);
+
+                if (durum == Hastane.YatakDurumu.DOLU) {
+                    dolu++;
+                }
+
+                if (durum == Hastane.YatakDurumu.BOS) {
+                    bos++;
+                }
+            }
+
+            double oran = toplam == 0
+                    ? 0 : dolu * 100.0 / toplam;
+
+            if (bos == 0 && toplam > 0) {
+
+                uyariSatiri(
+                        birimAdi(kat) + " servisinde hazır yatak yok.",
+                        "Yeni yatış için uygun yatak kontrolü gerekiyor.",
+                        "#FCE8E8", "#B83232", "bed"
+                );
+
+            } else if (oran >= 85) {
+
+                uyariSatiri(
+                        birimAdi(kat) + " doluluk uyarısı",
+                        String.format(
+                                java.util.Locale.forLanguageTag("tr-TR"),
+                                "Doluluk oranı %%%.1f. Hazır yatak: %d",
+                                oran, bos
+                        ),
+                        "#FFF3CF", "#9D7409", "bed"
+                );
+            }
+        }
+
+        int temizlik = hastane.getTemizlikYatakSayisi();
+        int bakim = hastane.getBakimYatakSayisi();
+
+        if (temizlik > 0) {
+
+            uyariSatiri(
+                    temizlik + " yatak temizlik bekliyor.",
+                    "Temizlik tamamlandığında yataklar kullanıma açılabilir.",
+                    "#FFF3CF", "#9D7409", "clipboard"
+            );
+        }
+
+        if (bakim > 0) {
+
+            uyariSatiri(
+                    bakim + " yatak bakımda.",
+                    "Bu yataklara hasta atanamaz.",
+                    "#E7ECF1", "#60788B", "bed"
+            );
+        }
+
+        try {
+
+            if (dosyaYonetimi.dosyaVarMi()) {
+
+                var sonKayit = Files.getLastModifiedTime(
+                        dosyaYonetimi.getDosyaYolu()
+                ).toInstant();
+
+                long saat = java.time.Duration.between(
+                        sonKayit, java.time.Instant.now()
+                ).toHours();
+
+                if (saat >= 24) {
+                    uyariSatiri(
+                            "Veri kayıt hatırlatması",
+                            "Son kayıt dosyası 24 saatten eski.",
+                            "#E5F1F8", "#0076A8", "database"
+                    );
+                }
+
+            } else {
+
+                uyariSatiri(
+                        "Kayıt dosyası henüz oluşturulmamış.",
+                        "Verilerinizi kaydetmeyi unutmayın.",
+                        "#E5F1F8", "#0076A8", "database"
+                );
+            }
+
+        } catch (IOException hata) {
+
+            uyariSatiri(
+                    "Veri dosyası kontrol edilemedi.",
+                    "Dosya durumunu kontrol edin.",
+                    "#FFF3CF", "#9D7409", "database"
+            );
+        }
+
+        if (akilliUyariListesi.getChildren().isEmpty()) {
+
+            uyariSatiri(
+                    "Aktif uyarı bulunmuyor.",
+                    "Tanımlı kapasite ve kayıt uyarıları normal.",
+                    "#E5F4EC", "#16805D", "clipboard"
+            );
+        }
+    }
+
+    private String yatisSuresi(String hastaNo) {
+
+        return hastane.getAktifYatisZamani(hastaNo)
+                .map(zaman -> {
+
+                    long dakika = Math.max(0,
+                            java.time.Duration.between(
+                                    zaman,
+                                    java.time.LocalDateTime.now()
+                            ).toMinutes()
+                    );
+
+                    long gun = dakika / 1440;
+                    long saat = (dakika % 1440) / 60;
+                    long dk = dakika % 60;
+
+                    return gun > 0
+                            ? gun + " gün " + saat + " saat"
+                            : saat + " saat " + dk + " dakika";
+
+                }).orElse("Bilinmiyor");
+    }
+
+    private String yatisBilgisi(String hastaNo) {
+
+        return hastane.getAktifYatisZamani(hastaNo)
+                .map(zaman -> "Yatış: "
+                        + zaman.format(DateTimeFormatter.ofPattern(
+                                "dd.MM.yyyy HH:mm"))
+                        + "\nYatış süresi: " + yatisSuresi(hastaNo))
+                .orElse("Yatış başlangıcı: Geçmiş kayıt bulunamadı");
+    }
+
+    private String birimHastaAdi(int yatakNo) {
+
+        String hastaNo = hastane.yataktakiHasta(yatakNo);
+
+        if (hastaNo == null) {
+            return "—";
+        }
+
+        Hasta hasta = hastane.hastaAra(hastaNo);
+
+        return hasta == null ? hastaNo : hasta.getAdSoyad();
+    }
+
+    private TableColumn<Integer, String> birimSutunu(
+            String baslik,
+            java.util.function.Function<Integer, String> deger) {
+
+        TableColumn<Integer, String> sutun =
+                new TableColumn<>(baslik);
+
+        sutun.setCellValueFactory(veri ->
+                new javafx.beans.property.ReadOnlyStringWrapper(
+                        deger.apply(veri.getValue())
+                )
+        );
+
+        return sutun;
+    }
+
+    private void birimDetayPenceresi(int kat) {
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+
+        dialog.setTitle("DC MEDICA | Birim Yönetimi");
+        dialog.getDialogPane().setPrefWidth(850);
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+
+        Label baslik = kartBasligi(
+                birimAdi(kat) + " | " + kat + ". Kat"
+        );
+
+        Label ozet = new Label();
+        ozet.setWrapText(true);
+        ozet.setStyle(
+                "-fx-background-color: #DCEEF7;"
+                + "-fx-background-radius: 10;"
+                + "-fx-padding: 15;"
+                + "-fx-text-fill: #103653;"
+                + "-fx-font-weight: bold;"
+        );
+
+        TextField arama = new TextField();
+        arama.setPromptText("Hasta, oda veya yatak numarası ara...");
+        arama.setPrefWidth(300);
+
+        ComboBox<String> filtre = new ComboBox<>();
+
+        filtre.getItems().setAll(
+                "Tüm durumlar",
+                "Kullanıma hazır",
+                "Dolu",
+                "Temizlikte",
+                "Bakımda"
+        );
+
+        filtre.setValue("Tüm durumlar");
+
+        TableView<Integer> tablo = new TableView<>();
+
+        tablo.setPrefHeight(380);
+        tablo.setColumnResizePolicy(
+                TableView.CONSTRAINED_RESIZE_POLICY
+        );
+
+        tablo.setPlaceholder(
+                new Label("Filtreye uygun yatak bulunamadı.")
+        );
+
+        var odaSutunu = birimSutunu("Oda", no ->
+                String.valueOf(kat * 100 + ((no - 1) % 50) / 5 + 1)
+        );
+
+        var yatakSutunu = birimSutunu(
+                "Yatak", String::valueOf
+        );
+
+        var hastaSutunu = birimSutunu(
+                "Hasta Adı", this::birimHastaAdi
+        );
+
+        var noSutunu = birimSutunu("Hasta No", no -> {
+            String hastaNo = hastane.yataktakiHasta(no);
+            return hastaNo == null ? "—" : hastaNo;
+        });
+
+        var durumSutunu = birimSutunu("Durum", no ->
+                yatakDurumAdi(hastane.getYatakDurumu(no))
+        );
+
+        durumSutunu.setCellFactory(col -> new TableCell<Integer, String>() {
+
+            @Override
+            protected void updateItem(String durum, boolean empty) {
+
+                super.updateItem(durum, empty);
+
+                if (empty || durum == null) {
+                    setText(null);
+                    setStyle("");
+                    return;
+                }
+
+                setText(durum);
+
+                String renk = switch (durum) {
+                    case "Dolu" -> "#B83232";
+                    case "Temizlikte" -> "#9D7409";
+                    case "Bakımda" -> "#60788B";
+                    default -> "#16805D";
+                };
+
+                setStyle(
+                        "-fx-text-fill: " + renk + ";"
+                        + "-fx-font-weight: bold;"
+                );
+            }
+        });
+
+        tablo.getColumns().addAll(
+                odaSutunu, yatakSutunu,
+                hastaSutunu, noSutunu, durumSutunu,
+                birimSutunu("Yatış Süresi", no -> {
+                    String hastaNo = hastane.yataktakiHasta(no);
+                    return hastaNo == null ? "—" : yatisSuresi(hastaNo);
+                })
+        );
+
+        Label sonuc = new Label();
+        sonuc.setStyle("-fx-text-fill: #60788B;");
+
+        Runnable yenile = () -> {
+
+            int ilk = (kat - 1) * 50 + 1;
+            int son = Math.min(
+                    kat * 50, hastane.getYatakKapasitesi()
+            );
+
+            int dolu = 0;
+            int bos = 0;
+            int temizlik = 0;
+            int bakim = 0;
+
+            List<Integer> bulunan =
+                    new java.util.ArrayList<>();
+
+            String kelime = arama.getText().trim()
+                    .toLowerCase(
+                            java.util.Locale.forLanguageTag("tr-TR")
+                    );
+
+            for (int i = ilk; i <= son; i++) {
+
+                Hastane.YatakDurumu durum =
+                        hastane.getYatakDurumu(i);
+
+                switch (durum) {
+                    case BOS -> bos++;
+                    case DOLU -> dolu++;
+                    case TEMIZLIKTE -> temizlik++;
+                    case BAKIMDA -> bakim++;
+                }
+
+                String oda = String.valueOf(
+                        kat * 100 + ((i - 1) % 50) / 5 + 1
+                );
+
+                String metin = (
+                        i + " " + oda + " " + birimHastaAdi(i)
+                        + " " + java.util.Objects.toString(
+                                hastane.yataktakiHasta(i), "")
+                ).toLowerCase(
+                        java.util.Locale.forLanguageTag("tr-TR")
+                );
+
+                if (!metin.contains(kelime)) {
+                    continue;
+                }
+
+                if (!"Tüm durumlar".equals(filtre.getValue())
+                        && !yatakDurumAdi(durum).equals(filtre.getValue())) {
+                    continue;
+                }
+
+                bulunan.add(i);
+            }
+
+            tablo.getItems().setAll(bulunan);
+            tablo.refresh();
+
+            ozet.setText(
+                    "Toplam: " + Math.max(0, son - ilk + 1)
+                    + "     |     Dolu: " + dolu
+                    + "     |     Boş: " + bos
+                    + "     |     Temizlikte: " + temizlik
+                    + "     |     Bakımda: " + bakim
+            );
+
+            sonuc.setText(
+                    bulunan.size() + " yatak gösteriliyor."
+            );
+        };
+
+        arama.textProperty().addListener(
+                (obs, a, b) -> yenile.run()
+        );
+
+        filtre.setOnAction(e -> yenile.run());
+
+        Button yatakYonet = buton("Seçili Yatağı Yönet");
+
+        yatakYonet.disableProperty().bind(
+                tablo.getSelectionModel()
+                        .selectedItemProperty().isNull()
+        );
+
+        yatakYonet.setOnAction(e -> {
+
+            Integer yatakNo =
+                    tablo.getSelectionModel().getSelectedItem();
+
+            if (yatakNo != null) {
+                yatakIslemi(yatakNo);
+                yenile.run();
+            }
+        });
+
+        Button temizle = ikincilButon("Filtreleri Temizle");
+
+        temizle.setOnAction(e -> {
+            arama.clear();
+            filtre.setValue("Tüm durumlar");
+            yenile.run();
+        });
+
+        FlowPane filtreler = new FlowPane(
+                10, 10, arama, filtre, temizle
+        );
+
+        VBox icerik = new VBox(
+                14, baslik, ozet, filtreler,
+                sonuc, tablo, yatakYonet
+        );
+
+        icerik.setPadding(new Insets(18));
+
+        icerik.setStyle(
+                "-fx-background-color: #F2F7FA;"
+        );
+
+        dialog.getDialogPane().setContent(icerik);
+
+        yenile.run();
+
+        dialog.showAndWait();
     }
 
     private VBox yatakYonetimiKarti() {
@@ -352,15 +916,14 @@ public class HastaneView extends VBox {
                 yatakIstatistikKutusu("Boş Yatak", bosYatakEtiketi, "#16805D"),
                 yatakIstatistikKutusu("Doluluk Oranı", dolulukOraniEtiketi, ALTIN)
         );
-        katSecimi.getItems().setAll(
-                "Tüm Katlar",
-                "1. Kat",
-                "2. Kat",
-                "3. Kat",
-                "4. Kat"
+        katSecenekleriniYenile();
+        yatakDurumSecimi.getItems().setAll(
+                "Tüm yataklar", "Boş yataklar", "Dolu yataklar",
+                "Temizlikte", "Bakımda"
         );
-
-        katSecimi.setValue("Tüm Katlar");
+        yatakDurumSecimi.setValue("Tüm yataklar");
+        yatakDurumSecimi.setPrefWidth(180);
+        yatakDurumSecimi.setOnAction(e -> yataklariYenile());
         katSecimi.setPrefWidth(180);
         katSecimi.setStyle(
                 "-fx-background-radius: 8;"
@@ -375,26 +938,220 @@ public class HastaneView extends VBox {
 
 
         Label bilgi = new Label(
-                "Yeşil: Boş yatak     Kırmızı: Dolu yatak"
+                "Yeşil: Boş   Kırmızı: Dolu   Sarı: Temizlikte   Gri: Bakımda"
         );
         bilgi.setStyle(
                 "-fx-text-fill: #60788B; -fx-font-size: 12px;"
         );
 
+        Button gecmisButonu = ikincilButon("Yatak İşlem Geçmişi");
+        gecmisButonu.setOnAction(e -> yatakGecmisiPenceresi());
+
         ScrollPane kaydirma = new ScrollPane(yatakIzgarasi);
         kaydirma.setFitToWidth(true);
-        kaydirma.setPrefViewportHeight(260);
+        kaydirma.setPrefViewportHeight(350);
+
+        kaydirma.viewportBoundsProperty().addListener((o, a, b) -> {
+
+            int yeniSutun = Math.max(1, Math.min(12,
+                    (int) ((b.getWidth() + 8) / 125)));
+
+            if (yeniSutun != yatakSutunSayisi) {
+                yatakSutunSayisi = yeniSutun;
+                yataklariYenile();
+            }
+        });
 
         kart.getChildren().addAll(
                 bolumBasligi("Yatak ve Oda Yönetimi", "bed"),
                 aciklama,
-                katSecimi,
+                new FlowPane(12, 10,
+                        katSecimi, yatakDurumSecimi, gecmisButonu),
                 istatistik,
                 bilgi,
+                yatakFiltreSonucu,
                 kaydirma
         );
 
         return kart;
+    }
+
+
+    private String yatakIslemAdi(Hastane.YatakIslemTuru tur) {
+
+        return switch (tur) {
+            case YATIS -> "Yatış";
+            case TRANSFER -> "Transfer";
+            case BOSALTMA -> "Yatak boşaltma";
+        };
+    }
+
+    private TableColumn<Hastane.YatakIslem, String> gecmisSutunu(
+            String baslik,
+            java.util.function.Function<Hastane.YatakIslem, String> deger) {
+
+        TableColumn<Hastane.YatakIslem, String> sutun =
+                new TableColumn<>(baslik);
+
+        sutun.setCellValueFactory(veri ->
+                new javafx.beans.property.ReadOnlyStringWrapper(
+                        deger.apply(veri.getValue())
+                )
+        );
+
+        return sutun;
+    }
+
+    private void yatakGecmisiPenceresi() {
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+
+        dialog.setTitle("DC MEDICA | Yatak İşlem Geçmişi");
+        dialog.getDialogPane().setPrefWidth(900);
+        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+
+        TextField arama = new TextField();
+        arama.setPromptText("Hasta adı veya numarası");
+        arama.setPrefWidth(230);
+
+        ComboBox<String> tur = new ComboBox<>();
+
+        tur.getItems().addAll(
+                "Tüm işlemler",
+                "Yatış",
+                "Transfer",
+                "Yatak boşaltma"
+        );
+
+        tur.setValue("Tüm işlemler");
+
+        DatePicker baslangic = new DatePicker();
+        baslangic.setPromptText("Başlangıç");
+
+        DatePicker bitis = new DatePicker();
+        bitis.setPromptText("Bitiş");
+
+        Label sonuc = new Label();
+        sonuc.setStyle("-fx-text-fill: #60788B;");
+
+        TableView<Hastane.YatakIslem> tablo = new TableView<>();
+
+        tablo.setPrefHeight(390);
+        tablo.setPlaceholder(
+                new Label("İşlem kaydı bulunamadı.")
+        );
+
+        tablo.setColumnResizePolicy(
+                TableView.CONSTRAINED_RESIZE_POLICY
+        );
+
+        DateTimeFormatter format =
+                DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
+
+        var tarihSutunu = gecmisSutunu(
+                "Tarih / Saat",
+                k -> k.zaman().format(format)
+        );
+
+        tarihSutunu.setSortable(false);
+
+        tablo.getColumns().addAll(
+                tarihSutunu,
+                gecmisSutunu("Hasta No", Hastane.YatakIslem::hastaNo),
+                gecmisSutunu("Hasta Adı", Hastane.YatakIslem::hastaAdi),
+                gecmisSutunu("İşlem", k -> yatakIslemAdi(k.tur())),
+                gecmisSutunu("Eski Yatak",
+                        k -> k.eskiYatak() == 0
+                                ? "—" : String.valueOf(k.eskiYatak())),
+                gecmisSutunu("Yeni Yatak",
+                        k -> k.yeniYatak() == 0
+                                ? "—" : String.valueOf(k.yeniYatak()))
+        );
+
+        Runnable filtrele = () -> {
+
+            String kelime = arama.getText().trim()
+                    .toLowerCase(
+                            java.util.Locale.forLanguageTag("tr-TR")
+                    );
+
+            LocalDate ilk = baslangic.getValue();
+            LocalDate son = bitis.getValue();
+
+            if (ilk != null && son != null && ilk.isAfter(son)) {
+                tablo.getItems().clear();
+                sonuc.setText("Başlangıç tarihi bitişten sonra olamaz.");
+                return;
+            }
+
+            List<Hastane.YatakIslem> bulunan =
+                    hastane.getYatakGecmisi().stream()
+
+                    .filter(k -> (
+                            k.hastaAdi() + " " + k.hastaNo()
+                    ).toLowerCase(
+                            java.util.Locale.forLanguageTag("tr-TR")
+                    ).contains(kelime))
+
+                    .filter(k ->
+                            "Tüm işlemler".equals(tur.getValue())
+                            || yatakIslemAdi(k.tur()).equals(tur.getValue())
+                    )
+
+                    .filter(k -> ilk == null
+                            || !k.zaman().toLocalDate().isBefore(ilk))
+
+                    .filter(k -> son == null
+                            || !k.zaman().toLocalDate().isAfter(son))
+
+                    .sorted(java.util.Comparator.comparing(
+                            Hastane.YatakIslem::zaman
+                    ).reversed())
+
+                    .toList();
+
+            tablo.getItems().setAll(bulunan);
+
+            sonuc.setText(
+                    bulunan.size() + " işlem kaydı gösteriliyor"
+            );
+        };
+
+        arama.textProperty().addListener(
+                (obs, a, b) -> filtrele.run()
+        );
+
+        tur.setOnAction(e -> filtrele.run());
+        baslangic.setOnAction(e -> filtrele.run());
+        bitis.setOnAction(e -> filtrele.run());
+
+        Button temizle = ikincilButon("Filtreleri Temizle");
+
+        temizle.setOnAction(e -> {
+            arama.clear();
+            tur.setValue("Tüm işlemler");
+            baslangic.setValue(null);
+            bitis.setValue(null);
+            filtrele.run();
+        });
+
+        Label baslik = kartBasligi("Yatış ve Transfer Kayıtları");
+
+        FlowPane filtreler = new FlowPane(10, 10,
+                arama, tur, baslangic, bitis, temizle);
+
+        VBox icerik = new VBox(
+                14, baslik, filtreler, sonuc, tablo
+        );
+
+        icerik.setPadding(new Insets(16));
+        icerik.setStyle("-fx-background-color: #F2F7FA;");
+
+        dialog.getDialogPane().setContent(icerik);
+
+        filtrele.run();
+
+        dialog.showAndWait();
     }
 
     private VBox yatakIstatistikKutusu(
@@ -451,73 +1208,144 @@ public class HastaneView extends VBox {
         );
     }
 
-    private void yataklariYenile() {
+    private int katSayisi() {
+        int kapasite = hastane.getYatakKapasitesi();
+        return kapasite == 0 ? 0 : (kapasite - 1) / 50 + 1;
+    }
 
-        yatakIzgarasi.getChildren().clear();
+    private String birimAdi(int kat) {
+        return switch (kat) {
+            case 1 -> "Genel Servis";
+            case 2 -> "Dahiliye";
+            case 3 -> "Cerrahi Servis";
+            case 4 -> "Özel Hasta Odaları";
+            default -> "Ek Servis";
+        };
+    }
 
-        int baslangic = 1;
-        int bitis = hastane.getYatakKapasitesi();
+    private void katSecenekleriniYenile() {
+        var secenekler = new java.util.ArrayList<String>();
+        secenekler.add("Tüm Katlar");
 
-        String secilenKat = katSecimi.getValue();
-
-        if ("1. Kat".equals(secilenKat)) {
-            baslangic = 1;
-            bitis = 50;
-        } else if ("2. Kat".equals(secilenKat)) {
-            baslangic = 51;
-            bitis = 100;
-        } else if ("3. Kat".equals(secilenKat)) {
-            baslangic = 101;
-            bitis = 150;
-        } else if ("4. Kat".equals(secilenKat)) {
-            baslangic = 151;
-            bitis = 200;
+        for (int kat = 1; kat <= katSayisi(); kat++) {
+            secenekler.add(kat + ". Kat");
         }
 
-        bitis = Math.min(bitis, hastane.getYatakKapasitesi());
+        if (!katSecimi.getItems().equals(secenekler)) {
+            String onceki = katSecimi.getValue();
+            katSecimi.setOnAction(null);
+            katSecimi.getItems().setAll(secenekler);
+            katSecimi.setValue(
+                    secenekler.contains(onceki)
+                    ? onceki : "Tüm Katlar"
+            );
+            katSecimi.setOnAction(e -> yataklariYenile());
+        }
+    }
+
+    private void yataklariYenile() {
+        katSecenekleriniYenile();
+        yatakIzgarasi.getChildren().clear();
+        yatakIzgarasi.getColumnConstraints().clear();
+
+        for (int i = 0; i < yatakSutunSayisi; i++) {
+            yatakIzgarasi.getColumnConstraints().add(
+                    sutun(100.0 / yatakSutunSayisi)
+            );
+        }
+
+        int kat = katSecimi.getSelectionModel().getSelectedIndex();
+        int baslangic = kat <= 0 ? 1 : (kat - 1) * 50 + 1;
+        int bitis = kat <= 0 ? hastane.getYatakKapasitesi()
+                : Math.min(kat * 50, hastane.getYatakKapasitesi());
+        int gorunen = 0;
+        String durum = yatakDurumSecimi.getValue();
 
         for (int i = baslangic; i <= bitis; i++) {
 
             final int yatakNo = i;
-
-            Button yatak = new Button(String.valueOf(i));
-            yatak.setPrefSize(48, 42);
-
             String hastaNo = hastane.yataktakiHasta(i);
 
-            if (hastaNo == null) {
-                yatak.setStyle(
-                        "-fx-background-color: #E5F4EC;"
-                                + "-fx-text-fill: #16805D;"
-                                + "-fx-background-radius: 8;"
-                                + "-fx-font-weight: bold;"
-                                + "-fx-cursor: hand;"
-                );
-                yatak.setTooltip(new Tooltip(
-                        odaBilgisi(yatakNo) + "\nBoş yatak"
-                ));
-            } else {
-                yatak.setStyle(
-                        "-fx-background-color: #FCE8E8;"
-                                + "-fx-text-fill: #B83232;"
-                                + "-fx-background-radius: 8;"
-                                + "-fx-font-weight: bold;"
-                                + "-fx-cursor: hand;"
-                );
-                yatak.setTooltip(new Tooltip(
-                        odaBilgisi(yatakNo) + "\nHasta: " + hastaNo
-                ));
-            }
+            Hastane.YatakDurumu mevcutDurum =
+                    hastane.getYatakDurumu(i);
+
+            if ("Boş yataklar".equals(durum)
+                    && mevcutDurum != Hastane.YatakDurumu.BOS) continue;
+
+            if ("Dolu yataklar".equals(durum)
+                    && mevcutDurum != Hastane.YatakDurumu.DOLU) continue;
+
+            if ("Temizlikte".equals(durum)
+                    && mevcutDurum != Hastane.YatakDurumu.TEMIZLIKTE) continue;
+
+            if ("Bakımda".equals(durum)
+                    && mevcutDurum != Hastane.YatakDurumu.BAKIMDA) continue;
+
+            Button yatak = new Button(String.valueOf(i));
+            yatak.setPrefSize(115, 85);
+            yatak.setMinWidth(0);
+            yatak.setMaxWidth(Double.MAX_VALUE);
+            yatak.setWrapText(true);
+            yatak.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+
+
+            String zemin = switch (mevcutDurum) {
+                case BOS -> "#E5F4EC";
+                case DOLU -> "#FCE8E8";
+                case TEMIZLIKTE -> "#FFF3CF";
+                case BAKIMDA -> "#E7ECF1";
+            };
+
+            String renk = switch (mevcutDurum) {
+                case BOS -> "#16805D";
+                case DOLU -> "#B83232";
+                case TEMIZLIKTE -> "#9D7409";
+                case BAKIMDA -> "#60788B";
+            };
+
+            yatak.setStyle(
+                    "-fx-background-color: " + zemin + ";"
+                    + "-fx-text-fill: " + renk + ";"
+                    + "-fx-background-radius: 8;"
+                    + "-fx-font-weight: bold;"
+                    + "-fx-cursor: hand;"
+            );
+
+            yatak.setGraphic(ikonCiz("bed", renk));
+            yatak.setContentDisplay(ContentDisplay.TOP);
+            yatak.setGraphicTextGap(5);
+
+            yatak.setText(
+                    "Yatak " + yatakNo + "\n"
+                    + (mevcutDurum == Hastane.YatakDurumu.BOS
+                            ? "Hazır" : yatakDurumAdi(mevcutDurum))
+            );
+
+            yatak.setTooltip(new Tooltip(
+                    odaBilgisi(yatakNo) + "\n"
+                    + yatakDurumAdi(mevcutDurum)
+                    + (hastaNo == null ? "" : "\nHasta: " + hastaNo)
+            ));
 
             yatak.setOnAction(e -> yatakIslemi(yatakNo));
 
             yatakIzgarasi.add(
                     yatak,
-                    (i - baslangic) % 10,
-                    (i - baslangic) / 10
+                    gorunen % yatakSutunSayisi,
+                    gorunen / yatakSutunSayisi
             );
+            gorunen++;
         }
+
+        yatakFiltreSonucu.setText(gorunen == 0
+                ? "Bu filtreye uygun yatak bulunamadı."
+                : gorunen + " yatak gösteriliyor. "
+                + " | Temizlikte: " + hastane.getTemizlikYatakSayisi()
+                + " | Bakımda: " + hastane.getBakimYatakSayisi());
+
         yatakIstatistikleriniYenile();
+        birimKartlariniYenile();
+        hastaneUyarilariniYenile();
     }
 
     private String odaBilgisi(int yatakNo) {
@@ -525,18 +1353,249 @@ public class HastaneView extends VBox {
         int kat = (yatakNo - 1) / 50 + 1;
         int oda = ((yatakNo - 1) % 50) / 5 + 1;
 
-        String[] servisler = {
-                "Genel Servis",
-                "Dahiliye",
-                "Cerrahi Servis",
-                "Özel Hasta Odaları"
-        };
-
-        return kat + ". Kat | "
-                + servisler[kat - 1]
+        return kat + ". Kat | " + birimAdi(kat)
                 + " | " + (kat * 100 + oda) + ". Oda";
     }
 
+
+
+    private java.util.Optional<String> hastaSecimPenceresi(int yatakNo) {
+
+        Dialog<Hasta> dialog = new Dialog<>();
+        dialog.setTitle("DC MEDICA | Hasta Yatak Atama");
+        dialog.setHeaderText(
+                odaBilgisi(yatakNo) + "\nYatak No: " + yatakNo
+        );
+
+        dialog.getDialogPane().setPrefWidth(540);
+        dialog.getDialogPane().setStyle(
+                "-fx-background-color: #F2F7FA;"
+        );
+
+        ButtonType ata = new ButtonType(
+                "Hastayı Yatağa Ata",
+                ButtonBar.ButtonData.OK_DONE
+        );
+
+        dialog.getDialogPane().getButtonTypes().addAll(
+                ata, ButtonType.CANCEL
+        );
+
+        TextField arama = new TextField();
+        arama.setPromptText("Hasta adı, soyadı veya numarası...");
+        arama.setPrefHeight(42);
+        arama.setStyle(
+                "-fx-background-radius: 9;"
+                        + "-fx-border-color: #DCE7EE;"
+                        + "-fx-border-radius: 9;"
+        );
+
+        Label sonuc = new Label();
+        sonuc.setStyle(
+                "-fx-text-fill: #60788B;"
+        );
+
+        java.util.Set<String> atanmisHastalar =
+                new java.util.HashSet<>();
+
+        for (int i = 1; i <= hastane.getYatakKapasitesi(); i++) {
+            String no = hastane.yataktakiHasta(i);
+            if (no != null) {
+                atanmisHastalar.add(no);
+            }
+        }
+
+        List<Hasta> uygunHastalar = hastane.getHastalar()
+                .stream()
+                .filter(h -> !atanmisHastalar.contains(h.getHastaNo()))
+                .toList();
+
+        ListView<Hasta> liste = new ListView<>();
+        liste.setPrefHeight(320);
+        liste.setPlaceholder(
+                new Label("Uygun hasta bulunamadı.")
+        );
+
+        liste.setCellFactory(lv -> new ListCell<Hasta>() {
+            @Override
+            protected void updateItem(Hasta hasta, boolean empty) {
+                super.updateItem(hasta, empty);
+
+                if (empty || hasta == null) {
+                    setText(null);
+                    setGraphic(null);
+                    return;
+                }
+
+                Label ad = new Label(hasta.getAdSoyad());
+                ad.setStyle(
+                        "-fx-font-size: 15px;"
+                        + "-fx-font-weight: bold;"
+                        + "-fx-text-fill: #103653;"
+                );
+
+                Label detay = new Label(
+                        hasta.getHastaNo()
+                        + "  |  " + hasta.getYas() + " yaş"
+                        + "  |  Kan grubu: " + hasta.getKanGrubu()
+                );
+
+                detay.setStyle("-fx-text-fill: #60788B;");
+
+                VBox bilgiler = new VBox(5, ad, detay);
+                bilgiler.setPadding(new Insets(10));
+
+                setText(null);
+                setGraphic(bilgiler);
+            }
+        });
+
+        Runnable filtrele = () -> {
+
+            String kelime = arama.getText().trim()
+                    .toLowerCase(
+                        java.util.Locale.forLanguageTag("tr-TR")
+                    );
+
+            List<Hasta> bulunanlar = uygunHastalar.stream()
+                    .filter(h -> (
+                            h.getAdSoyad() + " " + h.getHastaNo()
+                    ).toLowerCase(
+                        java.util.Locale.forLanguageTag("tr-TR")
+                    ).contains(kelime))
+                    .toList();
+
+            liste.getItems().setAll(bulunanlar);
+            sonuc.setText(
+                    bulunanlar.size() + " uygun hasta bulundu"
+            );
+        };
+
+        arama.textProperty().addListener(
+                (obs, eski, yeni) -> filtrele.run()
+        );
+
+        filtrele.run();
+
+        Label baslik = new Label("Yatak atanacak hastayı seçin");
+        baslik.setStyle(
+                "-fx-font-size: 17px;"
+                + "-fx-font-weight: bold;"
+                + "-fx-text-fill: #103653;"
+        );
+
+        VBox icerik = new VBox(
+                12, baslik, arama, sonuc, liste
+        );
+
+        icerik.setPadding(new Insets(16));
+        dialog.getDialogPane().setContent(icerik);
+
+        var ataButonu = dialog.getDialogPane().lookupButton(ata);
+
+        ataButonu.disableProperty().bind(
+                liste.getSelectionModel()
+                        .selectedItemProperty().isNull()
+        );
+
+        ataButonu.setStyle(
+                "-fx-background-color: #103653;"
+                + "-fx-text-fill: white;"
+                + "-fx-font-weight: bold;"
+                + "-fx-background-radius: 8;"
+        );
+
+        dialog.setResultConverter(button ->
+                button == ata
+                        ? liste.getSelectionModel().getSelectedItem()
+                        : null
+        );
+
+        return dialog.showAndWait()
+                .map(Hasta::getHastaNo);
+    }
+
+
+
+    private String yatakDurumAdi(Hastane.YatakDurumu durum) {
+
+        return switch (durum) {
+            case BOS -> "Kullanıma hazır";
+            case DOLU -> "Dolu";
+            case TEMIZLIKTE -> "Temizlikte";
+            case BAKIMDA -> "Bakımda";
+        };
+    }
+
+    private boolean yatakDurumPenceresi(int yatakNo) {
+
+        Hastane.YatakDurumu durum =
+                hastane.getYatakDurumu(yatakNo);
+
+        Alert pencere = new Alert(Alert.AlertType.CONFIRMATION);
+
+        pencere.setTitle("DC MEDICA | Yatak Yönetimi");
+        pencere.setHeaderText(
+                odaBilgisi(yatakNo) + "\nYatak No: " + yatakNo
+        );
+        pencere.setContentText(
+                "Mevcut durum: " + yatakDurumAdi(durum)
+        );
+
+        ButtonType ata = new ButtonType("Hasta Ata");
+        ButtonType hazir = new ButtonType("Kullanıma Hazır");
+        ButtonType temizlik = new ButtonType("Temizliğe Al");
+        ButtonType bakim = new ButtonType("Bakıma Al");
+
+        pencere.getButtonTypes().clear();
+
+        if (durum == Hastane.YatakDurumu.BOS) {
+            pencere.getButtonTypes().add(ata);
+        } else {
+            pencere.getButtonTypes().add(hazir);
+        }
+
+        if (durum != Hastane.YatakDurumu.TEMIZLIKTE) {
+            pencere.getButtonTypes().add(temizlik);
+        }
+
+        if (durum != Hastane.YatakDurumu.BAKIMDA) {
+            pencere.getButtonTypes().add(bakim);
+        }
+
+        pencere.getButtonTypes().add(ButtonType.CANCEL);
+
+        ButtonType secim = pencere.showAndWait()
+                .orElse(ButtonType.CANCEL);
+
+        if (secim == ata) {
+            return true;
+        }
+
+        if (secim == ButtonType.CANCEL) {
+            return false;
+        }
+
+        try {
+
+            Hastane.YatakDurumu yeniDurum =
+                    secim == hazir ? Hastane.YatakDurumu.BOS
+                    : secim == temizlik ? Hastane.YatakDurumu.TEMIZLIKTE
+                    : Hastane.YatakDurumu.BAKIMDA;
+
+            hastane.yatakDurumuDegistir(yatakNo, yeniDurum);
+
+            yatakDegisikliginiKaydet(
+                    "Yatak " + yatakNo + ": "
+                    + yatakDurumAdi(yeniDurum)
+            );
+
+        } catch (IllegalArgumentException hata) {
+            mesajGoster(hata.getMessage(), false);
+        }
+
+        return false;
+    }
 
     private void yatakIslemi(int yatakNo) {
 
@@ -544,12 +1603,11 @@ public class HastaneView extends VBox {
 
         if (hastaNo == null) {
 
-            TextInputDialog dialog = new TextInputDialog();
-            dialog.setTitle("Hasta Yatak Atama");
-            dialog.setHeaderText("Yatak No: " + yatakNo);
-            dialog.setContentText("Hasta numarasını girin:");
+            if (!yatakDurumPenceresi(yatakNo)) {
+                return;
+            }
 
-            dialog.showAndWait().ifPresent(no -> {
+            hastaSecimPenceresi(yatakNo).ifPresent(no -> {
                 try {
                     hastane.yatakAta(yatakNo, no.trim());
 
@@ -564,26 +1622,125 @@ public class HastaneView extends VBox {
 
         } else {
 
-            Alert onay = new Alert(Alert.AlertType.CONFIRMATION);
-            onay.setTitle("Dolu Yatak");
-            onay.setHeaderText("Yatak No: " + yatakNo);
-            onay.setContentText(
-                    "Bu yatakta " + hastaNo
-                            + " numaralı hasta bulunuyor.\n"
-                            + "Yatağı boşaltmak istiyor musunuz?"
+            Hasta hasta = hastane.hastaAra(hastaNo);
+
+            Alert pencere = new Alert(Alert.AlertType.CONFIRMATION);
+
+            pencere.setTitle("DC MEDICA | Yatak Detayı");
+            pencere.setHeaderText(
+                    odaBilgisi(yatakNo) + "\nYatak No: " + yatakNo
             );
 
-            onay.showAndWait().ifPresent(cevap -> {
-                if (cevap == ButtonType.OK) {
+            pencere.setContentText(
+                    "Hasta: " + (hasta == null
+                            ? hastaNo : hasta.getAdSoyad())
+                    + "\nHasta No: " + hastaNo
+                    + (hasta == null ? "" :
+                            "\nYaş: " + hasta.getYas()
+                            + "\nKan grubu: " + hasta.getKanGrubu())
+                    + "\n\n" + yatisBilgisi(hastaNo)
+            );
 
-                    hastane.yatakBosalt(hastaNo);
+            ButtonType transfer = new ButtonType("Yatak Transferi");
+            ButtonType bosalt = new ButtonType("Yatağı Boşalt");
 
-                    yatakDegisikliginiKaydet(
-                            "Yatak başarıyla boşaltıldı."
+            pencere.getButtonTypes().setAll(
+                    transfer, bosalt, ButtonType.CANCEL
+            );
+
+            pencere.showAndWait().ifPresent(cevap -> {
+
+                if (cevap == transfer) {
+                    yatakTransferPenceresi(yatakNo);
+
+                } else if (cevap == bosalt) {
+
+                    Alert onay = new Alert(
+                            Alert.AlertType.CONFIRMATION
                     );
+
+                    onay.setTitle("Yatak Boşaltma");
+                    onay.setHeaderText(
+                            "Yatak " + yatakNo + " boşaltılsın mı?"
+                    );
+                    onay.setContentText(
+                            "Hastanın sistemdeki kaydı silinmeyecektir."
+                    );
+
+                    if (onay.showAndWait().orElse(ButtonType.CANCEL)
+                            == ButtonType.OK) {
+
+                        hastane.yatakBosalt(hastaNo);
+
+                        yatakDegisikliginiKaydet(
+                                "Yatak başarıyla boşaltıldı."
+                        );
+                    }
                 }
             });
         }
+    }
+
+    private void yatakTransferPenceresi(int mevcutYatak) {
+
+        var uygunYataklar =
+                new java.util.LinkedHashMap<String, Integer>();
+
+        for (int i = 1; i <= hastane.getYatakKapasitesi(); i++) {
+
+            if (hastane.getYatakDurumu(i) == Hastane.YatakDurumu.BOS) {
+
+                uygunYataklar.put(
+                        odaBilgisi(i) + " | Yatak " + i,
+                        i
+                );
+            }
+        }
+
+        if (uygunYataklar.isEmpty()) {
+
+            Alert bilgi = new Alert(
+                    Alert.AlertType.INFORMATION
+            );
+
+            bilgi.setHeaderText("Boş yatak bulunamadı.");
+            bilgi.showAndWait();
+            return;
+        }
+
+        ChoiceDialog<String> dialog = new ChoiceDialog<>(
+                uygunYataklar.keySet().iterator().next(),
+                uygunYataklar.keySet()
+        );
+
+        dialog.setTitle("DC MEDICA | Hasta Transferi");
+        dialog.setHeaderText(
+                "Mevcut yatak: " + mevcutYatak
+        );
+
+        dialog.setContentText("Yeni yatağı seçin:");
+        dialog.getDialogPane().setPrefWidth(620);
+
+        dialog.showAndWait().ifPresent(secim -> {
+
+            try {
+                int hedefYatak = uygunYataklar.get(secim);
+
+                hastane.yatakTransferEt(
+                        mevcutYatak, hedefYatak
+                );
+
+                yatakDegisikliginiKaydet(
+                        "Hasta " + mevcutYatak
+                        + " numaralı yataktan "
+                        + hedefYatak
+                        + " numaralı yatağa transfer edildi."
+                );
+
+            } catch (IllegalArgumentException hata) {
+                mesajGoster(hata.getMessage(), false);
+            }
+        });
     }
 
     private void yatakDegisikliginiKaydet(String basariMesaji) {
@@ -646,9 +1803,9 @@ public class HastaneView extends VBox {
     private StackPane ustBanner() {
         StackPane banner = new StackPane();
         banner.setMinWidth(0);
-        banner.setMinHeight(190);
-        banner.setPrefHeight(200);
-        banner.setMaxHeight(Double.MAX_VALUE);
+        banner.setMinHeight(230);
+        banner.setPrefHeight(250);
+        banner.setMaxHeight(270);
         banner.setStyle("-fx-background-color: #103653; -fx-background-radius: 16;");
         Rectangle clip = new Rectangle();
         clip.setArcWidth(32);
@@ -686,43 +1843,115 @@ public class HastaneView extends VBox {
                 + "rgba(8,47,72,0.45) 65%, rgba(8,47,72,0.10) 100%);");
         banner.getChildren().add(perde);
 
-        hastaneBasligi.setStyle("-fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: white;");
-        hastaneBasligi.setWrapText(true);
-        Label alt = new Label("Kurum Yönetim Merkezi");
-        alt.setStyle("-fx-font-size: 17px; -fx-text-fill: #F4E7D0;");
-        alt.setWrapText(true);
-        Region vurgu = new Region();
-        vurgu.setMinHeight(3);
-        vurgu.setMaxHeight(3);
-        vurgu.setMaxWidth(64);
-        vurgu.setStyle("-fx-background-color: #E1BE73; -fx-background-radius: 2;");
-        VBox metin = new VBox(10, hastaneBasligi, vurgu, alt);
+        hastaneBasligi.setStyle(
+                "-fx-font-size: 15px; -fx-font-weight: bold;"
+                + "-fx-text-fill: #C1E0EE;"
+        );
+
+        Label anaBaslik = new Label("Hastane Yönetimi");
+        anaBaslik.setStyle(
+                "-fx-font-size: 36px; -fx-font-weight: bold;"
+                + "-fx-text-fill: white;"
+        );
+
+        Label alt = new Label("Kurum, servis ve yatak yönetimi");
+        alt.setStyle("-fx-font-size: 16px; -fx-text-fill: #D6EBF4;");
+
+        VBox metin = new VBox(
+                12, hastaneBasligi, anaBaslik, alt
+        );
         metin.setAlignment(Pos.CENTER_LEFT);
         metin.setMaxWidth(Double.MAX_VALUE);
-        metin.setPadding(new Insets(24, 25, 24, 28));
+        metin.setPadding(new Insets(26, 32, 26, 32));
+
         banner.getChildren().add(metin);
         StackPane.setAlignment(metin, Pos.CENTER_LEFT);
         return banner;
     }
 
-    private HBox istatistikKarti(String baslik, Label deger, String ikon, String renk) {
+    private void istatistikYerlesimi(
+            GridPane alan, List<HBox> kartlar) {
+
+        int sutunSayisi = getWidth() <= 0 || getWidth() >= 920
+                ? 4 : getWidth() >= 480 ? 2 : 1;
+
+        if (alan.getColumnConstraints().size() == sutunSayisi
+                && !alan.getChildren().isEmpty()) {
+            return;
+        }
+
+        alan.getChildren().clear();
+        alan.getColumnConstraints().clear();
+
+        for (int i = 0; i < sutunSayisi; i++) {
+            alan.getColumnConstraints().add(
+                    sutun(100.0 / sutunSayisi)
+            );
+        }
+
+        for (int i = 0; i < kartlar.size(); i++) {
+            alan.add(kartlar.get(i),
+                    i % sutunSayisi, i / sutunSayisi);
+        }
+    }
+
+    private HBox istatistikKarti(
+            String baslik, Label deger, String ikon, String renk) {
+
         Label etiket = new Label(baslik);
+
         etiket.setWrapText(true);
-        etiket.setStyle("-fx-font-size: 13px; -fx-text-fill: #526B7C;");
-        deger.setStyle("-fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: " + renk + ";");
+        etiket.setStyle(
+                "-fx-font-size: 13px; -fx-text-fill: #526B7C;"
+        );
+
+        deger.setStyle(
+                "-fx-font-size: 29px; -fx-font-weight: bold;"
+                + "-fx-text-fill: #103653;"
+        );
+
         deger.setWrapText(true);
-        VBox metin = new VBox(4, etiket, deger);
+
+        VBox metin = new VBox(5, deger, etiket);
         metin.setMinWidth(0);
         metin.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(metin, Priority.ALWAYS);
-        HBox kart = new HBox(8, ikonKutu(ikon, false), metin);
+
+        String ikonZemini = switch (renk) {
+            case "#009E6F" -> "#DCF5E8";
+            case "#E3A200" -> "#FFF2D1";
+            default -> "#E1F3FA";
+        };
+
+        StackPane ikonAlani = new StackPane(
+                ikonCiz(ikon, renk)
+        );
+
+        ikonAlani.setMinSize(42, 42);
+        ikonAlani.setPrefSize(42, 42);
+        ikonAlani.setMaxSize(42, 42);
+
+        ikonAlani.setStyle(
+                "-fx-background-color: " + ikonZemini + ";"
+                + "-fx-background-radius: 50;"
+        );
+
+        HBox kart = new HBox(10, metin, ikonAlani);
         kart.setAlignment(Pos.CENTER_LEFT);
         kart.setMinWidth(0);
-        kart.setMinHeight(89);
+        kart.setMinHeight(96);
         kart.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-        kart.getStyleClass().add("card");
-        kart.setStyle("-fx-background-color: white; -fx-background-radius: 14;"
-                + "-fx-border-radius: 14; -fx-border-color: #DCE7EE; -fx-padding: 13;");
+
+        kart.setStyle(
+                "-fx-background-color: white;"
+                + "-fx-background-radius: 14;"
+                + "-fx-border-radius: 14;"
+                + "-fx-border-color: " + renk + " #DCE7EE #DCE7EE #DCE7EE;"
+                + "-fx-border-width: 3 1 1 1;"
+                + "-fx-padding: 15;"
+                + "-fx-effect: dropshadow(gaussian, rgba(16,54,83,0.10), 10, 0, 0, 3);"
+        );
+
         return kart;
     }
 
@@ -735,12 +1964,27 @@ public class HastaneView extends VBox {
     }
 
     private HBox bolumBasligi(String metin, String ikon) {
-        HBox h = new HBox(10, ikonKutu(ikon, true), kartBasligi(metin));
-        
-        h.setAlignment(Pos.CENTER_LEFT);
-        h.setStyle("-fx-border-color: #B18B45; -fx-border-width: 0 0 1 0; -fx-padding: 0 0 8 0;");
-        return h;
 
+        Region vurgu = new Region();
+        vurgu.setMinSize(5, 25);
+        vurgu.setPrefSize(5, 25);
+        vurgu.setMaxSize(5, 25);
+
+        vurgu.setStyle(
+                "-fx-background-color: #00A5B5;"
+                + "-fx-background-radius: 4;"
+        );
+
+        Label baslik = kartBasligi(metin);
+        baslik.setStyle(
+                "-fx-font-size: 23px; -fx-font-weight: bold;"
+                + "-fx-text-fill: #103653;"
+        );
+
+        HBox h = new HBox(12, vurgu, baslik);
+        h.setAlignment(Pos.CENTER_LEFT);
+
+        return h;
     }
 
     // Hastane bilgileri formu ve eski güncelleme işlevi.
