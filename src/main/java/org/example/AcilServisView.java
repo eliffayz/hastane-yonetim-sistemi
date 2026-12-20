@@ -29,6 +29,7 @@ public class AcilServisView extends VBox {
 
     private final AcilServis servis;
     private final List<Hasta> hastalar;
+    private final Hastane ortakHastane;
     private final ComboBox<Hasta> hastaSecimi = new ComboBox<>();
     private final TextArea sikayetAlani = new TextArea();
     private final ComboBox<AcilKayit.Oncelik> oncelikSecimi = new ComboBox<>();
@@ -62,8 +63,18 @@ public class AcilServisView extends VBox {
     private final Button sevk = new Button("Sevk Kaydı");
 
     public AcilServisView(AcilServis servis, List<Hasta> hastalar) {
+        this(servis, hastalar, null);
+    }
+
+    // Ortak hastane ile açıldığında liste her işlemde güncel kaynaktan okunur.
+    public AcilServisView(AcilServis servis, Hastane hastane) {
+        this(servis, Objects.requireNonNull(hastane).getHastalar(), hastane);
+    }
+
+    private AcilServisView(AcilServis servis, List<Hasta> hastalar, Hastane hastane) {
         this.servis = Objects.requireNonNull(servis);
         this.hastalar = Objects.requireNonNull(hastalar);
+        this.ortakHastane = hastane;
         getStyleClass().add("acil-view");
         URL css = getClass().getResource("/css/acil-servis.css");
         if (css != null) {
@@ -77,6 +88,18 @@ public class AcilServisView extends VBox {
     // Önceki menü bağlantılarıyla uyumluluk korunur.
     public AcilServisView(AcilServis servis, List<Hasta> hastalar, boolean sunumModu) {
         this(servis, hastalar);
+    }
+
+    private List<Hasta> guncelHastalar() {
+        return ortakHastane != null ? ortakHastane.getHastalar() : hastalar;
+    }
+
+    private void hastayiKaydet(Hasta hasta) {
+        if (ortakHastane != null) {
+            ortakHastane.hastaEkle(hasta);
+        } else {
+            hastalar.add(hasta);
+        }
     }
 
     private void ekranOlustur() {
@@ -747,7 +770,7 @@ public class AcilServisView extends VBox {
                         || k.getDurum() == AcilKayit.Durum.TEDAVIDE)
                 .map(k -> k.getHasta().getHastaNo())
                 .collect(Collectors.toSet());
-        List<Hasta> uygunlar = hastalar.stream()
+        List<Hasta> uygunlar = guncelHastalar().stream()
                 .filter(h -> !aktifHastaNolari.contains(h.getHastaNo()))
                 .toList();
 
@@ -837,7 +860,7 @@ public class AcilServisView extends VBox {
                 if (!tel.matches("[0-9]{10,11}")) {
                     throw new IllegalArgumentException("Telefon numarası 10 veya 11 rakam olmalıdır.");
                 }
-                if (hastalar.stream().anyMatch(h -> kimlik.equals(h.getTcNo()))) {
+                if (guncelHastalar().stream().anyMatch(h -> kimlik.equals(h.getTcNo()))) {
                     throw new IllegalArgumentException("Bu kimlik numarasına ait hasta zaten kayıtlı.");
                 }
                 int hastaYasi;
@@ -854,8 +877,8 @@ public class AcilServisView extends VBox {
                 }
                 sonuc[0] = new Hasta(a, s, kimlik, tel,
                         yeniHastaNo(), hastaYasi, kan.getValue(), "Belirtilmedi");
-                // Paylaşılan değiştirilebilir hasta listesine kaydet.
-                hastalar.add(sonuc[0]);
+                // Yeni hastayı ortak hastane kaydına ekle.
+                hastayiKaydet(sonuc[0]);
             } catch (UnsupportedOperationException ex) {
                 hata.setText("Hasta listesi düzenlemeye kapalı. Ortak hasta listesi bağlantısını kontrol edin.");
                 olay.consume();
@@ -874,10 +897,10 @@ public class AcilServisView extends VBox {
     }
 
     private String yeniHastaNo() {
-        int sayi = hastalar.size() + 1;
+        int sayi = guncelHastalar().size() + 1;
         while (true) {
             String no = String.format("H%03d", sayi);
-            boolean var = hastalar.stream().anyMatch(h -> no.equals(h.getHastaNo()))
+            boolean var = guncelHastalar().stream().anyMatch(h -> no.equals(h.getHastaNo()))
                     || servis.getKayitlar().stream().anyMatch(k -> no.equals(k.getHasta().getHastaNo()));
             if (!var) return no;
             sayi++;
@@ -1012,3 +1035,4 @@ public class AcilServisView extends VBox {
         }
     }
 }
+
