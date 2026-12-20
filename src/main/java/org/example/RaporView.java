@@ -18,6 +18,9 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.TreeMap;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -131,6 +134,7 @@ public class RaporView extends VBox {
         ekranOlustur();
         yenile();
     }
+
 
     private void ekranOlustur() {
         Label marka = new Label("DC MEDICA");
@@ -1071,7 +1075,110 @@ public class RaporView extends VBox {
         yasYuzdeleriniGuncelle();
         yatakAnaliziniYenile();
         acilIstatistikleriniYenile();
+        finansAnaliziniYenile();
 
+    }
+
+    private void finansAnaliziniYenile() {
+        try {
+            List<OdemeKaydi> tumOdemeler =
+                    OdemeDosyaYonetimi.getOdemeKayitlari();
+
+            List<OdemeKaydi> odemeler = tumOdemeler.stream()
+                    .filter(k -> tarihAraliginda(
+                            k.tarih().toLocalDate()))
+                    .toList();
+
+            BigDecimal toplam = odemeler.stream()
+                    .map(OdemeKaydi::tutar)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            BigDecimal bugun = tumOdemeler.stream()
+                    .filter(k -> k.tarih().toLocalDate()
+                            .equals(LocalDate.now()))
+                    .map(OdemeKaydi::tutar)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            finansTahsilat.setText(finansPara(toplam));
+            finansBugun.setText(finansPara(bugun));
+            finansIslemSayisi.setText(String.valueOf(odemeler.size()));
+
+            finansBekleyen.setText("—");
+
+            finansTrendGrafigi.getData().clear();
+
+            Map<LocalDate, BigDecimal> gunluk = new TreeMap<>();
+
+            for (OdemeKaydi kayit : odemeler) {
+                gunluk.merge(
+                        kayit.tarih().toLocalDate(),
+                        kayit.tutar(),
+                        BigDecimal::add
+                );
+            }
+
+            XYChart.Series<String, Number> seri =
+                    new XYChart.Series<>();
+
+            DateTimeFormatter format =
+                    DateTimeFormatter.ofPattern("dd.MM");
+
+            gunluk.forEach((tarih, tutar) ->
+                    seri.getData().add(
+                            new XYChart.Data<>(
+                                    tarih.format(format),
+                                    tutar.doubleValue()
+                            )
+                    )
+            );
+
+            finansTrendGrafigi.getData().add(seri);
+            finansTrendGrafigi.setTitle(
+                    odemeler.isEmpty()
+                            ? "Henüz ödeme kaydı yok"
+                            : ""
+            );
+
+            finansYontemGrafigi.getData().clear();
+
+            Map<String, BigDecimal> yontemler = new LinkedHashMap<>();
+
+            for (OdemeKaydi kayit : odemeler) {
+                yontemler.merge(
+                        kayit.odemeYontemi(),
+                        kayit.tutar(),
+                        BigDecimal::add
+                );
+            }
+
+            yontemler.forEach((yontem, tutar) ->
+                    finansYontemGrafigi.getData().add(
+                            new PieChart.Data(
+                                    yontem + " (" + finansPara(tutar) + ")",
+                                    tutar.doubleValue()
+                            )
+                    )
+            );
+
+            finansYontemGrafigi.setTitle(
+                    odemeler.isEmpty()
+                            ? "Henüz ödeme kaydı yok"
+                            : ""
+            );
+
+        } catch (IOException ex) {
+            durum.setText(
+                    "Finans verileri okunamadı: " + ex.getMessage()
+            );
+        }
+    }
+
+    private String finansPara(BigDecimal tutar) {
+        return String.format(
+                Locale.forLanguageTag("tr-TR"),
+                "%,.2f TL",
+                tutar
+        );
     }
 
     private Map<String, int[]> birimYatakVerileri() {
