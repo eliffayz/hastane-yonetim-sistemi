@@ -416,3 +416,40 @@
 .acil-v53-gecmis-satir { -fx-background-color: #FFFFFF; -fx-background-radius: 9; -fx-padding: 9 12; -fx-border-color: #E0EBF1; -fx-border-radius: 9; }
 .acil-v53-gecmis-nokta { -fx-background-color: #E7F4FA; -fx-background-radius: 20; }
 .acil-v53-gecmis-olay { -fx-font-size: 13px; -fx-text-fill: #153A52; -fx-font-weight: bold; }
+
+/* ACIL V54 - Tablo tasarimi */
+
+.acil-view .table-view {
+    -fx-font-family: "Arial";
+    -fx-fixed-cell-size: 48px;
+}
+
+.acil-view .table-view .column-header {
+    -fx-pref-height: 46px;
+}
+
+.acil-view .table-view .column-header .label {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #23445E;
+}
+
+.acil-view .table-cell {
+    -fx-font-size: 14px;
+    -fx-text-fill: #153A52;
+    -fx-padding: 8 10;
+    -fx-alignment: center-left;
+}
+
+.acil-view .acil-rozet {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 5 10;
+}
+
+.acil-view .text-field,
+.acil-view .text-area,
+.acil-view .combo-box {
+    -fx-font-family: "Arial";
+    -fx-font-size: 14px;
+}

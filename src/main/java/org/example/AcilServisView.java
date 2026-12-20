@@ -695,7 +695,7 @@ public class AcilServisView extends VBox {
             Label hasta = new Label(k.getHasta().getAdSoyad()
                     + " · " + k.getKayitNo()
                     + " · " + (doktorAtanmis(k)
-                    ? "Doktor: " + k.getDoktorNo()
+                    ? "Doktor: " + doktorIsmi(k.getDoktorNo())
                     : "Doktor atanmamış"));
             hasta.getStyleClass().add("acil-v53-gecmis-olay"); hasta.setWrapText(true);
             HBox.setHgrow(hasta, Priority.ALWAYS);
@@ -1063,8 +1063,8 @@ public class AcilServisView extends VBox {
         tablo.getColumns().add(oncelik);
 
         tablo.getColumns().add(sutunOlustur("Doktor",
-                k -> k.getDoktorNo() == null ? "Atanmadı" : k.getDoktorNo(), 105));
 
+                k -> doktorIsmi(k.getDoktorNo()), 220));
         TableColumn<AcilKayit, String> durum = sutunOlustur(
                 "Durum", this::kayitDurumMetni, 118);
         durum.setCellFactory(c -> new TableCell<>() {
@@ -1188,6 +1188,17 @@ public class AcilServisView extends VBox {
     private List<DoktorBilgisi> doktorlariGetir() {
         List<DoktorBilgisi> liste = doktorKaynagi.get();
         return liste == null ? List.of() : liste;
+    }
+    private String doktorIsmi(String no) {
+        if (no == null || no.isBlank()) {
+            return "Henüz atanmadı";
+        }
+
+        return doktorlariGetir().stream()
+                .filter(d -> no.equals(d.no()))
+                .map(DoktorBilgisi::adSoyad)
+                .findFirst()
+                .orElse("Doktor bulunamadı (" + no + ")");
     }
 
     private String doktorAdi(String no) {
@@ -1506,15 +1517,56 @@ public class AcilServisView extends VBox {
             c.setPercentWidth(50); c.setHgrow(Priority.ALWAYS);
             bilgiler.getColumnConstraints().add(c);
         }
-        bilgiler.add(detayKutusu("Yaş", String.valueOf(h.getYas())), 0, 0);
-        bilgiler.add(detayKutusu("Kan grubu", h.getKanGrubu()), 1, 0);
-        bilgiler.add(detayKutusu("Kabul zamanı", k.getKayitZamani().format(
-                DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))), 0, 1);
-        bilgiler.add(detayKutusu("Doktor", doktorAdi(k.getDoktorNo())), 1, 1);
-        if (k.getDurum() == AcilKayit.Durum.BEKLIYOR)
-            bilgiler.add(detayKutusu("Bekleme süresi", beklemeMetni(k)), 0, 2);
-        if (k.getSevkHedefi() != null)
-            bilgiler.add(detayKutusu("Sevk hedefi", k.getSevkHedefi()), 1, 2);
+
+        bilgiler.add(detayKutusu("Yaş",
+                String.valueOf(h.getYas())), 0, 0);
+
+        bilgiler.add(detayKutusu("Kan grubu",
+                h.getKanGrubu()), 1, 0);
+
+        bilgiler.add(detayKutusu("Hasta numarası",
+                h.getHastaNo()), 0, 1);
+
+        bilgiler.add(detayKutusu("Telefon numarası",
+                h.getTelefon()), 1, 1);
+
+        bilgiler.add(detayKutusu("Kabul zamanı",
+                k.getKayitZamani().format(
+                        DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))), 0, 2);
+
+        bilgiler.add(detayKutusu("Sorumlu doktor",
+                doktorIsmi(k.getDoktorNo())), 1, 2);
+
+        bilgiler.add(detayKutusu("Triaj önceliği",
+                oncelikMetni(k.getOncelik())), 0, 3);
+
+        bilgiler.add(detayKutusu("Tedavi durumu",
+                kayitDurumMetni(k)), 1, 3);
+
+        if (k.getDurum() == AcilKayit.Durum.BEKLIYOR) {
+            bilgiler.add(detayKutusu("Bekleme süresi",
+                    beklemeMetni(k)), 0, 4);
+        }
+
+        if (k.getSevkHedefi() != null) {
+            bilgiler.add(detayKutusu("Sevk edilen kurum",
+                    k.getSevkHedefi()), 1, 4);
+        }
+        String cikisMetni;
+
+        if ("TABURCU".equals(k.getCikisSonucu())) {
+            cikisMetni = "Hasta taburcu edildi";
+        } else if ("SEVK".equals(k.getCikisSonucu())) {
+            cikisMetni = "Hasta sevk edildi";
+        } else if (k.getDurum() == AcilKayit.Durum.TAMAMLANDI) {
+            cikisMetni = "Çıkış işlemi bekleniyor";
+        } else if (k.getDurum() == AcilKayit.Durum.IPTAL) {
+            cikisMetni = "Kayıt iptal edildi";
+        } else {
+            cikisMetni = "Henüz çıkış yapılmadı";
+        }
+
+        bilgiler.add(detayKutusu("Çıkış sonucu", cikisMetni), 0, 5, 2, 1);
 
         VBox sikayet = detayKutusu("Başvuru şikâyeti", k.getSikayet());
         sikayet.getStyleClass().add("acil-v53-detay-sikayet");
@@ -2076,7 +2128,10 @@ public class AcilServisView extends VBox {
     // Stream ile arama ve filtreleme yapar; durum, öncelik ve kayıt zamanı ile sıralar.
     private void tabloGuncelle() {
         AcilKayit eskiSecim = tablo.getSelectionModel().getSelectedItem();
-        String arama = aramaAlani.getText().trim().toLowerCase(Locale.ROOT);
+        Locale turkce = Locale.forLanguageTag("tr-TR");
+
+        String arama = aramaAlani.getText()
+                .trim().toLowerCase(turkce);
         String filtre = durumFiltresi.getValue();
         String oncelikF = oncelikFiltresi.getValue();
 
@@ -2085,10 +2140,10 @@ public class AcilServisView extends VBox {
                         || kayitDurumMetni(k).equals(filtre))
                 .filter(k -> oncelikF == null || oncelikF.equals("Tüm öncelikler")
                         || oncelikMetni(k.getOncelik()).equals(oncelikF))
-                .filter(k -> k.getKayitNo().toLowerCase(Locale.ROOT).contains(arama)
-                        || k.getHasta().getHastaNo().toLowerCase(Locale.ROOT).contains(arama)
-                        || k.getHasta().getAdSoyad().toLowerCase(Locale.ROOT).contains(arama)
-                        || k.getSikayet().toLowerCase(Locale.ROOT).contains(arama))
+                .filter(k -> k.getKayitNo().toLowerCase(turkce).contains(arama)
+                        || k.getHasta().getHastaNo().toLowerCase(turkce).contains(arama)
+                        || k.getHasta().getAdSoyad().toLowerCase(turkce).contains(arama)
+                        || k.getSikayet().toLowerCase(turkce).contains(arama))
                 .sorted(Comparator.comparing(AcilKayit::getDurum)
                         .thenComparing(AcilKayit::getOncelik)
                         .thenComparing(AcilKayit::getKayitZamani))

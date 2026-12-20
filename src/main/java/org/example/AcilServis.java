@@ -106,15 +106,44 @@ public class AcilServis {
         k.doktorAta(doktorNo);
     }
 
-    private void doktorMusaitliginiDogrula(AcilKayit secili, String doktorNo) {
-        if (doktorNo == null || doktorNo.isBlank())
-            throw new IllegalStateException("Önce doktor atanmalıdır.");
+
+    private void doktorMusaitliginiDogrula(
+            AcilKayit secili, String doktorNo) {
+
+        if (doktorNo == null || doktorNo.isBlank()) {
+            throw new IllegalStateException(
+                    "Önce doktor atanmalıdır.");
+        }
+
+        // Ortak personel sistemindeki doktoru kontrol et.
+        if (doktorBulucu != null) {
+            Doktor doktor = doktorBulucu.apply(doktorNo);
+
+            if (doktor == null) {
+                throw new IllegalStateException(
+                        "Seçilen doktor personel sisteminde bulunamadı.");
+            }
+
+            if (!doktor.isMusait()
+                    || doktor.isMuayeneDevamEdiyor()) {
+                throw new IllegalStateException(
+                        "Doktor şu anda müsait değil.");
+            }
+        }
+
+        // Başka bir aktif acil kayda atanmış mı?
         for (AcilKayit k : kayitlar) {
-            if (k != secili && doktorNo.equals(k.getDoktorNo()) &&
-                (k.getDurum() == AcilKayit.Durum.BEKLIYOR || k.getDurum() == AcilKayit.Durum.TEDAVIDE))
-                throw new IllegalStateException("Doktor başka bir aktif hastaya atanmış.");
+            if (k != secili
+                    && doktorNo.equals(k.getDoktorNo())
+                    && (k.getDurum() == AcilKayit.Durum.BEKLIYOR
+                    || k.getDurum() == AcilKayit.Durum.TEDAVIDE)) {
+
+                throw new IllegalStateException(
+                        "Doktor başka bir aktif hastaya atanmış.");
+            }
         }
     }
+
 
     public void doktorDegistir(String kayitNo, String doktorNo) {
         AcilKayit k = kayitBul(kayitNo);
