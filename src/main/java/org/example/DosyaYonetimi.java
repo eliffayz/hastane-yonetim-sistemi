@@ -37,6 +37,8 @@ public class DosyaYonetimi {
         Properties veriler = new Properties();
 
         veriler.setProperty("surum", "1");
+        veriler.setProperty("hastaYonetimAktarildi",
+                Boolean.toString(hastane.isHastaYonetimAktarildi()));
 
         veriler.setProperty(
                 "hastaneAdi", hastane.getHastaneAdi());
@@ -89,6 +91,10 @@ public class DosyaYonetimi {
 
             veriler.setProperty(anahtar + "kayitTarihi",
                     hasta.getKayitTarihi().toString());
+
+            // Ek alanlar eski dosya biçimiyle geriye uyumlu bir ön ek kullanır.
+            hasta.getHastaYonetimBilgileri().forEach((k, v) ->
+                    veriler.setProperty(anahtar + "yonetim." + k, v));
         }
 
         Files.createDirectories(dosyaYolu.getParent());
@@ -138,6 +144,9 @@ public class DosyaYonetimi {
                             gerekliAlan(veriler, "yatakKapasitesi"))
             );
 
+            hastane.setHastaYonetimAktarildi(Boolean.parseBoolean(
+                    veriler.getProperty("hastaYonetimAktarildi", "false")));
+
             int hastaSayisi = Integer.parseInt(
                     gerekliAlan(veriler, "hastaSayisi"));
 
@@ -167,6 +176,15 @@ public class DosyaYonetimi {
                         )
                 );
 
+                java.util.Map<String, String> ekBilgiler = new java.util.LinkedHashMap<>();
+                String onEk = anahtar + "yonetim.";
+                for (String anahtarAdi : veriler.stringPropertyNames()) {
+                    if (anahtarAdi.startsWith(onEk)) {
+                        ekBilgiler.put(anahtarAdi.substring(onEk.length()),
+                                veriler.getProperty(anahtarAdi));
+                    }
+                }
+                hasta.setHastaYonetimBilgileri(ekBilgiler);
                 hastane.hastaEkle(hasta);
             }
 

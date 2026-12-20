@@ -109,6 +109,12 @@ public class MainApp extends Application {
                 System.err.println(
                         "Hastane verileri yuklenemedi: "
                                 + e.getMessage());
+                // Okunamayan ortak veri dosyasının üzerine demo verisi yazma.
+                Alert uyari = new Alert(Alert.AlertType.ERROR,
+                        "Ortak hasta verileri okunamadı. Veri dosyası korunuyor; uygulama kapatılacak.");
+                uyari.showAndWait();
+                Platform.exit();
+                return;
             }
         }
 
@@ -192,14 +198,16 @@ public class MainApp extends Application {
         sayfaKaydet("Ana Sayfa", this::anaSayfaOlustur);
 
         sayfaKaydet("Hasta Yönetimi",
-                () -> new HastaYonetimTasarimi());
+                () -> new HastaYonetimTasarimi(ortakHastane, ortakDosyaYonetimi,
+                        hastaNo -> ortakAcilServis.getKayitlar().stream().anyMatch(
+                                k -> hastaNo.equalsIgnoreCase(k.getHasta().getHastaNo()))));
 
         sayfaKaydet("Doktor ve Personel", this::personelPaneliniAl);
 
         // Acil servis, hasta yönetimi ve raporlar aynı veri kaynağını kullanır.
         sayfaKaydet("Acil Servis",
                 () -> new AcilServisView(
-                        ortakAcilServis, ortakHastane::getHastalar, ortakHastane::hastaEkle));
+                        ortakAcilServis, ortakHastane::getHastalar, this::ortakHastaEkleKaydet));
 
         sayfaKaydet("Hastane ve Raporlar", () -> {
 
@@ -277,6 +285,16 @@ public class MainApp extends Application {
         personelPaneli.setHastaKaynak(
                 FXCollections.observableArrayList(ortakHastane.getHastalar()));
         return personelPaneli;
+    }
+
+    private void ortakHastaEkleKaydet(Hasta hasta) {
+        ortakHastane.hastaEkle(hasta);
+        try {
+            ortakDosyaYonetimi.kaydet(ortakHastane);
+        } catch (java.io.IOException ex) {
+            ortakHastane.hastaSil(hasta.getHastaNo());
+            throw new IllegalStateException("Hasta ortak dosyaya kaydedilemedi.", ex);
+        }
     }
 
     public void sayfaKaydet(String isim, Supplier<Node> sayfa) {

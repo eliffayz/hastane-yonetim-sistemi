@@ -55,6 +55,10 @@ public class HastaYonetimTasarimi extends ScrollPane {
     private static final String TUMU = "Tüm Durumlar";
     private static final Locale TR = Locale.forLanguageTag("tr-TR");
 
+    private final Hastane ortakHastane;
+    private final DosyaYonetimi ortakDosya;
+    private final java.util.function.Predicate<String> acilKaydiVar;
+
     private final VBox anaAlan = new VBox(28);
     private final VBox hastaListesi = new VBox(7);
     private final VBox detayPaneli = new VBox(18);
@@ -107,11 +111,10 @@ public class HastaYonetimTasarimi extends ScrollPane {
     private record Tedavi(LocalDate tarih, String islem, String doktor) {}
     private record IslemKarti(String ad, String resim, Runnable islem) {}
     private static final List<String> DURUMLAR = List.of(
-            "Tedavisi Devam Ediyor", "Kontrol Randevusu", "Takipte", "Taburcu Edildi");
+            "Tedavisi Devam Ediyor", "Kontrol Randevusu", "Takipte", "Taburcu Edildi", "Belirtilmedi");
     private static final DateTimeFormatter TARIH = DateTimeFormatter.ofPattern("dd.MM.uuuu").withResolverStyle(java.time.format.ResolverStyle.STRICT);
 
-    // Bu geçici model yalnızca tasarım önizlemesi içindir.
-    // Asıl Hasta/Hastane sınıfları henüz bu panele bağlanmadı.
+    // Görünüm ve düzenleme taslağı; ortak modda kayıtların kaynağı Hastane/Hasta'dır.
     private record HastaKart(String adSoyad, String hastaNo, String bolum,
                              String durum, String dogumTarihi, String telefon, String doktor,
                              String kanGrubu, String cinsiyet, String sigorta,
@@ -152,7 +155,20 @@ public class HastaYonetimTasarimi extends ScrollPane {
                 no == 10428 ? "Kontrol muayenesi talebi." : "");
     }
 
+    // Bağımsız tasarım önizlemesi geriye uyumlu kalır.
     public HastaYonetimTasarimi() {
+        this(null, null, no -> false);
+    }
+
+    public HastaYonetimTasarimi(Hastane hastane) {
+        this(Objects.requireNonNull(hastane), new DosyaYonetimi(), no -> false);
+    }
+
+    public HastaYonetimTasarimi(Hastane hastane, DosyaYonetimi dosya,
+                                java.util.function.Predicate<String> acilKaydiVar) {
+        this.ortakHastane = hastane;
+        this.ortakDosya = hastane == null ? null : Objects.requireNonNull(dosya);
+        this.acilKaydiVar = Objects.requireNonNull(acilKaydiVar);
         setFitToWidth(true);
         setHbarPolicy(ScrollBarPolicy.NEVER);
         setVbarPolicy(ScrollBarPolicy.AS_NEEDED);
@@ -171,7 +187,12 @@ public class HastaYonetimTasarimi extends ScrollPane {
         }
         // İlk açılışta örnek alerji gösterilir, sonraki açılışlarda kaydedilmiş veri yüklenir.
         saglikNotlari.put("HM-10428", new SaglikNotu("Polen (örnek kayıt)", "", "", ""));
-        kayitlariYukle();
+        if (ortakHastane == null) {
+            kayitlariYukle();
+        } else {
+            ortakVeriyeGec();
+            ortakHastalariOku();
+        }
         hastalarBolumu = hastalarAlani();
         anaAlan.getChildren().addAll(karsilamaAlani(), istatistikAlani(),
                 islemKartlari(), hastalarBolumu);
@@ -534,7 +555,8 @@ public class HastaYonetimTasarimi extends ScrollPane {
 
         GridPane kisisel = ikiSutun(50, 50, 14);
         kisisel.setVgap(15);
-        kisisel.add(ikonluBilgi("calendar", "Doğum Tarihi", hasta.dogumTarihi), 0, 0);
+        kisisel.add(ikonluBilgi("calendar", "Doğum Tarihi",
+                hasta.dogumTarihi.isBlank() ? "Belirtilmedi" : hasta.dogumTarihi), 0, 0);
         kisisel.add(ikonluBilgi("user", "Cinsiyet", hasta.cinsiyet), 1, 0);
         kisisel.add(ikonluBilgi("phone", "Telefon", hasta.telefon), 0, 1);
         kisisel.add(ikonluBilgi("drop", "Kan Grubu", hasta.kanGrubu), 1, 1);
@@ -661,13 +683,17 @@ public class HastaYonetimTasarimi extends ScrollPane {
     // Yönetim panelindeki ödeme geçmişini tekrar göstermiyoruz.
 
     private HBox odemeAlani(HastaKart hasta) {
-        boolean odendi = hasta.odenecekUcret <= 0;
+        Hasta ortak = ortakHastane == null ? null : ortakHastane.hastaAra(hasta.hastaNo);
+        boolean ucretBelirsiz = ortak != null
+                && !ortak.getHastaYonetimBilgileri().containsKey("ucret");
+        boolean odendi = !ucretBelirsiz && hasta.odenecekUcret <= 0;
 
         Label baslik = new Label(odendi
-                ? "Ödeme Tamamlandı" : "Ödenecek Ücret");
+                ? "Ödeme Tamamlandı" : ucretBelirsiz
+                ? "Ücret Henüz Belirlenmedi" : "Ödenecek Ücret");
         baslik.setStyle("-fx-text-fill:white;-fx-font-size:17px;");
 
-        Label kalan = new Label(para(hasta.odenecekUcret));
+        Label kalan = new Label(ucretBelirsiz ? "—" : para(hasta.odenecekUcret));
         kalan.setStyle("-fx-text-fill:white;-fx-font-size:25px;"
                 + "-fx-font-weight:bold;");
 
@@ -684,7 +710,7 @@ public class HastaYonetimTasarimi extends ScrollPane {
                 + (odendi ? "#009D68" : "#087878")
                 + ";-fx-background-radius:12;");
 
-        if (!odendi) {
+        if (!odendi && !ucretBelirsiz) {
             kart.setCursor(Cursor.HAND);
             kart.setOnMouseClicked(e -> odemePenceresi(hasta));
             kart.setOnMouseEntered(e -> kart.setStyle(
@@ -1504,13 +1530,18 @@ public class HastaYonetimTasarimi extends ScrollPane {
                 saglikNotlari.getOrDefault(eski.hastaNo, new SaglikNotu("", "", "", ""));
 
         // Form alanları, mevcut hasta güncelleniyorsa eski verilerle doldurulur.
-        String[] isim = yeniKayit ? new String[]{"", ""} : eski.adSoyad.split(" (?=[^ ]+$)", 2);
+        Hasta ortakKayit = !yeniKayit && ortakHastane != null
+                ? ortakHastane.hastaAra(eski.hastaNo) : null;
+        String[] isim = yeniKayit ? new String[]{"", ""}
+                : ortakKayit != null ? new String[]{ortakKayit.getAd(), ortakKayit.getSoyad()}
+                : eski.adSoyad.split(" (?=[^ ]+$)", 2);
         TextField ad = yeniAlan(isim[0], "Ad");
         TextField soyad = yeniAlan(isim.length > 1 ? isim[1] : "", "Soyad");
         TextField tc = yeniAlan(yeniKayit ? "" : eski.tcNo, "11 haneli kimlik numarası");
         TextField telefon = yeniAlan(yeniKayit ? "" : eski.telefon, "05xx xxx xx xx");
         TextField eposta = yeniAlan(yeniKayit ? "" : eski.eposta, "İsteğe bağlı");
-        DatePicker dogum = tarihSecici(yeniKayit ? null : LocalDate.parse(eski.dogumTarihi, TARIH));
+        DatePicker dogum = tarihSecici(yeniKayit || eski.dogumTarihi.isBlank()
+                ? null : LocalDate.parse(eski.dogumTarihi, TARIH));
         // Doğum tarihi gelecekte olamaz.
         dogum.setDayCellFactory(picker -> new DateCell() {
             @Override public void updateItem(LocalDate tarih, boolean empty) {
@@ -1751,19 +1782,25 @@ public class HastaYonetimTasarimi extends ScrollPane {
         // İptal edilirse hasta listesine hiçbir kayıt eklenmez.
         kaydet.setOnAction(e -> {
             hata.setText("");
-            if (ad.getText().isBlank() || soyad.getText().isBlank() || dogum.getValue() == null
-                    || dogum.getValue().isAfter(LocalDate.now()) || bolum.getValue() == null
+            if (ad.getText().isBlank() || soyad.getText().isBlank()
+                    || (yeniKayit && dogum.getValue() == null)
+                    || (dogum.getValue() != null && (dogum.getValue().isAfter(LocalDate.now())
+                    || java.time.Period.between(dogum.getValue(), LocalDate.now()).getYears() > 120))
+                    || bolum.getValue() == null
                     || doktor.getValue() == null) {
                 hata.setText("Zorunlu kimlik, bölüm ve doktor bilgilerini doldurunuz.");
                 return;
             }
             String kimlikNo = tc.getText().strip();
-            if ((yeniKayit || !kimlikNo.isEmpty()) && !kimlikNo.matches("[0-9]{11}")) {
+            if ((yeniKayit && !Hastane.gecerliHastaKimligi(kimlikNo))
+                    || (!kimlikNo.isEmpty() && !kimlikNo.matches("[0-9]{11}"))) {
                 hata.setText("T.C. kimlik numarası 11 rakamdan oluşmalıdır.");
                 return;
             }
-            if (!kimlikNo.isEmpty() && hastalar.stream().anyMatch(h ->
-                    !h.hastaNo.equals(hastaNo) && h.tcNo.equals(kimlikNo))) {
+            if (Hastane.gecerliHastaKimligi(kimlikNo) && (hastalar.stream().anyMatch(h ->
+                    !h.hastaNo.equals(hastaNo) && h.tcNo.equals(kimlikNo))
+                    || (ortakHastane != null && ortakHastane.hastaKimlikAra(kimlikNo) != null
+                    && !hastaNo.equalsIgnoreCase(ortakHastane.hastaKimlikAra(kimlikNo).getHastaNo())))) {
                 hata.setText("Bu kimlik numarasıyla daha önce hasta kaydı yapılmış.");
                 return;
             }
@@ -1790,7 +1827,8 @@ public class HastaYonetimTasarimi extends ScrollPane {
                 return;
             }
             HastaKart taslak = new HastaKart(ad.getText().strip() + " " + soyad.getText().strip(),
-                    hastaNo, bolum.getValue(), durum.getValue(), dogum.getValue().format(TARIH),
+                    hastaNo, bolum.getValue(), durum.getValue(),
+                    dogum.getValue() == null ? "" : dogum.getValue().format(TARIH),
                     telefon.getText().strip(), doktor.getValue(), kan.getValue(), cinsiyet.getValue(),
                     sigorta.getValue(), zaman == null ? "" : zaman, tarih,
                     yeniKayit ? LocalDate.now() : eski.kayitTarihi, miktar,
@@ -1816,7 +1854,7 @@ public class HastaYonetimTasarimi extends ScrollPane {
                 }
                 saglikNotlari.put(hastaNo, new SaglikNotu(alerji.getText(), kronik.getText(),
                         oncekiNot.ilac, oncekiNot.not));
-            })) {
+            }, hastaNo, ad.getText().strip(), soyad.getText().strip())) {
                 hata.setText("Kayıt dosyasına yazılamadı; bilgiler değiştirilmedi.");
                 return;
             }
@@ -1835,7 +1873,11 @@ public class HastaYonetimTasarimi extends ScrollPane {
     // Sıradan güncellemede mevcut borç silinmez/yeniden hesaplanmaz.
     private Integer kayitUcreti(HastaKart eski, String bolum) {
         if (bolum == null) return null;
-        if (eski != null && bolum.equals(eski.bolum)) return eski.odenecekUcret;
+        if (eski != null && bolum.equals(eski.bolum)) {
+            Hasta ortak = ortakHastane == null ? null : ortakHastane.hastaAra(eski.hastaNo);
+            if (ortak == null || ortak.getHastaYonetimBilgileri().containsKey("ucret"))
+                return eski.odenecekUcret;
+        }
         return MUAYENE_TARIFESI.get(bolum);
     }
 
@@ -2019,6 +2061,11 @@ public class HastaYonetimTasarimi extends ScrollPane {
     // Silme yalnızca açık kullanıcı onayından sonra gerçekleşir.
     // Gerçek hastane sisteminde arşivleme politikası ortak veri katmanında yönetilmelidir.
     private void hastaSil(HastaKart hasta) {
+        if (ortakHastane != null && acilKaydiVar.test(hasta.hastaNo)) {
+            bilgiPenceresi(Alert.AlertType.WARNING, "Hasta silinemez",
+                    "Bu hastanın acil servis geçmişi bulunuyor. Geçmiş kayıtlarını korumak için silme engellendi.");
+            return;
+        }
         Dialog<ButtonType> dialog = new Dialog<>();
         if (getScene() != null && getScene().getWindow() != null)
             dialog.initOwner(getScene().getWindow());
@@ -2347,6 +2394,10 @@ public class HastaYonetimTasarimi extends ScrollPane {
 
     // Bir değişiklik kaydedilemezse bütün ilgili bellek verileri geri alınır.
     private boolean kaliciIslem(Runnable islem) {
+        return kaliciIslem(islem, null, null, null);
+    }
+
+    private boolean kaliciIslem(Runnable islem, String formNo, String formAd, String formSoyad) {
         if (veriOkumaHatasi) {
             bilgiPenceresi(Alert.AlertType.ERROR, "Kayıtlar korunuyor", "Veri dosyası okunamadığı için yazma engellendi.");
             return false;
@@ -2358,7 +2409,9 @@ public class HastaYonetimTasarimi extends ScrollPane {
         int eskiNo = yeniHastaNo;
         try {
             islem.run();
-            kayitlariYaz();
+            if (ortakHastane == null) kayitlariYaz();
+            else ortakDegisiklikleriKaydet(eskiHastalar, eskiNotlar, eskiTedaviler,
+                    eskiKabuller, formNo, formAd, formSoyad);
             return true;
         } catch (IOException | RuntimeException ex) {
             hastalar.clear(); hastalar.addAll(eskiHastalar);
@@ -2369,6 +2422,224 @@ public class HastaYonetimTasarimi extends ScrollPane {
             bilgiPenceresi(Alert.AlertType.ERROR, "Kayıt işlemi tamamlanamadı",
                     "Değişiklikler geri alındı. Dosya erişimini kontrol edin veya uygulamayı yeniden açın.");
             return false;
+        }
+    }
+
+    // Ortak Hasta nesnesinin geri alınabilir durumu. Acil kayıtları bu nesneye
+    // referans tuttuğundan güncellemede Hasta nesnesi değiştirilmez.
+    private record OrtakHastaAnlik(Hasta hasta, String ad, String soyad,
+                                   String tc, String telefon, int yas, String kan,
+                                   String sikayet, Map<String, String> ek) {
+        static OrtakHastaAnlik al(Hasta h) {
+            return new OrtakHastaAnlik(h, h.getAd(), h.getSoyad(), h.getTcNo(),
+                    h.getTelefon(), h.getYas(), h.getKanGrubu(), h.getHastalikBilgisi(),
+                    h.getHastaYonetimBilgileri());
+        }
+        void geriAl() {
+            hasta.setAd(ad); hasta.setSoyad(soyad); hasta.setTcNo(tc);
+            hasta.setTelefon(telefon); hasta.setYas(yas); hasta.setKanGrubu(kan);
+            hasta.setHastalikBilgisi(sikayet); hasta.setHastaYonetimBilgileri(ek);
+        }
+    }
+
+    private static String bos(String metin) { return Objects.toString(metin, ""); }
+
+    private static String kanGoster(String kan) {
+        String k = bos(kan).strip();
+        if (k.matches("(A|B|AB|0|O)[+-]"))
+            return k.substring(0, k.length() - 1).replace("O", "0")
+                    + " Rh" + k.substring(k.length() - 1);
+        return k.isBlank() ? "Belirtilmedi" : k;
+    }
+
+    private static String paylasilanKan(String kan) {
+        return bos(kan).replace(" Rh", "");
+    }
+
+    private HastaKart ortakHastaKarti(Hasta h) {
+        Map<String, String> m = h.getHastaYonetimBilgileri();
+        String tarih = m.getOrDefault("randevuTarihi", "");
+        String tc = Hastane.gecerliHastaKimligi(h.getTcNo()) ? h.getTcNo().strip() : "";
+        return new HastaKart(h.getAdSoyad(), h.getHastaNo(),
+                m.getOrDefault("bolum", "Belirtilmedi"),
+                m.getOrDefault("durum", "Belirtilmedi"),
+                m.getOrDefault("dogum", ""), bos(h.getTelefon()),
+                m.getOrDefault("doktor", "Atanmamış"), kanGoster(h.getKanGrubu()),
+                m.getOrDefault("cinsiyet", "Belirtilmedi"),
+                m.getOrDefault("sigorta", "Yok"),
+                m.getOrDefault("randevuSaati", ""),
+                tarih.isBlank() ? null : LocalDate.parse(tarih),
+                h.getKayitTarihi().toLocalDate(),
+                Integer.parseInt(m.getOrDefault("ucret", "0")), tc,
+                m.getOrDefault("eposta", ""), bos(h.getHastalikBilgisi()));
+    }
+
+    private void ortakHastalariOku() {
+        hastalar.clear();
+        saglikNotlari.clear();
+        tedaviler.clear();
+        hastaKabulleri.clear();
+        for (Hasta h : ortakHastane.getHastalar()) {
+            HastaKart k = ortakHastaKarti(h);
+            hastalar.add(k);
+            Map<String, String> m = h.getHastaYonetimBilgileri();
+            saglikNotlari.put(k.hastaNo, new SaglikNotu(m.getOrDefault("alerji", ""),
+                    m.getOrDefault("kronik", ""), m.getOrDefault("ilac", ""), m.getOrDefault("not", "")));
+            String kabul = m.getOrDefault("kabul", "");
+            if (!kabul.isBlank()) hastaKabulleri.put(k.hastaNo, LocalDateTime.parse(kabul));
+            List<Tedavi> gecmis = new ArrayList<>();
+            int adet = Integer.parseInt(m.getOrDefault("tedaviSayisi", "0"));
+            for (int i = 0; i < adet; i++) {
+                String on = "tedavi." + i + ".";
+                gecmis.add(new Tedavi(LocalDate.parse(m.get(on + "tarih")),
+                        m.get(on + "islem"), m.get(on + "doktor")));
+            }
+            tedaviler.put(k.hastaNo, gecmis);
+            if (k.hastaNo.matches("HM-[0-9]+")) {
+                yeniHastaNo = Math.max(yeniHastaNo, Math.addExact(
+                        Integer.parseInt(k.hastaNo.substring(3)), 1));
+            }
+            if (!k.bolum.equals("Belirtilmedi") && !k.doktor.equals("Atanmamış")) {
+                List<String> doktorlar = klinikler.computeIfAbsent(k.bolum, x -> new ArrayList<>());
+                if (!doktorlar.contains(k.doktor)) doktorlar.add(k.doktor);
+            }
+        }
+        while (ortakHastane.hastaAra("HM-" + yeniHastaNo) != null) yeniHastaNo++;
+    }
+
+    private Map<String, String> ortakEkBilgi(HastaKart k, Hasta h, boolean ucretVar) {
+        Map<String, String> m = new LinkedHashMap<>(h.getHastaYonetimBilgileri());
+        m.put("bolum", k.bolum); m.put("durum", k.durum); m.put("dogum", k.dogumTarihi);
+        m.put("doktor", k.doktor); m.put("cinsiyet", k.cinsiyet); m.put("sigorta", k.sigorta);
+        m.put("randevuSaati", k.randevuSaati);
+        m.put("randevuTarihi", k.randevuTarihi == null ? "" : k.randevuTarihi.toString());
+        if (ucretVar) m.put("ucret", Integer.toString(k.odenecekUcret));
+        else m.remove("ucret");
+        m.put("eposta", k.eposta);
+        SaglikNotu n = saglikNotlari.getOrDefault(k.hastaNo, new SaglikNotu("", "", "", ""));
+        m.put("alerji", n.alerji); m.put("kronik", n.kronik);
+        m.put("ilac", n.ilac); m.put("not", n.not);
+        LocalDateTime kabul = hastaKabulleri.get(k.hastaNo);
+        m.put("kabul", kabul == null ? "" : kabul.toString());
+        m.keySet().removeIf(x -> x.startsWith("tedavi."));
+        List<Tedavi> gecmis = tedaviler.getOrDefault(k.hastaNo, List.of());
+        m.put("tedaviSayisi", Integer.toString(gecmis.size()));
+        for (int i = 0; i < gecmis.size(); i++) {
+            Tedavi t = gecmis.get(i); String on = "tedavi." + i + ".";
+            m.put(on + "tarih", t.tarih.toString());
+            m.put(on + "islem", t.islem); m.put(on + "doktor", t.doktor);
+        }
+        return m;
+    }
+
+    private Hasta ortakYeniHasta(HastaKart k, String ad, String soyad) {
+        String[] isim = k.adSoyad.split(" (?=[^ ]+$)", 2);
+        if (ad == null) ad = isim[0];
+        if (soyad == null) soyad = isim.length > 1 ? isim[1] : "";
+        int yas = k.dogumTarihi.isBlank() ? 0 : java.time.Period.between(
+                LocalDate.parse(k.dogumTarihi, TARIH), LocalDate.now()).getYears();
+        return new Hasta(ad, soyad, k.tcNo, k.telefon, k.hastaNo, yas,
+                paylasilanKan(k.kanGrubu), k.sikayet, k.kayitTarihi.atStartOfDay());
+    }
+
+    // Eski bağımsız kayıt dosyasını bir kez birleştir; dosya hiçbir zaman silinmez.
+    // Kimlik eşleşmesi varsa ortak numara korunur. Çelişkili numara sessizce ezilmez.
+    private void ortakVeriyeGec() {
+        if (ortakHastane.isHastaYonetimAktarildi() || !Files.exists(veriDosyasi)) return;
+        kayitlariYukle();
+        if (veriOkumaHatasi) return;
+        List<Hasta> once = ortakHastane.getHastalar();
+        List<OrtakHastaAnlik> anlik = once.stream().map(OrtakHastaAnlik::al).toList();
+        try {
+            java.util.Set<String> eskiKimlikler = new java.util.HashSet<>();
+            for (HastaKart k : hastalar) {
+                if (Hastane.gecerliHastaKimligi(k.tcNo) && !eskiKimlikler.add(k.tcNo.strip()))
+                    throw new IOException("Eski kayıt dosyasında tekrarlanan kimlik numarası var.");
+                Hasta no = ortakHastane.hastaAra(k.hastaNo);
+                Hasta kimlik = ortakHastane.hastaKimlikAra(k.tcNo);
+                if (no != null && kimlik != null && no != kimlik)
+                    throw new IOException("Eski hasta numarası ve kimlik farklı kayıtlarla eşleşiyor.");
+                if (no != null && Hastane.gecerliHastaKimligi(k.tcNo)
+                        && Hastane.gecerliHastaKimligi(no.getTcNo())
+                        && !k.tcNo.equals(no.getTcNo().strip()))
+                    throw new IOException("Hasta numarası çakışması: " + k.hastaNo);
+                if (no != null && (!Hastane.gecerliHastaKimligi(k.tcNo)
+                        || !Hastane.gecerliHastaKimligi(no.getTcNo()))
+                        && !k.adSoyad.strip().equalsIgnoreCase(no.getAdSoyad().strip()))
+                    throw new IOException("Kimliği doğrulanamayan hasta numarası çakışması: " + k.hastaNo);
+                Hasta h = no != null ? no : kimlik;
+                if (h == null) {
+                    h = ortakYeniHasta(k, null, null);
+                    ortakHastane.hastaEkle(h);
+                }
+                // Ortak kimlik bilgileri daha önce girilmişse onları ezme.
+                if (h.getHastaYonetimBilgileri().isEmpty()) {
+                    h.setHastaYonetimBilgileri(ortakEkBilgi(k, h, true));
+                    if (bos(h.getHastalikBilgisi()).isBlank()) h.setHastalikBilgisi(k.sikayet);
+                }
+            }
+            ortakHastane.setHastaYonetimAktarildi(true);
+            ortakDosya.kaydet(ortakHastane);
+        } catch (IOException | RuntimeException ex) {
+            anlik.forEach(OrtakHastaAnlik::geriAl);
+            ortakHastane.hastaListesiniGeriYukle(once);
+            ortakHastane.setHastaYonetimAktarildi(false);
+            veriOkumaHatasi = true;
+            System.err.println("Hasta Yönetimi aktarımı gerçekleştirilemedi: " + ex.getMessage());
+        }
+    }
+
+    private void ortakDegisiklikleriKaydet(List<HastaKart> eski,
+            Map<String, SaglikNotu> eskiNot, Map<String, List<Tedavi>> eskiGecmis,
+            Map<String, LocalDateTime> eskiKabul, String formNo, String formAd, String formSoyad)
+            throws IOException {
+        List<Hasta> once = ortakHastane.getHastalar();
+        List<OrtakHastaAnlik> anlik = once.stream().map(OrtakHastaAnlik::al).toList();
+        try {
+            Map<String, HastaKart> eskiKartlar = new HashMap<>();
+            for (HastaKart k : eski) eskiKartlar.put(k.hastaNo, k);
+            for (HastaKart k : eski) {
+                if (hastalar.stream().noneMatch(n -> n.hastaNo.equals(k.hastaNo))) {
+                    if (acilKaydiVar.test(k.hastaNo))
+                        throw new IOException("Acil servis geçmişi bulunan hasta silinemez.");
+                    if (!ortakHastane.hastaSil(k.hastaNo))
+                        throw new IOException("Hasta kaydı başka bir işlemde değiştirilmiş.");
+                }
+            }
+            for (HastaKart k : hastalar) {
+                HastaKart old = eskiKartlar.get(k.hastaNo);
+                boolean temelDegisti = !Objects.equals(old, k);
+                boolean ekDegisti = !Objects.equals(eskiNot.get(k.hastaNo), saglikNotlari.get(k.hastaNo))
+                        || !Objects.equals(eskiGecmis.get(k.hastaNo), tedaviler.get(k.hastaNo))
+                        || !Objects.equals(eskiKabul.get(k.hastaNo), hastaKabulleri.get(k.hastaNo));
+                boolean form = k.hastaNo.equals(formNo);
+                if (!temelDegisti && !ekDegisti && !form) continue;
+                Hasta h = ortakHastane.hastaAra(k.hastaNo);
+                if (old == null) {
+                    if (h != null) throw new IOException("Hasta numarası zaten kullanılıyor.");
+                    h = ortakYeniHasta(k, form ? formAd : null, form ? formSoyad : null);
+                    ortakHastane.hastaEkle(h);
+                } else if (h == null) {
+                    throw new IOException("Hasta ortak sistemde bulunamadı.");
+                } else if (form) {
+                    Hasta ayni = ortakHastane.hastaKimlikAra(k.tcNo);
+                    if (ayni != null && ayni != h) throw new IOException("Bu kimlik numarası zaten kayıtlı.");
+                    h.setAd(formAd); h.setSoyad(formSoyad);
+                    h.setTcNo(k.tcNo); h.setTelefon(k.telefon);
+                    if (!k.dogumTarihi.isBlank()) h.setYas(java.time.Period.between(
+                            LocalDate.parse(k.dogumTarihi, TARIH), LocalDate.now()).getYears());
+                    h.setKanGrubu(paylasilanKan(k.kanGrubu));
+                    h.setHastalikBilgisi(k.sikayet);
+                }
+                boolean ucretVar = form || old == null
+                        || h.getHastaYonetimBilgileri().containsKey("ucret");
+                h.setHastaYonetimBilgileri(ortakEkBilgi(k, h, ucretVar));
+            }
+            ortakDosya.kaydet(ortakHastane);
+        } catch (IOException | RuntimeException ex) {
+            anlik.forEach(OrtakHastaAnlik::geriAl);
+            ortakHastane.hastaListesiniGeriYukle(once);
+            throw ex;
         }
     }
 

@@ -12,6 +12,29 @@ public class Hastane {
     private int yatakKapasitesi;
 
     private final List<Hasta> hastalar;
+    private boolean hastaYonetimAktarildi;
+
+    public boolean isHastaYonetimAktarildi() { return hastaYonetimAktarildi; }
+    public void setHastaYonetimAktarildi(boolean deger) { hastaYonetimAktarildi = deger; }
+
+    // Kurgusal sistemdeki boş / sıfır kimlik numaraları gerçek kimlik sayılmaz.
+    public static boolean gecerliHastaKimligi(String tc) {
+        return tc != null && tc.trim().matches("[0-9]{11}")
+                && !tc.trim().equals("00000000000");
+    }
+
+    public Hasta hastaKimlikAra(String tc) {
+        if (!gecerliHastaKimligi(tc)) return null;
+        return hastalar.stream()
+                .filter(h -> h.getTcNo() != null && tc.trim().equals(h.getTcNo().trim()))
+                .findFirst().orElse(null);
+    }
+
+    // Yalnızca başarısız işlemden geri dönmek için; nesne kimlikleri korunur.
+    void hastaListesiniGeriYukle(List<Hasta> eski) {
+        hastalar.clear();
+        hastalar.addAll(eski);
+    }
 
     // Constructor
     public Hastane(String hastaneAdi, String adres,
@@ -91,6 +114,9 @@ public class Hastane {
             );
         }
 
+        if (hastaKimlikAra(hasta.getTcNo()) != null) {
+            throw new IllegalArgumentException("Bu kimlik numarasıyla kayıtlı hasta var!");
+        }
         hastalar.add(hasta);
     }
 
@@ -171,5 +197,6 @@ public class Hastane {
 
         hastalar.clear();
         hastalar.addAll(yeniHastalar);
+        hastaYonetimAktarildi = kaynak.isHastaYonetimAktarildi();
     }
 }
