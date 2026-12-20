@@ -11,6 +11,12 @@ import javafx.scene.chart.*;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.FileChooser;
+import java.io.FileInputStream;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDType0Font;
 
 import java.io.File;
 import java.io.IOException;
@@ -437,13 +443,25 @@ public class RaporView extends VBox {
                         "-fx-text-fill: #103653;" +
                         "-fx-font-weight: bold;"
         );
+        Button finansCsv = ikincilButon("Finans CSV Raporu");
+        Button finansPdf = ikincilButon("Finans PDF / Yazdır");
+        System.out.println("Finans PDF butonuna basıldı!");
+        finansCsv.setOnAction(e -> finansCsvSablonuDisaAktar());
+        finansPdf.setOnAction(e -> finansRaporSablonuYazdir());
+
+        FlowPane finansIslemleri = new FlowPane(
+                10, 10, finansCsv, finansPdf
+        );
+
+        finansIslemleri.setAlignment(Pos.CENTER_LEFT);
 
         return new VBox(
                 14,
                 raporBolumBasligi("Finans ve Gelir Analizleri"),
                 bilgi,
                 finansKartlar,
-                finansGrafikler
+                finansGrafikler,
+                finansIslemleri
         );
     }
 
@@ -1758,7 +1776,107 @@ public class RaporView extends VBox {
             durum.setText("Rapor kaydedilemedi: " + e.getMessage());
         }
     }
+    private void finansCsvSablonuDisaAktar() {
+        // CSV kodumuz
+    }
 
+    private void finansRaporSablonuYazdir() {
+
+        FileChooser secici = new FileChooser();
+        secici.setTitle("Finans Raporunu PDF Olarak Kaydet");
+        secici.setInitialFileName("DC_MEDICA_Finans_Raporu.pdf");
+
+        secici.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("PDF Dosyası", "*.pdf")
+        );
+
+        File dosya = secici.showSaveDialog(getScene().getWindow());
+
+        if (dosya == null) return;
+
+        try (PDDocument document = new PDDocument()) {
+
+            PDPage sayfa = new PDPage(PDRectangle.A4);
+            document.addPage(sayfa);
+
+            // Mac Türkçe karakter destekli yazı tipi
+            PDType0Font font = PDType0Font.load(
+                    document,
+                    new FileInputStream(
+                            "/System/Library/Fonts/Supplemental/Arial.ttf"
+                    )
+            );
+
+            try (PDPageContentStream icerik =
+                         new PDPageContentStream(document, sayfa)) {
+
+                float y = 780;
+
+                icerik.beginText();
+                icerik.setFont(font, 22);
+                icerik.newLineAtOffset(55, y);
+                icerik.showText("DC MEDICA");
+                icerik.endText();
+
+                y -= 35;
+
+                icerik.beginText();
+                icerik.setFont(font, 15);
+                icerik.newLineAtOffset(55, y);
+                icerik.showText("FINANS VE GELIR RAPORU");
+                icerik.endText();
+
+                y -= 35;
+
+                String[] satirlar = {
+                        "Rapor Tarihi: " + LocalDate.now(),
+                        "Rapor Donemi: " + secilenDonem(),
+                        "",
+                        "TOPLAM TAHSILAT: Veri bekleniyor",
+                        "BUGUNKU GELIR: Veri bekleniyor",
+                        "BEKLEYEN ODEMELER: Veri bekleniyor",
+                        "ODEME ISLEMI: Veri bekleniyor",
+                        "",
+                        "GELIR TRENDI",
+                        "Odeme verisi entegrasyonu bekleniyor.",
+                        "",
+                        "ODEME YONTEMLERI",
+                        "Nakit / POS / Kart verileri bekleniyor.",
+                        "",
+                        "Bu belge finans raporu taslagidir."
+                };
+
+                for (String satir : satirlar) {
+
+                    icerik.beginText();
+                    icerik.setFont(font, 11);
+                    icerik.newLineAtOffset(55, y);
+                    icerik.showText(satir);
+                    icerik.endText();
+
+                    y -= 23;
+                }
+            }
+
+            document.save(dosya);
+
+            durum.setText("Finans PDF raporu başarıyla oluşturuldu.");
+
+            new Alert(
+                    Alert.AlertType.INFORMATION,
+                    "Finans PDF raporu kaydedildi."
+            ).showAndWait();
+
+        } catch (Exception ex) {
+
+            durum.setText("PDF oluşturulamadı: " + ex.getMessage());
+
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    "PDF oluşturulamadı:\n" + ex.getMessage()
+            ).showAndWait();
+        }
+    }
     private String csvAlan(String deger) {
         if (deger == null) {
             return "\"\"";
@@ -1772,6 +1890,13 @@ public class RaporView extends VBox {
     private void raporYazdir() {
         yenile();
         PrinterJob job = PrinterJob.createPrinterJob();
+        if (job == null) {
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    "Yazdırma hizmeti bulunamadı. Mac yazıcı ayarlarını kontrol edin."
+            ).showAndWait();
+            return;
+        }
         if (job == null) {
             durum.setText("Yazdırma hizmeti bulunamadı.");
             return;
