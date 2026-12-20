@@ -621,6 +621,7 @@ public class RaporView extends VBox {
         grafik.setMinHeight(250);
         grafik.setMinWidth(0);
         grafik.setStyle("-fx-background-color: transparent;");
+        ZeynepGorselEfektler.yumusakGiris(grafik);
 
         VBox kart = new VBox(10, baslikEtiketi, alt);
 
@@ -1027,7 +1028,7 @@ public class RaporView extends VBox {
                     (obs, eski, yeni) -> {
                         if (yeni != null) {
                             yeni.setStyle(
-                                    "-fx-bar-fill: linear-gradient(to bottom, #20B6C5, #087FA5);"
+                                    "-fx-background-color: " + ZeynepGorselEfektler.cubukGecisi("#168B8B", false) + "; -fx-background-insets: 0; -fx-background-radius: 5 5 0 0;"
                             );
                         }
                     }
@@ -1287,13 +1288,13 @@ public class RaporView extends VBox {
 
             veri.nodeProperty().addListener((obs, eski, yeni) -> {
                 if (yeni != null) {
-                    yeni.setStyle("-fx-bar-fill: " + renk + ";");
+                    yeni.setStyle("-fx-bar-fill: " + ZeynepGorselEfektler.cubukGecisi(renk, true) + ";");
                 }
             });
 
             if (veri.getNode() != null) {
                 veri.getNode().setStyle(
-                        "-fx-bar-fill: " + renk + ";"
+                        "-fx-bar-fill: " + ZeynepGorselEfektler.cubukGecisi(renk, true) + ";"
                 );
             }
         }
@@ -1463,12 +1464,11 @@ public class RaporView extends VBox {
             };
             veri.nodeProperty().addListener((o,a,b) -> {
                 if (b != null) {
-                    b.setStyle("-fx-bar-fill: " + renk + ";");
+                    b.setStyle("-fx-background-color: " + ZeynepGorselEfektler.cubukGecisi(renk, false) + "; -fx-background-insets: 0; -fx-background-radius: 5 5 0 0;");
                     Tooltip.install(b, new Tooltip(grup + ": " + sayi));
                 }
             });
             sutunDegeriEkle(veri, sayi);
-            oncelikSeri.getData().add(veri);
             oncelikSeri.getData().add(veri);
         });
         oncelikGrafigi.getData().add(oncelikSeri);
@@ -2290,12 +2290,13 @@ public class RaporView extends VBox {
                         "-fx-background-radius: 50;"
         );
 
-        Region bosluk = new Region();
-        HBox.setHgrow(bosluk, Priority.ALWAYS);
-
-        HBox ustSatir = new HBox(
-                8, deger, bosluk, ikonKutusu
-        );
+        if (deger == yatakDoluluk) deger.setStyle(deger.getStyle() + "-fx-font-size: 25px;");
+        Label gorunenDeger = ZeynepGorselEfektler.sayac(deger);
+        HBox.setHgrow(gorunenDeger, Priority.ALWAYS);
+        Node gosterge = deger == yatakDoluluk
+                ? ZeynepGorselEfektler.dolulukHalkasi(deger, renk)
+                : ikonKutusu;
+        HBox ustSatir = new HBox(8, gorunenDeger, gosterge);
 
         ustSatir.setAlignment(Pos.CENTER_LEFT);
 

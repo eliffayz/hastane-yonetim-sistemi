@@ -1224,7 +1224,17 @@ public class HastaneView extends VBox {
                         "-fx-text-fill: " + renk + ";"
         );
 
-        VBox kutu = new VBox(6, deger, isim);
+        Label gorunenDeger = ZeynepGorselEfektler.sayac(deger);
+        Node degerAlani = gorunenDeger;
+        if (deger == dolulukOraniEtiketi) {
+            deger.setStyle(deger.getStyle() + "-fx-font-size: 25px;");
+            HBox satir = new HBox(6, gorunenDeger,
+                    ZeynepGorselEfektler.dolulukHalkasi(deger, renk));
+            satir.setAlignment(Pos.CENTER_LEFT);
+            HBox.setHgrow(gorunenDeger, Priority.ALWAYS);
+            degerAlani = satir;
+        }
+        VBox kutu = new VBox(6, degerAlani, isim);
 
         kutu.setPadding(new Insets(18));
         kutu.setAlignment(Pos.CENTER_LEFT);
@@ -1379,11 +1389,21 @@ public class HastaneView extends VBox {
                             ? "Hazır" : yatakDurumAdi(mevcutDurum))
             );
 
-            yatak.setTooltip(new Tooltip(
-                    odaBilgisi(yatakNo) + "\n"
+            Tooltip yatakBilgisi = new Tooltip(
+                    odaBilgisi(yatakNo) + "\nYatak " + yatakNo + " · "
                     + yatakDurumAdi(mevcutDurum)
-                    + (hastaNo == null ? "" : "\nHasta: " + hastaNo)
-            ));
+                    + (hastaNo == null || hastaNo.isBlank() ? "" :
+                    "\nHasta: " + birimHastaAdi(yatakNo)
+                    + " (" + hastaNo + ")\n" + yatisBilgisi(hastaNo)));
+            yatakBilgisi.setShowDelay(javafx.util.Duration.millis(220));
+            yatakBilgisi.setShowDuration(javafx.util.Duration.seconds(10));
+            yatakBilgisi.setStyle("-fx-background-color: #103653; -fx-text-fill: white;"
+                    + "-fx-font-size: 13px; -fx-padding: 12; -fx-background-radius: 9;");
+            yatak.setTooltip(yatakBilgisi);
+            String normalStil = yatak.getStyle();
+            yatak.hoverProperty().addListener((obs, eski, yeni) -> yatak.setStyle(
+                    normalStil + "-fx-border-radius: 8; -fx-border-width: 1;"
+                    + "-fx-border-color: " + (yeni ? renk : "transparent") + ";"));
 
             yatak.setOnAction(e -> yatakIslemi(yatakNo));
 
@@ -2272,7 +2292,7 @@ public class HastaneView extends VBox {
                         "-fx-background-radius: 50;"
         );
 
-        VBox icerik = new VBox(4, deger, etiket);
+        VBox icerik = new VBox(4, ZeynepGorselEfektler.sayac(deger), etiket);
         icerik.setMinWidth(0);
         icerik.setAlignment(Pos.CENTER_LEFT);
 
