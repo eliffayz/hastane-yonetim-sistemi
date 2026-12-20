@@ -14,6 +14,7 @@ import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
+import javafx.scene.Node;
 
 import java.io.IOException;
 import java.time.LocalTime;
@@ -181,10 +182,9 @@ public class HastaneView extends VBox {
 
         StackPane kapak = new StackPane();
 
-        kapak.setMinHeight(160);
-        kapak.setPrefHeight(160);
-        kapak.setMaxHeight(160);
-        kapak.setMinWidth(0);
+        kapak.setMinHeight(145);
+        kapak.setPrefHeight(145);
+        kapak.setMaxHeight(145);
 
         kapak.setStyle(
                 "-fx-background-color: #103653;"
@@ -308,6 +308,39 @@ public class HastaneView extends VBox {
         return kapak;
     }
 
+    private VBox birimDurumKutusu(
+            String baslik, int sayi, String renk) {
+
+        Label etiket = new Label(baslik);
+
+        etiket.setWrapText(true);
+        etiket.setStyle(
+                "-fx-font-size: 11px;" +
+                        "-fx-text-fill: #60788B;"
+        );
+
+        Label deger = new Label(String.valueOf(sayi));
+
+        deger.setStyle(
+                "-fx-font-size: 22px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: " + renk + ";"
+        );
+
+        VBox kutu = new VBox(4, etiket, deger);
+
+        kutu.setMinWidth(0);
+        kutu.setMaxWidth(Double.MAX_VALUE);
+        kutu.setPadding(new Insets(10));
+
+        kutu.setStyle(
+                "-fx-background-color: #F2F7FA;" +
+                        "-fx-background-radius: 9;"
+        );
+
+        return kutu;
+    }
+
     private void birimKartlariniYenile() {
 
         birimListesi.getChildren().clear();
@@ -361,51 +394,74 @@ public class HastaneView extends VBox {
                     kat, dolu, toplam
             );
 
-            Label bilgi = new Label(
-                    "Boş: " + bos + "   |   Dolu: " + dolu
+
+            GridPane durumKutulari = new GridPane();
+
+            durumKutulari.setHgap(8);
+            durumKutulari.setVgap(8);
+
+            durumKutulari.getColumnConstraints().addAll(
+                    sutun(50), sutun(50)
             );
 
-            bilgi.setStyle(
-                    "-fx-text-fill: #103653;"
-                    + "-fx-font-weight: bold;"
+            durumKutulari.add(
+                    birimDurumKutusu("Dolu Yatak", dolu, "#103653"),
+                    0, 0
             );
 
-            Label hizmetDisi = new Label(
-                    "Temizlikte: " + temizlik
-                    + "   |   Bakımda: " + bakim
+            durumKutulari.add(
+                    birimDurumKutusu("Boş Yatak", bos, "#16805D"),
+                    1, 0
             );
 
-            hizmetDisi.setStyle(
-                    "-fx-text-fill: #60788B;"
-                    + "-fx-font-size: 12px;"
+            durumKutulari.add(
+                    birimDurumKutusu("Temizlikte", temizlik, "#B18B45"),
+                    0, 1
             );
 
-            ProgressBar ilerleme =
-                    new ProgressBar(oran / 100.0);
+            durumKutulari.add(
+                    birimDurumKutusu("Bakımda", bakim, "#60788B"),
+                    1, 1
+            );
+
+            ProgressBar ilerleme = new ProgressBar(oran / 100.0);
 
             ilerleme.setMaxWidth(Double.MAX_VALUE);
-
-            ilerleme.setStyle(
-                    "-fx-accent: #0099C2;"
-            );
+            ilerleme.setPrefHeight(9);
+            ilerleme.setStyle("-fx-accent: #087FA5;");
 
             Label doluluk = new Label(String.format(
                     java.util.Locale.forLanguageTag("tr-TR"),
-                    "Doluluk: %%%.1f", oran
+                    "Doluluk Oranı: %%%.1f", oran
             ));
 
             doluluk.setStyle(
-                    "-fx-text-fill: #526B7C;"
-                    + "-fx-font-size: 12px;"
+                    "-fx-font-size: 13px;" +
+                            "-fx-font-weight: bold;" +
+                            "-fx-text-fill: #103653;"
             );
+
+            Button detayButonu = buton("Birim Detaylarını Gör");
+            detayButonu.setMaxWidth(Double.MAX_VALUE);
+
+            detayButonu.setOnAction(
+                    e -> birimDetayPenceresi(secilenKat)
+            );
+
+            detayButonu.setOnMouseClicked(e -> e.consume());
 
             VBox detay = new VBox(
-                    8, bilgi, hizmetDisi, ilerleme, doluluk
+                    12,
+                    durumKutulari,
+                    doluluk,
+                    ilerleme,
+                    detayButonu
             );
 
-            detay.setPadding(new Insets(0, 6, 6, 6));
+            detay.setPadding(new Insets(4, 6, 6, 6));
 
             kart.getChildren().addAll(kapak, detay);
+
 
             kart.setOnMouseClicked(
                     e -> birimDetayPenceresi(secilenKat)
@@ -1367,7 +1423,7 @@ public class HastaneView extends VBox {
                 odaBilgisi(yatakNo) + "\nYatak No: " + yatakNo
         );
 
-        dialog.getDialogPane().setPrefWidth(540);
+        dialog.getDialogPane().setPrefWidth(620);
         dialog.getDialogPane().setStyle(
                 "-fx-background-color: #F2F7FA;"
         );
@@ -1442,11 +1498,43 @@ public class HastaneView extends VBox {
 
                 detay.setStyle("-fx-text-fill: #60788B;");
 
+
                 VBox bilgiler = new VBox(5, ad, detay);
-                bilgiler.setPadding(new Insets(10));
+
+                bilgiler.setAlignment(Pos.CENTER_LEFT);
+                bilgiler.setMinWidth(0);
+
+                HBox.setHgrow(bilgiler, Priority.ALWAYS);
+
+                StackPane profilIkonu = new StackPane(
+                        ikonCiz("users", "#087FA5")
+                );
+
+                profilIkonu.setMinSize(42, 42);
+                profilIkonu.setMaxSize(42, 42);
+
+                profilIkonu.setStyle(
+                        "-fx-background-color: #E1F1F7;" +
+                                "-fx-background-radius: 50;"
+                );
+
+                HBox hastaKarti = new HBox(
+                        12, profilIkonu, bilgiler
+                );
+
+                hastaKarti.setAlignment(Pos.CENTER_LEFT);
+                hastaKarti.setPadding(new Insets(12));
+
+                hastaKarti.setStyle(
+                        "-fx-background-color: #F5F9FC;" +
+                                "-fx-background-radius: 10;" +
+                                "-fx-border-color: #DCE7EE;" +
+                                "-fx-border-radius: 10;"
+                );
 
                 setText(null);
-                setGraphic(bilgiler);
+                setGraphic(hastaKarti);
+
             }
         });
 
@@ -1484,9 +1572,38 @@ public class HastaneView extends VBox {
                 + "-fx-text-fill: #103653;"
         );
 
-        VBox icerik = new VBox(
-                12, baslik, arama, sonuc, liste
+
+        Label secilenHasta = new Label(
+                "Henüz hasta seçilmedi."
         );
+
+        secilenHasta.setWrapText(true);
+        secilenHasta.setMaxWidth(Double.MAX_VALUE);
+        secilenHasta.setPadding(new Insets(12));
+
+        secilenHasta.setStyle(
+                "-fx-background-color: #E8F6EF;" +
+                        "-fx-background-radius: 10;" +
+                        "-fx-text-fill: #16805D;" +
+                        "-fx-font-weight: bold;"
+        );
+
+        liste.getSelectionModel()
+                .selectedItemProperty()
+                .addListener((obs, eski, yeni) -> {
+
+                    secilenHasta.setText(
+                            yeni == null
+                                    ? "Henüz hasta seçilmedi."
+                                    : "Seçilen hasta: " + yeni.getAdSoyad()
+                                    + " | " + yeni.getHastaNo()
+                    );
+                });
+
+        VBox icerik = new VBox(
+                12, baslik, arama, sonuc, liste, secilenHasta
+        );
+
 
         icerik.setPadding(new Insets(16));
         dialog.getDialogPane().setContent(icerik);
@@ -1564,6 +1681,36 @@ public class HastaneView extends VBox {
         }
 
         pencere.getButtonTypes().add(ButtonType.CANCEL);
+
+        pencere.getDialogPane().setPrefWidth(600);
+
+        pencere.getDialogPane().setStyle(
+                "-fx-background-color: #F2F7FA;" +
+                        "-fx-font-size: 13px;"
+        );
+
+        Map<ButtonType, String> butonRenkleri = Map.of(
+                ata, "#103653",
+                hazir, "#16805D",
+                temizlik, "#B18B45",
+                bakim, "#60788B",
+                ButtonType.CANCEL, "#526B7C"
+        );
+
+        for (ButtonType tur : pencere.getButtonTypes()) {
+
+            Node dugme = pencere.getDialogPane().lookupButton(tur);
+
+            dugme.setStyle(
+                    "-fx-background-color: "
+                            + butonRenkleri.get(tur) + ";" +
+                            "-fx-text-fill: white;" +
+                            "-fx-font-weight: bold;" +
+                            "-fx-background-radius: 9;" +
+                            "-fx-padding: 10 14;"
+            );
+        }
+
 
         ButtonType secim = pencere.showAndWait()
                 .orElse(ButtonType.CANCEL);
@@ -1708,18 +1855,128 @@ public class HastaneView extends VBox {
             return;
         }
 
-        ChoiceDialog<String> dialog = new ChoiceDialog<>(
-                uygunYataklar.keySet().iterator().next(),
-                uygunYataklar.keySet()
-        );
+
+        Dialog<String> dialog = new Dialog<>();
 
         dialog.setTitle("DC MEDICA | Hasta Transferi");
         dialog.setHeaderText(
-                "Mevcut yatak: " + mevcutYatak
+                "Hasta: " + birimHastaAdi(mevcutYatak)
         );
 
-        dialog.setContentText("Yeni yatağı seçin:");
         dialog.getDialogPane().setPrefWidth(620);
+        dialog.getDialogPane().setStyle(
+                "-fx-background-color: #F2F7FA;"
+        );
+
+        ButtonType onay = new ButtonType(
+                "Transferi Onayla",
+                ButtonBar.ButtonData.OK_DONE
+        );
+
+        dialog.getDialogPane().getButtonTypes().addAll(
+                onay, ButtonType.CANCEL
+        );
+
+        Label mevcut = new Label(
+                "Mevcut Yatak: " + mevcutYatak + "\n"
+                        + odaBilgisi(mevcutYatak)
+        );
+
+        mevcut.setWrapText(true);
+        mevcut.setMaxWidth(Double.MAX_VALUE);
+        mevcut.setPadding(new Insets(14));
+
+        mevcut.setStyle(
+                "-fx-background-color: #E1EDF5;" +
+                        "-fx-background-radius: 10;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: #103653;"
+        );
+
+        Label hedef = new Label("Henüz hedef yatak seçilmedi.");
+
+        hedef.setWrapText(true);
+        hedef.setMaxWidth(Double.MAX_VALUE);
+        hedef.setPadding(new Insets(14));
+
+        hedef.setStyle(
+                "-fx-background-color: #E8F6EF;" +
+                        "-fx-background-radius: 10;" +
+                        "-fx-text-fill: #16805D;" +
+                        "-fx-font-weight: bold;"
+        );
+
+        TextField arama = new TextField();
+
+        arama.setPromptText("Kat, oda veya yatak numarası ara...");
+        arama.setPrefHeight(42);
+
+        ListView<String> liste = new ListView<>();
+
+        liste.setPrefHeight(280);
+        liste.getItems().setAll(uygunYataklar.keySet());
+
+        liste.setPlaceholder(
+                new Label("Aramaya uygun boş yatak bulunamadı.")
+        );
+
+        arama.textProperty().addListener((obs, eski, yeni) -> {
+
+            String kelime = yeni.toLowerCase(
+                    java.util.Locale.forLanguageTag("tr-TR")
+            ).trim();
+
+            liste.getSelectionModel().clearSelection();
+
+            liste.getItems().setAll(
+                    uygunYataklar.keySet().stream()
+                            .filter(y -> y.toLowerCase(
+                                    java.util.Locale.forLanguageTag("tr-TR")
+                            ).contains(kelime))
+                            .toList()
+            );
+        });
+
+        liste.getSelectionModel()
+                .selectedItemProperty()
+                .addListener((obs, eski, yeni) -> {
+
+                    hedef.setText(
+                            yeni == null
+                                    ? "Henüz hedef yatak seçilmedi."
+                                    : "Hedef Yatak: " + yeni
+                    );
+                });
+
+        VBox icerik = new VBox(
+                12, mevcut, arama, liste, hedef
+        );
+
+        icerik.setPadding(new Insets(16));
+
+        dialog.getDialogPane().setContent(icerik);
+
+        var onayButonu = dialog.getDialogPane().lookupButton(onay);
+
+        onayButonu.disableProperty().bind(
+                liste.getSelectionModel()
+                        .selectedItemProperty().isNull()
+        );
+
+        onayButonu.setStyle(
+                "-fx-background-color: #103653;" +
+                        "-fx-text-fill: white;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-background-radius: 9;" +
+                        "-fx-padding: 10 15;"
+        );
+
+        dialog.setResultConverter(button ->
+                button == onay
+                        ? liste.getSelectionModel().getSelectedItem()
+                        : null
+        );
+
 
         dialog.showAndWait().ifPresent(secim -> {
 
@@ -1803,9 +2060,9 @@ public class HastaneView extends VBox {
     private StackPane ustBanner() {
         StackPane banner = new StackPane();
         banner.setMinWidth(0);
-        banner.setMinHeight(230);
-        banner.setPrefHeight(250);
-        banner.setMaxHeight(270);
+        banner.setMinHeight(190);
+        banner.setPrefHeight(210);
+        banner.setMaxHeight(230);
         banner.setStyle("-fx-background-color: #103653; -fx-background-radius: 16;");
         Rectangle clip = new Rectangle();
         clip.setArcWidth(32);
@@ -1895,6 +2152,7 @@ public class HastaneView extends VBox {
         }
     }
 
+
     private HBox istatistikKarti(
             String baslik, Label deger, String ikon, String renk) {
 
@@ -1902,63 +2160,91 @@ public class HastaneView extends VBox {
 
         etiket.setWrapText(true);
         etiket.setStyle(
-                "-fx-font-size: 13px; -fx-text-fill: #526B7C;"
+                "-fx-font-size: 13px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: #526B7C;"
         );
 
         deger.setStyle(
-                "-fx-font-size: 29px; -fx-font-weight: bold;"
-                + "-fx-text-fill: #103653;"
+                "-fx-font-size: 30px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: #103653;"
         );
 
         deger.setWrapText(true);
-
-        VBox metin = new VBox(5, deger, etiket);
-        metin.setMinWidth(0);
-        metin.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(metin, Priority.ALWAYS);
-
-        String ikonZemini = switch (renk) {
-            case "#009E6F" -> "#DCF5E8";
-            case "#E3A200" -> "#FFF2D1";
-            default -> "#E1F3FA";
-        };
 
         StackPane ikonAlani = new StackPane(
                 ikonCiz(ikon, renk)
         );
 
-        ikonAlani.setMinSize(42, 42);
-        ikonAlani.setPrefSize(42, 42);
-        ikonAlani.setMaxSize(42, 42);
+        ikonAlani.setMinSize(38, 38);
+        ikonAlani.setMaxSize(38, 38);
 
         ikonAlani.setStyle(
-                "-fx-background-color: " + ikonZemini + ";"
-                + "-fx-background-radius: 50;"
+                "-fx-background-color: " + renk + "18;" +
+                        "-fx-background-radius: 11;"
         );
 
-        HBox kart = new HBox(10, metin, ikonAlani);
-        kart.setAlignment(Pos.CENTER_LEFT);
+        Region bosluk = new Region();
+        HBox.setHgrow(bosluk, Priority.ALWAYS);
+
+        HBox ustSatir = new HBox(
+                8, etiket, bosluk, ikonAlani
+        );
+
+        ustSatir.setAlignment(Pos.CENTER_LEFT);
+
+        Region vurgu = new Region();
+        vurgu.setMinHeight(3);
+        vurgu.setPrefHeight(3);
+        vurgu.setStyle(
+                "-fx-background-color: " + renk + ";" +
+                        "-fx-background-radius: 4;"
+        );
+
+        VBox icerik = new VBox(
+                10, ustSatir, deger, vurgu
+        );
+
+        icerik.setMinWidth(0);
+        icerik.setMaxWidth(Double.MAX_VALUE);
+
+        HBox.setHgrow(icerik, Priority.ALWAYS);
+
+        HBox kart = new HBox(icerik);
+
         kart.setMinWidth(0);
-        kart.setMinHeight(96);
+        kart.setMinHeight(118);
         kart.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
         kart.setStyle(
-                "-fx-background-color: white;"
-                + "-fx-background-radius: 14;"
-                + "-fx-border-radius: 14;"
-                + "-fx-border-color: " + renk + " #DCE7EE #DCE7EE #DCE7EE;"
-                + "-fx-border-width: 3 1 1 1;"
-                + "-fx-padding: 15;"
-                + "-fx-effect: dropshadow(gaussian, rgba(16,54,83,0.10), 10, 0, 0, 3);"
+                "-fx-background-color: white;" +
+                        "-fx-background-radius: 16;" +
+                        "-fx-border-radius: 16;" +
+                        "-fx-border-color: #E0EAF0;" +
+                        "-fx-padding: 16;" +
+                        "-fx-effect: dropshadow(gaussian, " +
+                        "rgba(16,54,83,0.08), 12, 0, 0, 3);"
         );
 
         return kart;
     }
 
+
     private void kartTasarimi(VBox kart) {
+
         kart.getStyleClass().add("card");
-        kart.setStyle("-fx-background-color: white; -fx-background-radius: 15;"
-                + "-fx-border-color: #DCE7EE; -fx-border-radius: 15; -fx-padding: 15;");
+
+        kart.setStyle(
+                "-fx-background-color: white;" +
+                        "-fx-background-radius: 17;" +
+                        "-fx-border-color: #E0EAF0;" +
+                        "-fx-border-radius: 17;" +
+                        "-fx-padding: 20;" +
+                        "-fx-effect: dropshadow(gaussian, " +
+                        "rgba(16,54,83,0.07), 12, 0, 0, 3);"
+        );
+
         kart.setMinWidth(0);
         kart.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
     }
@@ -2001,9 +2287,17 @@ public class HastaneView extends VBox {
         formSatiri(form, 3, "Yatak Kapasitesi", kapasiteAlani);
         Button guncelle = buton("Bilgileri Güncelle");
         guncelle.setGraphic(ikonCiz("edit", "#FFFFFF"));
-        
-        guncelle.setMaxWidth(240);
-        guncelle.setStyle("-fx-background-color: #AD8741; -fx-text-fill: white; -fx-background-radius: 9; -fx-padding: 10 14; -fx-font-weight: bold;");
+
+        guncelle.setMaxWidth(Double.MAX_VALUE);
+        guncelle.setPrefHeight(42);
+
+        guncelle.setStyle(
+                "-fx-background-color: #087FA5;" +
+                        "-fx-text-fill: white;" +
+                        "-fx-background-radius: 10;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-cursor: hand;"
+        );
 
         guncelle.setOnAction(e -> {
             try {
@@ -2019,22 +2313,40 @@ public class HastaneView extends VBox {
         return kart;
     }
 
-    private void formSatiri(GridPane form, int satir, String baslik, TextField alan) {
+
+    private void formSatiri(
+            GridPane form, int satir,
+            String baslik, TextField alan) {
+
         Label etiket = new Label(baslik);
+
         etiket.setWrapText(true);
-        etiket.setStyle("-fx-font-weight: bold; -fx-text-fill: #103653;");
-        
         etiket.setLabelFor(alan);
         etiket.setMaxWidth(Double.MAX_VALUE);
-        etiket.setStyle("-fx-background-color: #EAF4F9; -fx-text-fill: #103653; -fx-font-weight: bold; -fx-background-radius: 7; -fx-padding: 8 10;");
+
+        etiket.setStyle(
+                "-fx-font-size: 13px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: #31556B;"
+        );
 
         alan.setMaxWidth(Double.MAX_VALUE);
         alan.setMinWidth(0);
-        alan.setStyle("-fx-background-color: #F9FBFC; -fx-background-radius: 8;"
-                + "-fx-border-color: #D4E0E8; -fx-border-radius: 8; -fx-padding: 9 11;");
+        alan.setPrefHeight(42);
+
+        alan.setStyle(
+                "-fx-background-color: #F5F9FC;" +
+                        "-fx-background-radius: 10;" +
+                        "-fx-border-color: #DCE7EE;" +
+                        "-fx-border-radius: 10;" +
+                        "-fx-font-size: 13px;" +
+                        "-fx-padding: 10 12;"
+        );
+
         form.add(etiket, 0, satir);
         form.add(alan, 1, satir);
     }
+
 
     private VBox dosyaIslemleriKarti() {
         VBox kart = new VBox(10);
@@ -2064,22 +2376,56 @@ public class HastaneView extends VBox {
         return kart;
     }
 
-    private HBox islemSatiri(String ikon, String baslik, String aciklama, Button button) {
+
+    private HBox islemSatiri(
+            String ikon, String baslik,
+            String aciklama, Button button) {
+
         Label ad = new Label(baslik);
         ad.setWrapText(true);
-        ad.setStyle("-fx-font-weight: bold; -fx-text-fill: #103653;");
+
+        ad.setStyle(
+                "-fx-font-size: 14px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: #103653;"
+        );
+
         Label alt = new Label(aciklama);
+
         alt.setWrapText(true);
-        alt.setStyle("-fx-font-size: 12px; -fx-text-fill: #60788B;");
-        VBox metin = new VBox(3, ad, alt);
+        alt.setStyle(
+                "-fx-font-size: 12px;" +
+                        "-fx-text-fill: #60788B;"
+        );
+
+        VBox metin = new VBox(5, ad, alt);
+
         metin.setMinWidth(0);
+        metin.setAlignment(Pos.CENTER_LEFT);
+
         HBox.setHgrow(metin, Priority.ALWAYS);
-        button.setMinWidth(90);
+
+        button.setMinWidth(85);
         button.setMaxWidth(100);
-        HBox satir = new HBox(10, ikonKutu(ikon, false), metin, button);
+        button.setPrefHeight(36);
+
+        HBox satir = new HBox(
+                12, ikonKutu(ikon, false), metin, button
+        );
+
         satir.setAlignment(Pos.CENTER_LEFT);
+        satir.setPadding(new Insets(12));
+
+        satir.setStyle(
+                "-fx-background-color: #F5F9FC;" +
+                        "-fx-background-radius: 12;" +
+                        "-fx-border-color: #E4EDF3;" +
+                        "-fx-border-radius: 12;"
+        );
+
         return satir;
     }
+
 
     private Button ikincilButon(String metin) {
         Button b = buton(metin);
