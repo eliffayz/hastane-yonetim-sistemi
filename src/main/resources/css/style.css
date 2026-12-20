@@ -201,3 +201,323 @@
 .text-field:focused {
     -fx-border-color: #0076A8;
 }
+
+
+/* DC MEDICA - Yeni ana ekran tasarımı */
+
+.hospital-hero {
+    -fx-background-color: #103653;
+    -fx-background-radius: 18;
+    -fx-effect: dropshadow(
+            gaussian, #10365330, 22, 0, 0, 5
+    );
+}
+
+.hospital-overlay {
+    -fx-background-color: linear-gradient(
+            to right,
+            rgba(8, 30, 52, 0.90) 0%,
+            rgba(8, 30, 52, 0.65) 30%,
+            rgba(8, 30, 52, 0.20) 65%,
+            transparent 100%
+    );
+}
+
+.hospital-hero-title {
+    -fx-font-size: 38px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FFFFFF;
+}
+
+.hospital-hero-text {
+    -fx-font-size: 17px;
+    -fx-text-fill: #E5EFF7;
+    -fx-line-spacing: 5px;
+}
+
+.hospital-hero-button {
+    -fx-background-color: #0076A8;
+    -fx-background-radius: 12;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-padding: 14 24;
+    -fx-cursor: hand;
+}
+
+.hospital-hero-button:hover {
+    -fx-background-color: #0096C7;
+    -fx-effect: dropshadow(
+            gaussian, #0076A850, 12, 0, 0, 3
+    );
+}
+
+
+/* ===================================== */
+/* DC MEDICA - Bildirim Merkezi          */
+/* ===================================== */
+
+.notification-panel {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 20;
+    -fx-border-color: #DCE7EE;
+    -fx-border-radius: 20;
+    -fx-padding: 22;
+    -fx-effect: dropshadow(
+            gaussian, #10365344, 28, 0, 0, 7
+    );
+}
+
+.notification-title {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #103653;
+}
+
+.notification-subtitle {
+    -fx-font-size: 13px;
+    -fx-text-fill: #60788B;
+}
+
+.notification-close {
+    -fx-background-color: #F2F7FA;
+    -fx-background-radius: 10;
+    -fx-text-fill: #60788B;
+    -fx-font-size: 16px;
+    -fx-cursor: hand;
+}
+
+.notification-close:hover {
+    -fx-background-color: #E1EBF2;
+    -fx-text-fill: #103653;
+}
+
+.notification-filter {
+    -fx-background-color: #F2F7FA;
+    -fx-background-radius: 9;
+    -fx-text-fill: #526B7D;
+    -fx-font-size: 12px;
+    -fx-padding: 9 11;
+    -fx-cursor: hand;
+}
+
+.notification-filter:hover {
+    -fx-background-color: #E1EFF8;
+}
+
+.notification-filter:selected {
+    -fx-background-color: #0076A8;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.notification-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 13;
+    -fx-border-color: #DFE9F0;
+    -fx-border-radius: 13;
+    -fx-padding: 14;
+    -fx-cursor: hand;
+}
+
+.notification-card-unread {
+    -fx-background-color: #EDF6FC;
+    -fx-border-color: #C9E4F3;
+}
+
+.notification-card:hover {
+    -fx-background-color: #DFEFF9;
+    -fx-border-color: #0076A8;
+}
+
+.notification-card-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #103653;
+}
+
+.notification-description {
+    -fx-font-size: 13px;
+    -fx-text-fill: #526B7D;
+}
+
+.notification-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+}
+
+.notification-scroll > .viewport {
+    -fx-background-color: #FFFFFF;
+}
+
+.notification-read-all {
+    -fx-background-color: #EAF4F9;
+    -fx-background-radius: 10;
+    -fx-text-fill: #0076A8;
+    -fx-font-weight: bold;
+    -fx-padding: 13;
+    -fx-cursor: hand;
+}
+
+.notification-read-all:hover {
+    -fx-background-color: #0076A8;
+    -fx-text-fill: #FFFFFF;
+}
+
+
+/* ===================================== */
+/* DC MEDICA - Akıllı Arama Sistemi       */
+/* ===================================== */
+
+.dc-search-menu {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16;
+    -fx-border-color: #DCE7EE;
+    -fx-border-radius: 16;
+    -fx-padding: 10;
+    -fx-effect: dropshadow(
+            gaussian, #10365333, 24, 0, 0, 6
+    );
+}
+
+.dc-search-menu .menu-item {
+    -fx-background-radius: 10;
+    -fx-padding: 2;
+}
+
+.dc-search-menu .menu-item:focused {
+    -fx-background-color: #EDF6FC;
+}
+
+.dc-search-menu .menu-item:disabled {
+    -fx-opacity: 1;
+}
+
+.search-result-count {
+    -fx-font-size: 13px;
+    -fx-text-fill: #60788B;
+    -fx-padding: 8 12;
+}
+
+.search-category {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0076A8;
+    -fx-padding: 12 10 5 10;
+}
+
+.search-avatar {
+    -fx-background-color: #EAF4F9;
+    -fx-background-radius: 10;
+}
+
+.search-result-card {
+    -fx-background-color: transparent;
+    -fx-background-radius: 12;
+    -fx-padding: 12;
+    -fx-cursor: hand;
+}
+
+.search-result-card:hover {
+    -fx-background-color: #EDF6FC;
+}
+
+.search-result-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #103653;
+}
+
+.search-result-info {
+    -fx-font-size: 12px;
+    -fx-text-fill: #60788B;
+}
+
+.search-available {
+    -fx-background-color: #E6F7EF;
+    -fx-background-radius: 7;
+    -fx-text-fill: #168565;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 3 9;
+}
+
+.search-busy {
+    -fx-background-color: #FFF2DF;
+    -fx-background-radius: 7;
+    -fx-text-fill: #A66A18;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 3 9;
+}
+
+
+/* ===================================== */
+/* DC MEDICA - GELISMIS DIJITAL ASISTAN   */
+/* ===================================== */
+
+.assistant-options {
+    -fx-background-color: #F2F7FA;
+    -fx-padding: 10 14;
+}
+
+.assistant-options-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+}
+
+.assistant-options-scroll > .viewport {
+    -fx-background-color: #F2F7FA;
+}
+
+.assistant-option {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 12;
+    -fx-border-color: #DCE7EE;
+    -fx-border-radius: 12;
+    -fx-text-fill: #103653;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 10;
+    -fx-cursor: hand;
+}
+
+.assistant-option:hover {
+    -fx-background-color: #E4F2FA;
+    -fx-border-color: #0076A8;
+}
+
+.assistant-back {
+    -fx-background-color: #EAF4F9;
+    -fx-background-radius: 9;
+    -fx-text-fill: #0076A8;
+    -fx-padding: 10;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.assistant-back:hover {
+    -fx-background-color: #0076A8;
+    -fx-text-fill: #FFFFFF;
+}
+
+.assistant-doctor-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 13;
+    -fx-border-color: #DCE7EE;
+    -fx-border-radius: 13;
+    -fx-padding: 13;
+}
+
+.assistant-doctor-name {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #103653;
+}
+
+.assistant-doctor-info {
+    -fx-font-size: 12px;
+    -fx-text-fill: #60788B;
+}
