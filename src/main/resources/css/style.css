@@ -521,3 +521,233 @@
     -fx-font-size: 12px;
     -fx-text-fill: #60788B;
 }
+
+/* ===================================== */
+/* DC MEDICA - SAYILARLA HASTANEMIZ      */
+/* ===================================== */
+
+.home-statistics-section {
+    -fx-background-color: #F2F7FA;
+    -fx-padding: 30 5 30 5;
+}
+
+.home-section-tag {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0076A8;
+}
+
+.home-section-title {
+    -fx-font-size: 32px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #103653;
+}
+
+.home-section-description {
+    -fx-font-size: 15px;
+    -fx-text-fill: #60788B;
+}
+
+.home-stat-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16;
+    -fx-border-color: #DCE7EE;
+    -fx-border-radius: 16;
+    -fx-padding: 24 15;
+    -fx-effect: dropshadow(
+            gaussian, #10365312, 18, 0, 0, 5
+    );
+}
+
+.home-stat-card:hover {
+    -fx-border-color: #0076A8;
+    -fx-translate-y: -4;
+    -fx-effect: dropshadow(
+            gaussian, #10365325, 22, 0, 0, 8
+    );
+}
+
+.home-stat-icon {
+    -fx-background-color: #EAF4F9;
+    -fx-background-radius: 32;
+}
+
+.home-stat-value {
+    -fx-font-size: 38px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #103653;
+}
+
+.home-stat-label {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #60788B;
+}
+
+.home-stat-line {
+    -fx-background-color: #C6A66A;
+    -fx-background-radius: 3;
+}
+
+/* ===================================== */
+/* DC MEDICA - TIBBI BIRIMLER            */
+/* ===================================== */
+
+.home-departments-section {
+    -fx-background-color: #EAF4F9;
+    -fx-background-radius: 20;
+    -fx-padding: 40 30;
+}
+
+.home-department-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16;
+    -fx-border-color: #DCE7EE;
+    -fx-border-radius: 16;
+    -fx-padding: 20 12;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(
+            gaussian, #10365310, 14, 0, 0, 4
+    );
+}
+
+.home-department-card:hover {
+    -fx-background-color: #F5FBFF;
+    -fx-border-color: #0076A8;
+    -fx-translate-y: -4;
+    -fx-effect: dropshadow(
+            gaussian, #10365325, 20, 0, 0, 7
+    );
+}
+
+.home-department-icon {
+    -fx-background-color: #EAF4F9;
+    -fx-background-radius: 34;
+}
+
+.home-department-name {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #103653;
+}
+
+.home-department-link {
+    -fx-font-size: 13px;
+    -fx-text-fill: #0076A8;
+    -fx-font-weight: bold;
+}
+
+.home-department-all {
+    -fx-background-color: #103653;
+    -fx-background-radius: 10;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-padding: 15 30;
+    -fx-cursor: hand;
+}
+
+.home-department-all:hover {
+    -fx-background-color: #0076A8;
+}
+
+/* ===================================== */
+/* DC MEDICA - SAGLIKTA TEKNOLOJI        */
+/* ===================================== */
+
+.home-technology-section {
+    -fx-padding: 40 10;
+}
+
+.home-technology-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16;
+    -fx-border-color: #DCE7EE;
+    -fx-border-radius: 16;
+}
+
+.home-technology-card:hover {
+    -fx-border-color: #0076A8;
+    -fx-translate-y: -4;
+}
+
+.home-technology-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #103653;
+}
+
+.home-technology-text {
+    -fx-font-size: 15px;
+    -fx-text-fill: #60788B;
+    -fx-line-spacing: 4px;
+}
+
+.home-technology-title {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #103653;
+}
+
+.home-technology-text {
+    -fx-font-size: 14px;
+    -fx-text-fill: #60788B;
+    -fx-line-spacing: 4px;
+}
+
+/* ===================================== */
+/* DC MEDICA - KURUMSAL FOOTER           */
+/* ===================================== */
+
+.home-footer {
+    -fx-background-color: #103653;
+    -fx-background-radius: 18;
+    -fx-padding: 45 40 25 40;
+}
+
+.footer-brand {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FFFFFF;
+}
+
+.footer-heading {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #FFFFFF;
+    -fx-padding: 0 0 10 0;
+}
+
+.footer-text {
+    -fx-font-size: 14px;
+    -fx-text-fill: #DCEBF5;
+    -fx-line-spacing: 5px;
+}
+
+.footer-gold-line {
+    -fx-background-color: #C6A66A;
+    -fx-background-radius: 3;
+}
+
+.footer-link {
+    -fx-background-color: transparent;
+    -fx-text-fill: #DCEBF5;
+    -fx-font-size: 14px;
+    -fx-padding: 4 0;
+    -fx-cursor: hand;
+    -fx-alignment: center-left;
+}
+
+.footer-link:hover {
+    -fx-text-fill: #C6A66A;
+    -fx-underline: true;
+}
+
+.footer-divider {
+    -fx-background-color: #45647B;
+}
+
+.footer-copyright {
+    -fx-font-size: 12px;
+    -fx-text-fill: #AFC5D5;
+}

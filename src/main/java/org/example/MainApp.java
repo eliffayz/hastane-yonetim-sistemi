@@ -139,8 +139,9 @@ public class MainApp extends Application {
 
         sayfalariHazirla();
 
-        anaDuzen.setTop(ustMenuOlustur());
-        anaDuzen.setLeft(solMenuOlustur());
+        // Uygulamanın bütün modülleri aynı üst navigasyonu kullanır.
+        VBox ustBolum = new VBox(0, ustMenuOlustur(), yatayMenuOlustur());
+        anaDuzen.setTop(ustBolum);
 
         StackPane root = new StackPane(anaDuzen);
 
@@ -181,6 +182,8 @@ public class MainApp extends Application {
         });
 
         stage.show();
+
+        Platform.runLater(() -> anaDuzen.requestFocus());
     }
 
     // =====================================
@@ -317,6 +320,7 @@ public class MainApp extends Application {
                             "menu-button-active"
                     );
                 }
+                yatayMenuStiliniGuncelle(buton);
             });
 
             FadeTransition animasyon =
@@ -418,6 +422,7 @@ public class MainApp extends Application {
         sayfaBasligi = etiket("Ana Sayfa", "header-title");
 
         TextField arama = new TextField();
+        arama.setFocusTraversable(false);
         arama.setPromptText("Hasta, doktor, sicil veya bölüm ara...");
         arama.setPrefWidth(290);
         arama.setMinWidth(150);
@@ -511,9 +516,10 @@ public class MainApp extends Application {
 
         altSatir.setAlignment(Pos.CENTER_LEFT);
 
-        VBox ustMenu = new VBox(15, ustSatir, altSatir);
+        VBox ustMenu = new VBox(8, ustSatir, altSatir);
 
         ustMenu.getStyleClass().add("header");
+        ustMenu.setPadding(new Insets(10, 28, 10, 28));
 
         return ustMenu;
     }
@@ -1328,88 +1334,91 @@ public class MainApp extends Application {
 
 
     // =====================================
-    // SOL MENU
+    // YATAY UST MENU
     // =====================================
 
-    private VBox solMenuOlustur() {
+    private GridPane yatayMenuOlustur() {
 
-        VBox menu = new VBox(12);
+        GridPane menu = new GridPane();
+        menu.setAlignment(Pos.CENTER);
+        menu.setHgap(5);
+        menu.setMinWidth(0);
+        menu.setMaxWidth(Double.MAX_VALUE);
+        menu.setPadding(new Insets(6, 22, 6, 22));
+        menu.setStyle("-fx-background-color: #103653;");
 
-        menu.getStyleClass().add("sidebar");
+        menuButonlari.clear();
 
-        menu.setPrefWidth(245);
+        // Tüm düğmeler tek satırda; uzun başlıklara daha geniş sütun.
+        int toplamAgirlik = 0;
+        List<Button> dugmeler = new ArrayList<>();
+        List<Integer> agirliklar = new ArrayList<>();
 
         for (String isim : sayfalar.keySet()) {
-
-            Button menuButonu = buton(
-                    isim, "menu-button"
-            );
-
-            menuButonu.setMaxWidth(Double.MAX_VALUE);
-
-            menuButonu.setGraphic(menuIkonu(isim));
-
-            menuButonu.setGraphicTextGap(14);
-
-            menuButonu.setOnAction(
-                    e -> sayfaGoster(isim)
-            );
-
+            Button menuButonu = yatayMenuButonu(isim);
+            menuButonu.setOnAction(e -> sayfaGoster(isim));
             menuButonlari.put(isim, menuButonu);
-
-            menu.getChildren().add(menuButonu);
+            int agirlik = Math.max(11, isim.length() + 3);
+            dugmeler.add(menuButonu);
+            agirliklar.add(agirlik);
+            toplamAgirlik += agirlik;
         }
 
-        Region bosluk = new Region();
-
-        VBox.setVgrow(bosluk, Priority.ALWAYS);
-
-        Button destek = buton(
-                "Dijital Asistan", "menu-button"
-        );
-
-        destek.setMaxWidth(Double.MAX_VALUE);
-
-        destek.setGraphic(menuIkonu("Dijital Asistan"));
-
-        destek.setGraphicTextGap(14);
-
+        Button destek = yatayMenuButonu("Dijital Asistan");
         destek.setOnAction(e -> asistanAcKapat());
+        dugmeler.add(destek);
+        agirliklar.add(17);
+        toplamAgirlik += 17;
 
-        Button cikis = buton("Çıkış", "menu-button");
-
-        cikis.setMaxWidth(Double.MAX_VALUE);
-
-        cikis.setGraphic(menuIkonu("Çıkış"));
-
-        cikis.setGraphicTextGap(14);
-
+        Button cikis = yatayMenuButonu("Çıkış");
         cikis.setOnAction(e -> {
-
-            Alert onay = new Alert(
-                    Alert.AlertType.CONFIRMATION
-            );
-
+            Alert onay = new Alert(Alert.AlertType.CONFIRMATION);
             onay.setTitle("DC MEDICA");
-
-            onay.setHeaderText(
-                    "Uygulamadan çıkmak istiyor musunuz?"
-            );
-
+            onay.setHeaderText("Uygulamadan çıkmak istiyor musunuz?");
             onay.showAndWait().ifPresent(sonuc -> {
-
-                if (sonuc == ButtonType.OK) {
-
-                    Platform.exit();
-                }
+                if (sonuc == ButtonType.OK) Platform.exit();
             });
         });
+        dugmeler.add(cikis);
+        agirliklar.add(8);
+        toplamAgirlik += 8;
 
-        menu.getChildren().addAll(
-                bosluk, destek, cikis
-        );
-
+        for (int i = 0; i < dugmeler.size(); i++) {
+            ColumnConstraints sutun = new ColumnConstraints();
+            sutun.setPercentWidth(100.0 * agirliklar.get(i) / toplamAgirlik);
+            sutun.setMinWidth(0);
+            sutun.setHgrow(Priority.ALWAYS);
+            menu.getColumnConstraints().add(sutun);
+            menu.add(dugmeler.get(i), i, 0);
+        }
         return menu;
+    }
+
+    private Button yatayMenuButonu(String isim) {
+        Button dugme = buton(isim, "menu-button");
+        dugme.setMinWidth(0);
+        dugme.setMaxWidth(Double.MAX_VALUE);
+        dugme.setMinHeight(43);
+        dugme.setMaxHeight(Double.MAX_VALUE);
+        dugme.setAlignment(Pos.CENTER);
+        dugme.setWrapText(true);
+        FontIcon ikon = menuIkonu(isim);
+        ikon.setIconSize(16);
+        dugme.setGraphic(ikon);
+        dugme.setGraphicTextGap(7);
+        yatayMenuStiliniGuncelle(dugme);
+        dugme.hoverProperty().addListener((o, e, y) -> yatayMenuStiliniGuncelle(dugme));
+        return dugme;
+    }
+
+    private void yatayMenuStiliniGuncelle(Button dugme) {
+        boolean aktif = dugme.getStyleClass().contains("menu-button-active");
+        String renk = aktif ? "#0076A8" : dugme.isHover() ? "#21536C" : "transparent";
+        dugme.setStyle("-fx-background-color: " + renk + ";"
+                + "-fx-background-radius: 8; -fx-text-fill: white;"
+                + "-fx-alignment: center; -fx-font-size: 13px;"
+                + "-fx-padding: 9 6; -fx-cursor: hand;"
+                + (aktif ? "-fx-font-weight: bold;" : ""));
     }
 
     // =====================================
@@ -1418,317 +1427,631 @@ public class MainApp extends Application {
 
     private ScrollPane anaSayfaOlustur() {
 
-        VBox sayfa = new VBox(24);
-
+        VBox sayfa = new VBox(20);
         sayfa.getStyleClass().add("content-area");
 
-        Label baslik = etiket(
-                "Hastane Yönetim Merkezi", "page-title"
-        );
-
+        Label baslik = etiket("Hastane Yönetim Merkezi", "page-title");
         Label aciklama = etiket(
-                "Hastane operasyonlarını tek merkezden yönetin.",
-                "subtitle"
-        );
+                "Hastane operasyonlarını tek merkezden yönetin.", "subtitle");
+        VBox sayfaBaslikAlani = new VBox(6, baslik, aciklama);
 
         StackPane hero = tanitimAlaniOlustur();
 
-        Label hizliIslemler = etiket(
-                "Hızlı İşlemler", "page-title"
-        );
-
-        GridPane kartlar = new GridPane();
-
-        kartlar.setHgap(18);
-
-        kartlar.setVgap(18);
-
-        ColumnConstraints sutun1 = new ColumnConstraints();
-
-        sutun1.setPercentWidth(50);
-
-        ColumnConstraints sutun2 = new ColumnConstraints();
-
-        sutun2.setPercentWidth(50);
-
-        kartlar.getColumnConstraints().addAll(
-                sutun1, sutun2
-        );
-
-        kartlar.add(islemKarti(
-
-                "Hasta Yönetimi",
-
-                "Hasta kayıtlarını görüntüleyin ve yönetin.",
-
-                "Hasta Yönetimi"
-
-        ), 0, 0);
-
-        kartlar.add(islemKarti(
-
-                "Doktor ve Personel",
-
-                "Doktor ve personel işlemlerine erişin.",
-
-                "Doktor ve Personel"
-
-        ), 1, 0);
-
-        kartlar.add(islemKarti(
-
-                "Acil Servis",
-
-                "Acil servis kayıtlarını ve işlemlerini yönetin.",
-
-                "Acil Servis"
-
-        ), 0, 1);
-
-        kartlar.add(islemKarti(
-
-                "Hastane ve Raporlar",
-
-                "Hastane verilerini ve raporları inceleyin.",
-
-                "Hastane ve Raporlar"
-
-        ), 1, 1);
-
         sayfa.getChildren().addAll(
-
-                baslik,
-                aciklama,
+                sayfaBaslikAlani,
                 hero,
-                hizliIslemler,
-                kartlar
+                sayilarlaHastaneOlustur(),
+                kurulusHikayesiOlustur(),
+                tibbiBirimlerOlustur(),
+                saglikTeknolojileriOlustur(),
+                iletisimAlaniOlustur(),
+                footerOlustur()
         );
 
         ScrollPane scroll = new ScrollPane(sayfa);
-
         scroll.setFitToWidth(true);
-
-        scroll.setHbarPolicy(
-                ScrollPane.ScrollBarPolicy.NEVER
-        );
-
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         return scroll;
     }
 
+    private VBox sayilarlaHastaneOlustur() {
+        List<Doktor> doktorlar = personelPaneliniAl().getKayitlar().stream()
+                .filter(Doktor.class::isInstance).map(Doktor.class::cast).toList();
+        long uzmanlikSayisi = doktorlar.stream().map(Doktor::getUzmanlikAlani)
+                .filter(a -> a != null && !a.isBlank()).distinct().count();
+        VBox basliklar = new VBox(7,
+                etiket("DC MEDICA • KURUMSAL", "home-section-tag"),
+                etiket("Sayılarla DC MEDICA", "home-section-title"),
+                etiket("Güçlü kadromuz, uzmanlığımız ve sağlık altyapımız.", "home-section-description"));
+        basliklar.setAlignment(Pos.CENTER);
+        HBox kartlar = new HBox(18,
+                anaSayfaIstatistikKarti("fas-user-md", String.valueOf(doktorlar.size()), "Uzman Doktor"),
+                anaSayfaIstatistikKarti("fas-users", String.valueOf(ortakHastane.getToplamHastaSayisi()), "Kayıtlı Hasta"),
+                anaSayfaIstatistikKarti("fas-hospital", String.valueOf(uzmanlikSayisi), "Uzmanlık Alanı"),
+                anaSayfaIstatistikKarti("fas-bed", String.valueOf(ortakHastane.getYatakKapasitesi()), "Yatak Kapasitesi"));
+        VBox alan = new VBox(25, basliklar, kartlar);
+        alan.getStyleClass().add("home-statistics-section");
+        return alan;
+    }
 
-    private StackPane tanitimAlaniOlustur() {
+    private VBox anaSayfaIstatistikKarti(String ikonKodu, String deger, String baslik) {
+        FontIcon ikon = ikonOlustur(ikonKodu);
+        ikon.setIconSize(30);
+        ikon.setIconColor(Color.web("#0076A8"));
+        StackPane ikonAlani = new StackPane(ikon);
+        ikonAlani.getStyleClass().add("home-stat-icon");
+        ikonAlani.setMinSize(64, 64);
+        ikonAlani.setMaxSize(64, 64);
+        Region cizgi = new Region();
+        cizgi.getStyleClass().add("home-stat-line");
+        cizgi.setMinSize(36, 3);
+        cizgi.setMaxSize(36, 3);
+        VBox kart = new VBox(12, ikonAlani, etiket(deger, "home-stat-value"), cizgi,
+                etiket(baslik, "home-stat-label"));
+        kart.setAlignment(Pos.CENTER);
+        kart.getStyleClass().add("home-stat-card");
+        kart.setMinWidth(0);
+        kart.setMaxWidth(Double.MAX_VALUE);
+        kart.setPrefWidth(240);
+        kart.setPrefHeight(205);
+        HBox.setHgrow(kart, Priority.ALWAYS);
+        return kart;
+    }
 
-        StackPane goruntu = new StackPane();
-        goruntu.getStyleClass().add("hospital-hero");
+    private VBox tibbiBirimlerOlustur() {
+        VBox basliklar = new VBox(8,
+                etiket("UZMANLIĞIMIZLA YANINIZDAYIZ", "home-section-tag"),
+                etiket("Tıbbi Birimlerimiz", "home-section-title"),
+                etiket("Alanında uzman hekimlerimizle kapsamlı sağlık hizmetleri.", "home-section-description"));
+        basliklar.setAlignment(Pos.CENTER);
+        List<String> birimler = personelPaneliniAl().getKayitlar().stream()
+                .filter(Doktor.class::isInstance).map(Doktor.class::cast)
+                .map(Doktor::getUzmanlikAlani).filter(a -> a != null && !a.isBlank())
+                .distinct().sorted().limit(12).toList();
+        GridPane kartlar = new GridPane();
+        kartlar.setHgap(18);
+        kartlar.setVgap(18);
+        kartlar.setAlignment(Pos.CENTER);
+        kartlar.setMaxWidth(Double.MAX_VALUE);
+        for (int i = 0; i < 4; i++) {
+            ColumnConstraints sutun = new ColumnConstraints();
+            sutun.setPercentWidth(25);
+            sutun.setHgrow(Priority.ALWAYS);
+            kartlar.getColumnConstraints().add(sutun);
+        }
+        for (int i = 0; i < birimler.size(); i++) {
+            kartlar.add(tibbiBirimKarti(birimler.get(i)), i % 4, i / 4);
+        }
+        Button tumu = new Button("Tüm Tıbbi Birimlerimiz  →");
+        tumu.getStyleClass().add("home-department-all");
+        tumu.setOnAction(e -> sayfaGoster("Doktor ve Personel"));
+        VBox alan = new VBox(28, basliklar, kartlar, tumu);
+        alan.setAlignment(Pos.CENTER);
+        alan.getStyleClass().add("home-departments-section");
+        return alan;
+    }
 
-        goruntu.setMinHeight(520);
-        goruntu.setPrefHeight(520);
-        goruntu.setMaxHeight(520);
-        goruntu.setMaxWidth(Double.MAX_VALUE);
-        goruntu.setMinWidth(0);
+    private Button tibbiBirimKarti(String birim) {
+        FontIcon ikon = ikonOlustur(tibbiBirimIkonu(birim));
+        ikon.setIconSize(32);
+        ikon.setIconColor(Color.web("#0076A8"));
+        StackPane ikonAlani = new StackPane(ikon);
+        ikonAlani.getStyleClass().add("home-department-icon");
+        ikonAlani.setMinSize(68, 68);
+        ikonAlani.setMaxSize(68, 68);
+        Label isim = etiket(birim, "home-department-name");
+        isim.setWrapText(true);
+        isim.setAlignment(Pos.CENTER);
+        isim.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
+        VBox icerik = new VBox(15, ikonAlani, isim, etiket("İncele  →", "home-department-link"));
+        icerik.setAlignment(Pos.CENTER);
+        Button kart = new Button();
+        kart.setGraphic(icerik);
+        kart.getStyleClass().add("home-department-card");
+        kart.setMinWidth(0);
+        kart.setMaxWidth(Double.MAX_VALUE);
+        kart.setPrefHeight(185);
+        kart.setOnAction(e -> sayfaGoster("Doktor ve Personel"));
+        return kart;
+    }
 
-        // Yuvarlatılmış köşeler
+    private String tibbiBirimIkonu(String birim) {
+        String ad = asistanMetni(birim);
+        if (ad.contains("kalp") || ad.contains("kardiyoloji")) return "fas-heartbeat";
+        if (ad.contains("noroloji") || ad.contains("beyin")) return "fas-brain";
+        if (ad.contains("ortopedi")) return "fas-bone";
+        if (ad.contains("cocuk")) return "fas-baby";
+        if (ad.contains("goz")) return "fas-eye";
+        if (ad.contains("dis")) return "fas-tooth";
+        if (ad.contains("acil")) return "fas-ambulance";
+        if (ad.contains("cerrahi")) return "fas-procedures";
+        if (ad.contains("kadin")) return "fas-female";
+        if (ad.contains("psikiyatri")) return "fas-brain";
+        if (ad.contains("gogus")) return "fas-lungs";
+        return "fas-stethoscope";
+    }
+
+    private VBox saglikTeknolojileriOlustur() {
+
+        Label etiket = etiket(
+                "GELECEĞİN SAĞLIK TEKNOLOJİLERİ",
+                "home-section-tag"
+        );
+
+        Label baslik = etiket(
+                "Sağlıkta Teknoloji",
+                "home-section-title"
+        );
+
+        Label aciklama = etiket(
+                "Modern teknoloji, uzman kadro ve bütünleşik sağlık hizmetleri.",
+                "home-section-description"
+        );
+
+        VBox basliklar = new VBox(
+                8, etiket, baslik, aciklama
+        );
+
+        basliklar.setAlignment(Pos.CENTER);
+
+        GridPane kartlar = new GridPane();
+
+        kartlar.setHgap(22);
+        kartlar.setVgap(22);
+
+        for (int i = 0; i < 4; i++) {
+
+            ColumnConstraints sutun =
+                    new ColumnConstraints();
+
+            sutun.setPercentWidth(25);
+            sutun.setMinWidth(0);
+            sutun.setHgrow(Priority.ALWAYS);
+
+            kartlar.getColumnConstraints().add(sutun);
+        }
+
+        kartlar.add(teknolojiKarti(
+                "/images/teknoloji-mr.jpg",
+                "fas-heartbeat",
+                "İleri Görüntüleme Sistemleri",
+                "Modern tanı ve görüntüleme teknolojileri."
+        ), 0, 0);
+
+        kartlar.add(teknolojiKarti(
+                "/images/teknoloji-cerrahi.jpg",
+                "fas-procedures",
+                "Modern Cerrahi Teknolojileri",
+                "Yenilikçi cerrahi uygulamalar."
+        ), 1, 0);
+
+        kartlar.add(teknolojiKarti(
+                "/images/teknoloji-laboratuvar.jpg",
+                "fas-flask",
+                "Akıllı Laboratuvar Sistemleri",
+                "Teknoloji destekli analiz süreçleri."
+        ), 2, 0);
+
+        kartlar.add(teknolojiKarti(
+                "/images/teknoloji-dijital.jpg",
+                "fas-desktop",
+                "Dijital Hastane Yönetimi",
+                "Entegre hasta, doktor ve acil servis yönetimi."
+        ), 3, 0);
+
+        VBox alan = new VBox(28, basliklar, kartlar);
+
+        alan.getStyleClass().add(
+                "home-technology-section"
+        );
+
+        return alan;
+    }
+
+    private VBox teknolojiKarti(
+            String resimYolu,
+            String ikonKodu,
+            String baslik,
+            String aciklama
+    ) {
+
+        StackPane gorsel = new StackPane();
+
+        gorsel.setPrefHeight(200);
+        gorsel.setMinHeight(200);
+        gorsel.setMaxHeight(200);
+
+
+        URL kaynak = getClass().getResource(resimYolu);
+
+        if (kaynak != null) {
+
+            Image resim = new Image(
+                    kaynak.toExternalForm()
+            );
+
+            BackgroundSize boyut = new BackgroundSize(
+                    100, 100,
+                    true, true,
+                    false, true
+            );
+
+            gorsel.setBackground(new Background(
+                    new BackgroundImage(
+                            resim,
+                            BackgroundRepeat.NO_REPEAT,
+                            BackgroundRepeat.NO_REPEAT,
+                            BackgroundPosition.CENTER,
+                            boyut
+                    )
+            ));
+
+        } else {
+
+            FontIcon ikon = ikonOlustur(ikonKodu);
+
+            ikon.setIconSize(65);
+            ikon.setIconColor(Color.web("#0076A8"));
+
+            gorsel.getChildren().add(ikon);
+        }
+
+        Label ad = etiket(
+                baslik, "home-technology-title"
+        );
+
+        Label detay = etiket(
+                aciklama, "home-technology-text"
+        );
+
+        ad.setWrapText(true);
+        detay.setWrapText(true);
+
+        VBox metin = new VBox(12, ad, detay);
+
+        metin.setPadding(new Insets(24));
+
+        VBox kart = new VBox(gorsel, metin);
+
+        kart.getStyleClass().add(
+                "home-technology-card"
+        );
+
+        kart.setMaxWidth(Double.MAX_VALUE);
+        kart.setMinWidth(0);
+
         javafx.scene.shape.Rectangle kirpma =
                 new javafx.scene.shape.Rectangle();
 
+        kirpma.widthProperty().bind(
+                kart.widthProperty()
+        );
+
+        kirpma.heightProperty().bind(
+                kart.heightProperty()
+        );
+
+        kirpma.setArcWidth(32);
+        kirpma.setArcHeight(32);
+
+        kart.setClip(kirpma);
+        kart.setPrefHeight(350);
+
+        return kart;
+    }
+
+    private VBox footerOlustur() {
+
+        Label marka = etiket(
+                "DC MEDICA", "footer-brand"
+        );
+
+        Label slogan = etiket(
+                "Sağlıkta güven, hizmette mükemmellik.",
+                "footer-text"
+        );
+
+        slogan.setWrapText(true);
+
+        Region altinCizgi = new Region();
+        altinCizgi.getStyleClass().add("footer-gold-line");
+        altinCizgi.setMinSize(45, 3);
+        altinCizgi.setMaxSize(45, 3);
+
+        VBox markaAlani = new VBox(
+                14, marka, altinCizgi, slogan
+        );
+
+        VBox kurumsal = new VBox(
+                12,
+                etiket("Kurumsal", "footer-heading"),
+                footerBaglantisi("Ana Sayfa", "Ana Sayfa"),
+                footerBaglantisi("Tıbbi Birimlerimiz",
+                        "Doktor ve Personel"),
+                footerBaglantisi("Hastane Yönetimi",
+                        "Hastane ve Raporlar")
+        );
+
+        VBox hizmetler = new VBox(
+                12,
+                etiket("Hizmetlerimiz", "footer-heading"),
+                footerBaglantisi("Hasta Yönetimi",
+                        "Hasta Yönetimi"),
+                footerBaglantisi("Doktorlarımız",
+                        "Doktor ve Personel"),
+                footerBaglantisi("Acil Servis",
+                        "Acil Servis")
+        );
+
+        VBox iletisim = new VBox(
+                12,
+                etiket("Bize Ulaşın", "footer-heading"),
+                footerIletisimSatiri(
+                        "fas-phone", "444 55 44"),
+                footerIletisimSatiri(
+                        "fas-map-marker-alt", "İstanbul, Türkiye"),
+                footerIletisimSatiri(
+                        "fas-clock", "7/24 Acil Servis")
+        );
+
+        HBox sutunlar = new HBox(
+                35, markaAlani, kurumsal,
+                hizmetler, iletisim
+        );
+
+        for (VBox sutun : List.of(
+                markaAlani, kurumsal, hizmetler, iletisim
+        )) {
+            sutun.setPrefWidth(250);
+            sutun.setMinWidth(0);
+            sutun.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(sutun, Priority.ALWAYS);
+        }
+
+        Region ayirici = new Region();
+        ayirici.getStyleClass().add("footer-divider");
+        ayirici.setMinHeight(1);
+        ayirici.setMaxHeight(1);
+
+        Label telif = etiket(
+                "© 2026 DC MEDICA | Tüm hakları saklıdır.",
+                "footer-copyright"
+        );
+
+        Label altBilgi = etiket(
+                "Hastane ve Acil Servis Yönetim Sistemi",
+                "footer-copyright"
+        );
+
+        VBox altAlan = new VBox(7, telif, altBilgi);
+        altAlan.setAlignment(Pos.CENTER);
+
+        VBox footer = new VBox(
+                30, sutunlar, ayirici, altAlan
+        );
+
+        footer.getStyleClass().add("home-footer");
+
+        return footer;
+    }
+
+    private Button footerBaglantisi(
+            String metin, String hedef
+    ) {
+
+        Button dugme = new Button(metin);
+
+        dugme.getStyleClass().add("footer-link");
+        dugme.setWrapText(true);
+
+        dugme.setOnAction(e -> sayfaGoster(hedef));
+
+        return dugme;
+    }
+
+    private HBox footerIletisimSatiri(
+            String ikonKodu, String metin
+    ) {
+
+        FontIcon ikon = ikonOlustur(ikonKodu);
+
+        ikon.setIconSize(17);
+        ikon.setIconColor(Color.web("#C6A66A"));
+
+        Label yazi = etiket(metin, "footer-text");
+        yazi.setWrapText(true);
+
+        HBox satir = new HBox(10, ikon, yazi);
+        satir.setAlignment(Pos.CENTER_LEFT);
+
+        return satir;
+    }
+
+    private StackPane tanitimAlaniOlustur() {
+        StackPane goruntu = new StackPane();
+        goruntu.getStyleClass().add("hospital-hero");
+        goruntu.setMinHeight(520);
+        goruntu.setPrefHeight(520);
+        goruntu.setMaxHeight(520);
+        goruntu.setMinWidth(0);
+        goruntu.setMaxWidth(Double.MAX_VALUE);
+        goruntu.setPickOnBounds(true);
+        goruntu.setStyle("-fx-background-color: #103653;");
+
+        javafx.scene.shape.Rectangle kirpma = new javafx.scene.shape.Rectangle();
         kirpma.widthProperty().bind(goruntu.widthProperty());
         kirpma.heightProperty().bind(goruntu.heightProperty());
         kirpma.setArcWidth(36);
         kirpma.setArcHeight(36);
-
         goruntu.setClip(kirpma);
 
-        // Hastane fotoğrafı
-        ImageView afis = new ImageView();
+        ImageView afis = anaSayfaKapakGorseli(goruntu,
+                "/images/hastane-ana-ekran.jpg", "/images/hastane.png");
 
-        URL fotograf = getClass().getResource(
-                "/images/hastane-ana-ekran.jpg"
-        );
-
-        if (fotograf == null) {
-            fotograf = getClass().getResource(
-                    "/images/hastane.png"
-            );
-        }
-
-        if (fotograf != null) {
-            afis.setImage(new Image(fotograf.toExternalForm()));
-        }
-
-        afis.fitWidthProperty().bind(goruntu.widthProperty());
-        afis.fitHeightProperty().bind(goruntu.heightProperty());
-
-        afis.setPreserveRatio(false);
-        afis.setSmooth(true);
-        afis.setMouseTransparent(true);
-
-        // Video alanı
+        // Video oranını korur; kaynak görüntü ortadan kırpılarak alanı doldurur.
         MediaView video = new MediaView();
-
         video.fitWidthProperty().bind(goruntu.widthProperty());
         video.fitHeightProperty().bind(goruntu.heightProperty());
-
-        video.setPreserveRatio(false);
+        video.setPreserveRatio(true);
         video.setSmooth(true);
         video.setOpacity(0);
         video.setMouseTransparent(true);
 
-        // Yazıların okunmasını sağlayan gölge
+        Region videoArka = new Region();
+        videoArka.setStyle("-fx-background-color: #101820;");
+        videoArka.setMouseTransparent(true);
+        videoArka.opacityProperty().bind(video.opacityProperty());
+
         Region golge = new Region();
         golge.getStyleClass().add("hospital-overlay");
         golge.setMouseTransparent(true);
 
-        Label baslik = etiket(
-                "Sağlıkta Güven,\nYönetimde Teknoloji",
-                "hospital-hero-title"
-        );
-
-        Label aciklama = etiket(
-                "DC MEDICA ile sağlık yönetiminde\n"
-                        + "güven, kalite ve teknoloji.",
-                "hospital-hero-text"
-        );
-
-        Button hastaButonu = buton(
-                "Hasta Yönetimine Git",
-                "hospital-hero-button"
-        );
-
-        hastaButonu.setGraphic(
-                ikonOlustur("fas-arrow-right")
-        );
-
+        Label baslik = etiket("Sağlıkta Güven,\nYönetimde Teknoloji", "hospital-hero-title");
+        baslik.setStyle("-fx-font-size: 38px;");
+        baslik.setWrapText(true);
+        Label aciklama = etiket("DC MEDICA ile sağlık yönetiminde\ngüven, kalite ve teknoloji.",
+                "hospital-hero-text");
+        aciklama.setWrapText(true);
+        Button hastaButonu = buton("Hasta Yönetimine Git", "hospital-hero-button");
+        hastaButonu.setGraphic(ikonOlustur("fas-arrow-right"));
         hastaButonu.setGraphicTextGap(10);
+        hastaButonu.setOnAction(e -> sayfaGoster("Hasta Yönetimi"));
 
-        hastaButonu.setOnAction(
-                e -> sayfaGoster("Hasta Yönetimi")
-        );
-
-        VBox metinler = new VBox(
-                18, baslik, aciklama, hastaButonu
-        );
-
+        VBox metinler = new VBox(18, baslik, aciklama, hastaButonu);
         metinler.setAlignment(Pos.CENTER_LEFT);
         metinler.setPadding(new Insets(35));
-        metinler.setMaxWidth(500);
+        metinler.setMaxWidth(640);
+        metinler.setMinWidth(0);
         metinler.setMaxHeight(Region.USE_PREF_SIZE);
         metinler.setPickOnBounds(false);
-
         StackPane.setAlignment(metinler, Pos.CENTER_LEFT);
 
-        goruntu.getChildren().addAll(
-                afis, video, golge, metinler
-        );
+        goruntu.getChildren().addAll(afis, videoArka, video, golge, metinler);
 
-        URL kaynak = getClass().getResource(
-                "/videos/dc-medica-tanitim.mp4"
-        );
-
-        if (kaynak != null) {
-
-            try {
-
-                MediaPlayer oynatici = new MediaPlayer(
-                        new Media(kaynak.toExternalForm())
-                );
-
-                tanitimOynatici = oynatici;
-
-                oynatici.setMute(true);
-                oynatici.setAutoPlay(false);
-                oynatici.setCycleCount(MediaPlayer.INDEFINITE);
-
-                video.setMediaPlayer(oynatici);
-
-                FadeTransition gecis =
-                        new FadeTransition(
-                                Duration.millis(650), video
-                        );
-
-                javafx.animation.PauseTransition bekleme =
-                        new javafx.animation.PauseTransition(
-                                Duration.millis(180)
-                        );
-
-                Runnable videoyuGoster = () -> {
-
-                    if (!goruntu.isHover()
-                            || tanitimOynatici != oynatici) {
-                        return;
-                    }
-
-                    gecis.stop();
-                    gecis.setOnFinished(null);
-                    gecis.setFromValue(video.getOpacity());
-                    gecis.setToValue(1);
-                    gecis.playFromStart();
-                };
-
-                oynatici.setOnPlaying(videoyuGoster);
-
-                bekleme.setOnFinished(e -> {
-
-                    if (goruntu.isHover()
-                            && tanitimOynatici == oynatici) {
-
-                        if (oynatici.getStatus()
-                                == MediaPlayer.Status.PLAYING) {
-                            videoyuGoster.run();
-                        } else {
-                            oynatici.play();
-                        }
-                    }
-                });
-
-                // Fare fotoğrafın üzerine geldiğinde
-                goruntu.setOnMouseEntered(e -> {
-
-                    gecis.stop();
-                    gecis.setOnFinished(null);
-                    bekleme.playFromStart();
-                });
-
-                // Fare fotoğraftan ayrıldığında
-                goruntu.setOnMouseExited(e -> {
-
-                    bekleme.stop();
-                    gecis.stop();
-
-                    gecis.setFromValue(video.getOpacity());
-                    gecis.setToValue(0);
-
-                    gecis.setOnFinished(olay -> {
-
-                        if (!goruntu.isHover()
-                                && tanitimOynatici == oynatici) {
-                            oynatici.pause();
-                        }
-                    });
-
-                    gecis.playFromStart();
-                });
-
-                oynatici.setOnError(() -> {
-
-                    bekleme.stop();
-                    gecis.stop();
-                    video.setOpacity(0);
-                });
-
-            } catch (RuntimeException hata) {
-
-                video.setOpacity(0);
-
-                System.err.println(
-                        "Tanıtım videosu açılamadı: "
-                                + hata.getMessage()
-                );
-            }
+        URL kaynak = getClass().getResource("/videos/dc-medica-tanitim.mp4");
+        if (kaynak == null) {
+            System.err.println("Tanıtım videosu kaynağı bulunamadı: /videos/dc-medica-tanitim.mp4");
+            return goruntu;
         }
 
+        try {
+            Media medya = new Media(kaynak.toExternalForm());
+            MediaPlayer oynatici = new MediaPlayer(medya);
+            tanitimOynatici = oynatici;
+            oynatici.setMute(true);
+            oynatici.setAutoPlay(false);
+            oynatici.setCycleCount(MediaPlayer.INDEFINITE);
+            video.setMediaPlayer(oynatici);
+
+            // Letterbox yerine cover: video kaynağını görüntü alanının
+            // en-boy oranında kırp. MediaView boyutu ve yerleşimi değişmez.
+            Runnable videoKirpmasiniGuncelle = () -> {
+                double alanGenislik = goruntu.getWidth();
+                double alanYukseklik = goruntu.getHeight();
+                double videoGenislik = medya.getWidth();
+                double videoYukseklik = medya.getHeight();
+                if (alanGenislik <= 0 || alanYukseklik <= 0
+                        || videoGenislik <= 0 || videoYukseklik <= 0) return;
+
+                double oran = alanGenislik / alanYukseklik;
+                double kirpGenislik = Math.min(videoGenislik, videoYukseklik * oran);
+                double kirpYukseklik = Math.min(videoYukseklik, videoGenislik / oran);
+
+                video.setViewport(new javafx.geometry.Rectangle2D(
+                        (videoGenislik - kirpGenislik) / 2,
+                        (videoYukseklik - kirpYukseklik) / 2,
+                        kirpGenislik, kirpYukseklik));
+            };
+            goruntu.widthProperty().addListener((o, e, y) -> videoKirpmasiniGuncelle.run());
+            goruntu.heightProperty().addListener((o, e, y) -> videoKirpmasiniGuncelle.run());
+            medya.widthProperty().addListener((o, e, y) -> videoKirpmasiniGuncelle.run());
+            medya.heightProperty().addListener((o, e, y) -> videoKirpmasiniGuncelle.run());
+            videoKirpmasiniGuncelle.run();
+
+            FadeTransition gecis = new FadeTransition(Duration.millis(300), video);
+
+            java.util.function.BooleanSupplier oynatilmali = () ->
+                    tanitimOynatici == oynatici
+                            && goruntu.isHover();
+
+            Runnable goster = () -> {
+                if (!oynatilmali.getAsBoolean()) return;
+                gecis.stop();
+                gecis.setFromValue(video.getOpacity());
+                gecis.setToValue(1);
+                gecis.playFromStart();
+            };
+
+            Runnable durumGuncelle = () -> {
+                if (tanitimOynatici != oynatici) return;
+                if (oynatilmali.getAsBoolean()) {
+                    if (oynatici.getStatus() == MediaPlayer.Status.PLAYING) {
+                        goster.run();
+                    } else {
+                        oynatici.play();
+                    }
+                } else {
+                    gecis.stop();
+                    gecis.setFromValue(video.getOpacity());
+                    gecis.setToValue(0);
+                    gecis.playFromStart();
+                    oynatici.pause();
+                }
+            };
+
+            // İlk hover, medya henüz hazır değilken gerçekleşse de onReady tekrar dener.
+            oynatici.setOnReady(() -> {
+                videoKirpmasiniGuncelle.run();
+                durumGuncelle.run();
+            });
+            oynatici.setOnPlaying(goster);
+            goruntu.hoverProperty().addListener((obs, eski, yeni) -> durumGuncelle.run());
+
+            Runnable videoHatasi = () -> {
+                gecis.stop();
+                video.setOpacity(0);
+                System.err.println("Tanıtım videosu hatası: "
+                        + (oynatici.getError() != null ? oynatici.getError() : medya.getError()));
+            };
+            oynatici.setOnError(videoHatasi);
+            medya.setOnError(videoHatasi);
+        } catch (RuntimeException hata) {
+            video.setOpacity(0);
+            System.err.println("Tanıtım videosu açılamadı: " + hata.getMessage());
+        }
         return goruntu;
     }
 
+    private ImageView anaSayfaKapakGorseli(StackPane alan, String... yollar) {
+        ImageView gorsel = new ImageView();
+        for (String yol : yollar) {
+            URL kaynak = getClass().getResource(yol);
+            if (kaynak != null) {
+                gorsel.setImage(new Image(kaynak.toExternalForm()));
+                break;
+            }
+        }
+        gorsel.fitWidthProperty().bind(alan.widthProperty());
+        gorsel.fitHeightProperty().bind(alan.heightProperty());
+        gorsel.setPreserveRatio(true);
+        gorsel.setSmooth(true);
+        gorsel.setMouseTransparent(true);
+        Runnable guncelle = () -> {
+            Image resim = gorsel.getImage();
+            double w = alan.getWidth(), h = alan.getHeight();
+            if (resim == null || w <= 0 || h <= 0
+                    || resim.getWidth() <= 0 || resim.getHeight() <= 0) return;
+            double oran = w / h;
+            double iw = resim.getWidth(), ih = resim.getHeight();
+            double vw = Math.min(iw, ih * oran);
+            double vh = Math.min(ih, iw / oran);
+            gorsel.setViewport(new javafx.geometry.Rectangle2D(
+                    (iw - vw) / 2, (ih - vh) / 2, vw, vh));
+        };
+        alan.widthProperty().addListener((o, e, y) -> guncelle.run());
+        alan.heightProperty().addListener((o, e, y) -> guncelle.run());
+        return gorsel;
+    }
 
     private void tanitimVideosunuKapat() {
         if (tanitimOynatici != null) {
@@ -1742,63 +2065,245 @@ public class MainApp extends Application {
     // HIZLI ISLEM KARTLARI
     // =====================================
 
-    private VBox islemKarti(
-            String baslik,
-            String aciklama,
-            String hedef
-    ) {
-
+    private VBox islemKarti(String baslik, String aciklama, String hedef) {
         FontIcon kartIkonu = menuIkonu(hedef);
+        kartIkonu.setIconSize(23);
+        kartIkonu.setIconColor(Color.web("#0076A8"));
 
-        kartIkonu.setIconSize(27);
+        Label kartBaslik = etiket(baslik, "page-title");
+        kartBaslik.setStyle("-fx-font-size: 17px;");
+        kartBaslik.setWrapText(true);
+        kartBaslik.setMinWidth(0);
+        HBox.setHgrow(kartBaslik, Priority.ALWAYS);
 
-        kartIkonu.setIconColor(
-                Color.web("#0076A8")
-        );
+        HBox kartBaslikAlani = new HBox(9, kartIkonu, kartBaslik);
+        kartBaslikAlani.setAlignment(Pos.CENTER_LEFT);
 
-        Label kartBaslik = etiket(
-                baslik, "page-title"
-        );
-
-        kartBaslik.setStyle("-fx-font-size: 22px;");
-
-        HBox kartBaslikAlani = new HBox(
-                14, kartIkonu, kartBaslik
-        );
-
-        kartBaslikAlani.setAlignment(
-                Pos.CENTER_LEFT
-        );
-
-        Label kartAciklama = etiket(
-                aciklama, "subtitle"
-        );
-
+        Label kartAciklama = etiket(aciklama, "subtitle");
         kartAciklama.setWrapText(true);
+        kartAciklama.setStyle("-fx-font-size: 13px;");
 
-        // Tum bolumlerde ortak mavi tema kullanilir.
+        Button detay = buton("Bölüme Git", "primary-button");
+        detay.setGraphic(ikonOlustur("fas-arrow-right"));
+        detay.setGraphicTextGap(7);
+        detay.setStyle("-fx-font-size: 13px; -fx-padding: 9 13;");
+        detay.setOnAction(e -> sayfaGoster(hedef));
 
-        Button detay = buton(
-                "Bölüme Git", "primary-button"
-        );
-
-        detay.setGraphic(
-                ikonOlustur("fas-arrow-right")
-        );
-
-        detay.setGraphicTextGap(10);
-
-        detay.setOnAction(
-                e -> sayfaGoster(hedef)
-        );
-
-        VBox kart = new VBox(
-                14, kartBaslikAlani, kartAciklama, detay
-        );
-
+        Region bosluk = new Region();
+        VBox.setVgrow(bosluk, Priority.ALWAYS);
+        VBox kart = new VBox(9, kartBaslikAlani, kartAciklama, bosluk, detay);
         kart.getStyleClass().add("card");
-
+        kart.setStyle("-fx-padding: 15;");
+        kart.setMinWidth(0);
+        kart.setMaxWidth(Double.MAX_VALUE);
+        kart.setPrefHeight(166);
         return kart;
+    }
+
+    private VBox kurulusHikayesiOlustur() {
+        Label baslik = etiket("Kuruluş Hikâyemiz", "page-title");
+
+        StackPane fotograf = new StackPane();
+        fotograf.setMinWidth(0);
+        fotograf.setPrefHeight(270);
+        fotograf.setMinHeight(270);
+        fotograf.setMaxHeight(270);
+        fotograf.setStyle("-fx-background-color: #103653;");
+        fotograf.getChildren().add(anaSayfaKapakGorseli(fotograf,
+                "/images/hasta-karsilama.jpg", "/images/hastane-ana-ekran.jpg", "/images/hastane.png"));
+        javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle();
+        clip.widthProperty().bind(fotograf.widthProperty());
+        clip.heightProperty().bind(fotograf.heightProperty());
+        clip.setArcWidth(22);
+        clip.setArcHeight(22);
+        fotograf.setClip(clip);
+
+        Label alt = new Label("İnsana değer veren sağlık anlayışı");
+        alt.setWrapText(true);
+        alt.setStyle("-fx-font-size: 25px; -fx-font-weight: bold; -fx-text-fill: #103653;");
+        Label hikaye = new Label("DC MEDICA, güveni, kaliteyi ve dijital teknolojiyi "
+                + "bir araya getiren bir hastane yönetimi konsepti olarak geliştirildi.\n\n"
+                + "Hasta, doktor, acil servis ve hastane yönetimini tek merkezde "
+                + "buluşturarak daha düzenli, erişilebilir ve verimli bir sağlık deneyimi "
+                + "sunmayı amaçlıyoruz.");
+        hikaye.setWrapText(true);
+        hikaye.setStyle("-fx-font-size: 15px; -fx-text-fill: #526B7D; -fx-line-spacing: 5px;");
+        VBox yazi = new VBox(16, alt, hikaye);
+        yazi.setMinWidth(0);
+        yazi.setAlignment(Pos.CENTER_LEFT);
+        yazi.setPadding(new Insets(14, 12, 14, 10));
+
+        GridPane hikayePanel = new GridPane();
+        hikayePanel.getStyleClass().add("card");
+        hikayePanel.setStyle("-fx-padding: 18;");
+        hikayePanel.setHgap(22);
+        hikayePanel.setVgap(12);
+        ColumnConstraints sol = new ColumnConstraints();
+        sol.setPercentWidth(43);
+        sol.setMinWidth(0);
+        ColumnConstraints sag = new ColumnConstraints();
+        sag.setPercentWidth(57);
+        sag.setMinWidth(0);
+        ColumnConstraints tek = new ColumnConstraints();
+        tek.setPercentWidth(100);
+        tek.setMinWidth(0);
+        hikayePanel.getColumnConstraints().addAll(sol, sag);
+        hikayePanel.add(fotograf, 0, 0);
+        hikayePanel.add(yazi, 1, 0);
+        hikayePanel.widthProperty().addListener((o, e, n) -> {
+            if (n.doubleValue() <= 0) return;
+            boolean dar = n.doubleValue() < 680;
+            if (dar == (hikayePanel.getColumnConstraints().size() == 1)) return;
+            hikayePanel.getColumnConstraints().setAll(dar ? new ColumnConstraints[]{tek}
+                    : new ColumnConstraints[]{sol,sag});
+            GridPane.setColumnIndex(yazi, dar ? 0 : 1);
+            GridPane.setRowIndex(yazi, dar ? 1 : 0);
+        });
+
+        VBox misyon = kurumsalBilgiKarti("Misyonumuz",
+                "Hasta odaklı, güvenilir ve erişilebilir sağlık hizmetleri yaklaşımını desteklemek.",
+                "fas-heart");
+        VBox vizyon = kurumsalBilgiKarti("Vizyonumuz",
+                "Teknoloji ve yenilikçi yönetim anlayışıyla geleceğin dijital hastane modelini geliştirmek.",
+                "fas-eye");
+        HBox degerler = new HBox(18, misyon, vizyon);
+        HBox.setHgrow(misyon, Priority.ALWAYS);
+        HBox.setHgrow(vizyon, Priority.ALWAYS);
+        return new VBox(16, baslik, hikayePanel, degerler);
+    }
+
+    private VBox kurumsalBilgiKarti(String baslik, String aciklama, String ikonKodu) {
+        FontIcon ikon = ikonOlustur(ikonKodu);
+        ikon.setIconSize(24);
+        ikon.setIconColor(Color.web("#0076A8"));
+        StackPane ikonKutu = new StackPane(ikon);
+        ikonKutu.setMinSize(48, 48);
+        ikonKutu.setMaxSize(48, 48);
+        ikonKutu.setStyle("-fx-background-color: #E6F4F9; -fx-background-radius: 14;");
+        Label ad = new Label(baslik);
+        ad.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #103653;");
+        Label metin = new Label(aciklama);
+        metin.setWrapText(true);
+        metin.setStyle("-fx-font-size: 15px; -fx-text-fill: #526B7D;");
+        VBox bilgi = new VBox(8, ad, metin);
+        HBox.setHgrow(bilgi, Priority.ALWAYS);
+        HBox satir = new HBox(14, ikonKutu, bilgi);
+        satir.setAlignment(Pos.TOP_LEFT);
+        VBox kart = new VBox(satir);
+        kart.getStyleClass().add("card");
+        kart.setStyle("-fx-padding: 22;");
+        kart.setMinWidth(0);
+        kart.setMaxWidth(Double.MAX_VALUE);
+        kart.setPrefWidth(300);
+        return kart;
+    }
+
+    private VBox iletisimAlaniOlustur() {
+        Label baslik = new Label("Bize Ulaşın");
+        baslik.setStyle("-fx-font-size: 30px; -fx-font-weight: bold; -fx-text-fill: white;");
+        Label aciklama = new Label("İletişim bilgileri ve yönetim desteği");
+        aciklama.setStyle("-fx-font-size: 15px; -fx-text-fill: #BBD9E6;");
+        VBox mesaj = new VBox(5, baslik, aciklama);
+        HBox.setHgrow(mesaj, Priority.ALWAYS);
+
+        Button destek = new Button("Dijital Asistan   →");
+        destek.setStyle("-fx-background-color: #0076A8; -fx-text-fill: white;"
+                + "-fx-font-size: 15px; -fx-font-weight: bold; -fx-background-radius: 9;"
+                + "-fx-padding: 13 19; -fx-cursor: hand;");
+        destek.setOnAction(e -> asistanAcKapat());
+        HBox ust = new HBox(18, mesaj, destek);
+        ust.setAlignment(Pos.CENTER_LEFT);
+
+        Region bolucu = new Region();
+        bolucu.setMinHeight(1);
+        bolucu.setMaxHeight(1);
+        bolucu.setStyle("-fx-background-color: #41657A;");
+
+        Label telefon = new Label(iletisimDegeri(ortakHastane.getTelefon()));
+        Label adres = new Label(iletisimDegeri(ortakHastane.getAdres()));
+        VBox bilgiler = new VBox(12, altBilgiBasligi("İletişim"),
+                iletisimBilgisiKarti("Telefon", telefon, "fas-phone"),
+                iletisimBilgisiKarti("Adres", adres, "fas-map-marker-alt"));
+
+        VBox yonetim = new VBox(9, altBilgiBasligi("Yönetim"),
+                altBilgiBaglanti("Hasta Yönetimi", () -> sayfaGoster("Hasta Yönetimi")),
+                altBilgiBaglanti("Doktor ve Personel", () -> sayfaGoster("Doktor ve Personel")),
+                altBilgiBaglanti("Acil Servis", () -> sayfaGoster("Acil Servis")),
+                altBilgiBaglanti("Hastane ve Raporlar", () -> sayfaGoster("Hastane ve Raporlar")));
+
+        VBox yardim = new VBox(9, altBilgiBasligi("Destek"),
+                altBilgiBaglanti("Ana Sayfa", () -> sayfaGoster("Ana Sayfa")),
+                altBilgiBaglanti("Dijital Asistan", this::asistanAcKapat),
+                altBilgiBaglanti("Hastane bilgilerini görüntüle",
+                        () -> sayfaGoster("Hastane ve Raporlar")));
+
+        GridPane alt = new GridPane();
+        alt.setHgap(30);
+        alt.setVgap(20);
+        for (double oran : new double[]{42, 30, 28}) {
+            ColumnConstraints c = new ColumnConstraints();
+            c.setPercentWidth(oran);
+            c.setMinWidth(0);
+            alt.getColumnConstraints().add(c);
+        }
+        alt.add(bilgiler,0,0);
+        alt.add(yonetim,1,0);
+        alt.add(yardim,2,0);
+
+        Label marka = new Label("DC MEDICA  ·  Hastane ve Acil Servis Yönetim Merkezi");
+        marka.setWrapText(true);
+        marka.setStyle("-fx-text-fill: #BBD9E6; -fx-font-size: 12px;");
+        VBox alan = new VBox(22, ust, bolucu, alt, marka);
+        alan.setPadding(new Insets(28,30,34,30));
+        alan.setStyle("-fx-background-color: #103653; -fx-background-radius: 18;");
+        VBox.setMargin(alan,new Insets(0,0,60,0));
+        alan.sceneProperty().addListener((o,e,n) -> {
+            if(n != null) {
+                telefon.setText(iletisimDegeri(ortakHastane.getTelefon()));
+                adres.setText(iletisimDegeri(ortakHastane.getAdres()));
+            }
+        });
+        return alan;
+    }
+
+    private Label altBilgiBasligi(String metin) {
+        Label baslik = new Label(metin);
+        baslik.setStyle("-fx-text-fill: white; -fx-font-size: 17px; -fx-font-weight: bold;");
+        return baslik;
+    }
+
+    private Button altBilgiBaglanti(String metin, Runnable islem) {
+        Button b = new Button(metin + "  ›");
+        b.setWrapText(true);
+        b.setAlignment(Pos.CENTER_LEFT);
+        b.setMaxWidth(Double.MAX_VALUE);
+        String stil = "-fx-background-color: transparent; -fx-text-fill: #D1E8F3;"
+                + "-fx-font-size: 14px; -fx-padding: 5 0; -fx-cursor: hand;";
+        b.setStyle(stil);
+        b.setOnMouseEntered(e -> b.setStyle(stil + "-fx-underline: true; -fx-text-fill: white;"));
+        b.setOnMouseExited(e -> b.setStyle(stil));
+        b.setOnAction(e -> islem.run());
+        return b;
+    }
+
+    private String iletisimDegeri(String bilgi) {
+        return bilgi == null || bilgi.isBlank() ? "Henüz tanımlanmadı" : bilgi;
+    }
+
+    private VBox iletisimBilgisiKarti(String baslik, Label deger, String ikonKodu) {
+        FontIcon ikon = ikonOlustur(ikonKodu);
+        ikon.setIconColor(Color.web("#8DD4EE"));
+        ikon.setIconSize(18);
+        Label etiket = new Label(baslik);
+        etiket.setStyle("-fx-text-fill: #8DD4EE; -fx-font-size: 13px;");
+        HBox ust = new HBox(8, ikon, etiket);
+        ust.setAlignment(Pos.CENTER_LEFT);
+        deger.setStyle("-fx-font-size: 16px; -fx-text-fill: white;");
+        deger.setWrapText(true);
+        VBox alan = new VBox(5, ust, deger);
+        alan.setMinWidth(0);
+        alan.setMaxWidth(Double.MAX_VALUE);
+        return alan;
     }
 
     // =====================================
