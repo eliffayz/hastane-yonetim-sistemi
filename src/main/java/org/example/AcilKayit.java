@@ -3,6 +3,8 @@ package org.example;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
+// ACIL_V5_SUNUM_YORUMLARI
+// Bir acil servis başvurusunun bilgilerini ve durum geçişlerini temsil eden model sınıfıdır.
 public class AcilKayit {
 
     public enum Oncelik {
@@ -31,14 +33,12 @@ public class AcilKayit {
     // Normal constructor
     public AcilKayit(String kayitNo, Hasta hasta,
                      String sikayet, Oncelik oncelik) {
-        this(kayitNo, hasta, sikayet, oncelik,
-                LocalDateTime.now());
+        this(kayitNo, hasta, sikayet, oncelik, java.time.LocalDateTime.now());
     }
 
-    // Tarihli constructor
-    public AcilKayit(String kayitNo, Hasta hasta,
-                     String sikayet, Oncelik oncelik,
-                     LocalDateTime kayitZamani) {
+    // ACIL_V52_KABUL: sunum verileri için geçmiş kabul zamanı; yeni kayıtlar normal constructor kullanır.
+    public AcilKayit(String kayitNo, Hasta hasta, String sikayet,
+                     Oncelik oncelik, java.time.LocalDateTime kabulZamani) {
 
         if (kayitNo == null || kayitNo.isBlank()) {
             throw new IllegalArgumentException(
@@ -61,8 +61,11 @@ public class AcilKayit {
         setOncelik(oncelik);
 
         this.durum = Durum.BEKLIYOR;
-        this.kayitZamani = kayitZamani;
-        gecmiseEkle("Acil kayıt oluşturuldu.");
+        this.kayitZamani = java.util.Objects.requireNonNull(kabulZamani, "Kabul zamanı zorunludur.");
+        if (kabulZamani.isAfter(java.time.LocalDateTime.now()))
+            throw new IllegalArgumentException("Kabul zamanı gelecekte olamaz.");
+        islemGecmisi.add(kayitZamani.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss"))
+                + " · Acil kayıt oluşturuldu.");
     }
 
     // Getter metotlari
@@ -97,6 +100,7 @@ public class AcilKayit {
 
     // Setter metotlari
 
+    // Şikâyet alanının boş bırakılmasını engeller.
     public void setSikayet(String sikayet) {
         if (sikayet == null || sikayet.isBlank()) {
             throw new IllegalArgumentException(
@@ -106,6 +110,7 @@ public class AcilKayit {
         this.sikayet = sikayet;
     }
 
+    // Yetkili kullanıcının belirlediği önceliği doğrular.
     public void setOncelik(Oncelik oncelik) {
         if (oncelik == null) {
             throw new IllegalArgumentException(
@@ -117,9 +122,10 @@ public class AcilKayit {
 
     // Doktor atama
 
+    // Aktif kayda doktor numarası atar ve işlem geçmişini kaydeder.
     public void doktorAta(String doktorNo) {
 
-        if (durum == Durum.TAMAMLANDI ||
+        if (durum != Durum.BEKLIYOR ||
                 durum == Durum.IPTAL) {
             throw new IllegalStateException(
                     "Kapali kayda doktor atanamaz!");
@@ -130,12 +136,25 @@ public class AcilKayit {
                     "Doktor numarasi bos olamaz!");
         }
 
+        if (this.doktorNo != null && !this.doktorNo.isBlank())
+            throw new IllegalStateException("Doktor zaten atanmış.");
         this.doktorNo = doktorNo;
         gecmiseEkle("Doktor atandı: " + doktorNo);
     }
 
+    public void doktorDegistir(String yeniDoktorNo) {
+        if (durum != Durum.BEKLIYOR || doktorNo == null || doktorNo.isBlank())
+            throw new IllegalStateException("Doktor değişikliği yapılamaz.");
+        if (yeniDoktorNo == null || yeniDoktorNo.isBlank() || yeniDoktorNo.equals(doktorNo))
+            throw new IllegalArgumentException("Farklı bir doktor seçin.");
+        String eski = doktorNo;
+        doktorNo = yeniDoktorNo;
+        gecmiseEkle("Doktor değiştirildi: " + eski + " → " + doktorNo);
+    }
+
     // Tedavi baslatma
 
+    // İzin verilen durum geçişinde hastayı tedavi sürecine alır.
     public void tedaviBaslat() {
 
         if (durum != Durum.BEKLIYOR) {
@@ -143,7 +162,7 @@ public class AcilKayit {
                     "Hasta bekleme durumunda degil!");
         }
 
-        if (doktorNo == null) {
+        if (doktorNo == null || doktorNo.isBlank()) {
             throw new IllegalStateException(
                     "Once doktor atanmalidir!");
         }
@@ -154,6 +173,7 @@ public class AcilKayit {
 
     // Tedavi tamamlama
 
+    // Tedavi aşamasını tamamlar.
     public void tedaviTamamla() {
 
         if (durum != Durum.TEDAVIDE) {
@@ -167,6 +187,7 @@ public class AcilKayit {
 
     // Kayit iptal etme
 
+    // Kaydı silmeden iptal durumuna getirir.
     public void kayitIptalEt() {
 
         if (durum != Durum.BEKLIYOR) {
@@ -200,6 +221,7 @@ public class AcilKayit {
                 kayitZamani.format(formatter));
     }
 
+    // Geçmişin dışarıdan değiştirilmesini önlemek için liste kopyası döndürür.
     public java.util.List<String> getIslemGecmisi() {
         return java.util.List.copyOf(islemGecmisi);
     }
@@ -213,6 +235,7 @@ public class AcilKayit {
                 + " · " + islem);
     }
 
+    // Aktif kayıttaki şikâyet ve öncelik değişikliğini doğrulayıp geçmişe ekler.
     public void kayitGuncelle(String yeniSikayet, Oncelik yeniOncelik) {
         if (durum != Durum.BEKLIYOR && durum != Durum.TEDAVIDE)
             throw new IllegalStateException("Kapalı kayıt düzenlenemez.");
@@ -229,6 +252,7 @@ public class AcilKayit {
         }
     }
 
+    // Tedavisi tamamlanan ve çıkışı olmayan kayıt için taburcu sonucunu kaydeder.
     public void taburcuEt() {
         if (durum != Durum.TAMAMLANDI || cikisSonucu != null)
             throw new IllegalStateException("Taburcu için tedavi tamamlanmış ve çıkış kaydı açık olmalıdır.");
@@ -236,6 +260,7 @@ public class AcilKayit {
         gecmiseEkle("Taburcu işlemi kaydedildi.");
     }
 
+    // Sevk hedefini ve çıkış sonucunu kayda işler.
     public void sevkEt(String hedef) {
         if ((durum != Durum.TEDAVIDE && durum != Durum.TAMAMLANDI) || cikisSonucu != null)
             throw new IllegalStateException("Bu kayıt için sevk işlemi yapılamaz.");
