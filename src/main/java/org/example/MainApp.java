@@ -192,14 +192,14 @@ public class MainApp extends Application {
         sayfaKaydet("Ana Sayfa", this::anaSayfaOlustur);
 
         sayfaKaydet("Hasta Yönetimi",
-                () -> new HastaPaneli(ortakHastane));
+                () -> new HastaYonetimTasarimi());
 
         sayfaKaydet("Doktor ve Personel", this::personelPaneliniAl);
 
         // Acil servis, hasta yönetimi ve raporlar aynı veri kaynağını kullanır.
         sayfaKaydet("Acil Servis",
                 () -> new AcilServisView(
-                        ortakAcilServis, ortakHastane));
+                        ortakAcilServis, ortakHastane::getHastalar, ortakHastane::hastaEkle));
 
         sayfaKaydet("Hastane ve Raporlar", () -> {
 
