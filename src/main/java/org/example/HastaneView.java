@@ -86,7 +86,7 @@ public class HastaneView extends VBox {
         setPadding(new Insets(16));
         setMinWidth(0);
         setFillWidth(true);
-        setStyle("-fx-background-color: #F2F7FA;");
+        setStyle("-fx-background-color: #F8F6F2;");
 
         ekranOlustur();
         bilgileriYenile();
@@ -312,30 +312,29 @@ public class HastaneView extends VBox {
             String baslik, int sayi, String renk) {
 
         Label etiket = new Label(baslik);
-
         etiket.setWrapText(true);
         etiket.setStyle(
-                "-fx-font-size: 11px;" +
-                        "-fx-text-fill: #60788B;"
+                "-fx-font-size: 12px;" +
+                        "-fx-text-fill: #557283;"
         );
 
         Label deger = new Label(String.valueOf(sayi));
 
         deger.setStyle(
-                "-fx-font-size: 22px;" +
+                "-fx-font-size: 27px;" +
                         "-fx-font-weight: bold;" +
                         "-fx-text-fill: " + renk + ";"
         );
 
-        VBox kutu = new VBox(4, etiket, deger);
+        VBox kutu = new VBox(5, deger, etiket);
 
         kutu.setMinWidth(0);
         kutu.setMaxWidth(Double.MAX_VALUE);
-        kutu.setPadding(new Insets(10));
+        kutu.setPadding(new Insets(12));
 
         kutu.setStyle(
-                "-fx-background-color: #F2F7FA;" +
-                        "-fx-background-radius: 9;"
+                "-fx-background-color: " + renk + "0D;" +
+                        "-fx-background-radius: 12;"
         );
 
         return kutu;
@@ -382,14 +381,13 @@ public class HastaneView extends VBox {
             kart.setPadding(new Insets(10));
 
             kart.setStyle(
-                    "-fx-background-color: white;"
-                    + "-fx-background-radius: 13;"
-                    + "-fx-border-color: #DCE7EE;"
-                    + "-fx-border-radius: 13;"
-                    + "-fx-cursor: hand;"
-                    + "-fx-effect: dropshadow(gaussian, rgba(16,54,83,0.10), 10, 0, 0, 3);"
+                    "-fx-background-color: white;" +
+                            "-fx-background-radius: 13;" +
+                            "-fx-border-color: #DCE7EE;" +
+                            "-fx-border-radius: 13;" +
+                            "-fx-cursor: hand;" +
+                            "-fx-effect: dropshadow(gaussian, rgba(16,54,83,0.10), 10, 0, 0, 3);"
             );
-
             StackPane kapak = birimKapak(
                     kat, dolu, toplam
             );
@@ -428,8 +426,7 @@ public class HastaneView extends VBox {
 
             ilerleme.setMaxWidth(Double.MAX_VALUE);
             ilerleme.setPrefHeight(9);
-            ilerleme.setStyle("-fx-accent: #087FA5;");
-
+            ilerleme.setStyle("-fx-accent: #168B8B;");
             Label doluluk = new Label(String.format(
                     java.util.Locale.forLanguageTag("tr-TR"),
                     "Doluluk Oranı: %%%.1f", oran
@@ -1214,26 +1211,31 @@ public class HastaneView extends VBox {
             String baslik, Label deger, String renk) {
 
         Label isim = new Label(baslik);
+        isim.setWrapText(true);
+
         isim.setStyle(
-                "-fx-font-size: 12px;"
-                        + "-fx-text-fill: #60788B;"
+                "-fx-font-size: 14px;" +
+                        "-fx-text-fill: #557283;"
         );
 
         deger.setStyle(
-                "-fx-font-size: 23px;"
-                        + "-fx-font-weight: bold;"
-                        + "-fx-text-fill: " + renk + ";"
+                "-fx-font-size: 30px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: " + renk + ";"
         );
 
-        VBox kutu = new VBox(7, isim, deger);
-        kutu.setPadding(new Insets(13));
+        VBox kutu = new VBox(6, deger, isim);
+
+        kutu.setPadding(new Insets(18));
         kutu.setAlignment(Pos.CENTER_LEFT);
+        kutu.setMinWidth(0);
         kutu.setMaxWidth(Double.MAX_VALUE);
+
         kutu.setStyle(
-                "-fx-background-color: white;"
-                        + "-fx-background-radius: 12;"
-                        + "-fx-border-color: #DCE7EE;"
-                        + "-fx-border-radius: 12;"
+                "-fx-background-color: " + renk + "0D;" +
+                        "-fx-background-radius: 14;" +
+                        "-fx-border-color: " + renk + "30;" +
+                        "-fx-border-radius: 14;"
         );
 
         HBox.setHgrow(kutu, Priority.ALWAYS);
@@ -2057,74 +2059,120 @@ public class HastaneView extends VBox {
     }
 
     // Mevcut hastane görselini kullanır; dosya yoksa lacivert zemin kalır.
+
     private StackPane ustBanner() {
+
         StackPane banner = new StackPane();
         banner.setMinWidth(0);
-        banner.setMinHeight(190);
+        banner.setMinHeight(185);
         banner.setPrefHeight(210);
-        banner.setMaxHeight(230);
-        banner.setStyle("-fx-background-color: #103653; -fx-background-radius: 16;");
+        banner.setMaxHeight(220);
+
+        banner.setStyle(
+                "-fx-background-color: #06364C;" +
+                        "-fx-background-radius: 18;"
+        );
+
         Rectangle clip = new Rectangle();
-        clip.setArcWidth(32);
-        clip.setArcHeight(32);
+        clip.setArcWidth(30);
+        clip.setArcHeight(30);
         clip.widthProperty().bind(banner.widthProperty());
         clip.heightProperty().bind(banner.heightProperty());
         banner.setClip(clip);
 
+        HBox tasarim = new HBox();
+        tasarim.setFillHeight(true);
+
+        VBox sol = new VBox(13);
+        sol.setAlignment(Pos.CENTER_LEFT);
+        sol.setPadding(new Insets(24, 20, 24, 30));
+        sol.setStyle("-fx-background-color: #06364C;");
+
+        Label kurum = hastaneBasligi;
+        kurum.setStyle(
+                "-fx-font-size: 14px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: #8FD7E5;"
+        );
+
+        Label baslik = new Label("Hastane Yönetimi");
+        baslik.setWrapText(true);
+        baslik.setStyle(
+                "-fx-font-size: 31px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: white;"
+        );
+
+        Label aciklama = new Label(
+                "Kurum, servis ve yatak yönetimi"
+        );
+        aciklama.setWrapText(true);
+        aciklama.setStyle(
+                "-fx-font-size: 14px;" +
+                        "-fx-text-fill: #D6EBF4;"
+        );
+
+        sol.getChildren().addAll(kurum, baslik, aciklama);
+
+        StackPane sag = new StackPane();
+        sag.setMinWidth(0);
+        sag.setStyle("-fx-background-color: #0B526E;");
+
         var url = getClass().getResource("/images/hastane.png");
+
         if (url != null) {
             Image image = new Image(url.toExternalForm());
+
             if (!image.isError() && image.getWidth() > 0) {
+
                 ImageView gorsel = new ImageView(image);
                 gorsel.setManaged(false);
                 gorsel.setSmooth(true);
+
                 Runnable kirp = () -> {
-                    double w = banner.getWidth(), h = banner.getHeight();
+                    double w = sag.getWidth();
+                    double h = sag.getHeight();
+
                     if (w <= 0 || h <= 0) return;
-                    double iw = image.getWidth(), ih = image.getHeight();
+
+                    double iw = image.getWidth();
+                    double ih = image.getHeight();
+
                     double oran = Math.max(w / iw, h / ih);
-                    double sw = w / oran, sh = h / oran;
-                    gorsel.setViewport(new Rectangle2D((iw-sw)/2, (ih-sh)/2, sw, sh));
+                    double sw = w / oran;
+                    double sh = h / oran;
+
+                    gorsel.setViewport(new Rectangle2D(
+                            (iw - sw) / 2,
+                            (ih - sh) / 2,
+                            sw, sh
+                    ));
+
                     gorsel.setFitWidth(w);
                     gorsel.setFitHeight(h);
                     gorsel.relocate(0, 0);
                 };
-                banner.widthProperty().addListener((o,a,b) -> kirp.run());
-                banner.heightProperty().addListener((o,a,b) -> kirp.run());
-                banner.getChildren().add(gorsel);
+
+                sag.widthProperty().addListener((o,a,b) -> kirp.run());
+                sag.heightProperty().addListener((o,a,b) -> kirp.run());
+
+                sag.getChildren().add(gorsel);
+                kirp.run();
             }
         }
-        Region perde = new Region();
-        perde.setStyle("-fx-background-color: linear-gradient(to right, "
-                + "rgba(8,47,72,0.98) 0%, rgba(8,47,72,0.90) 28%, "
-                + "rgba(8,47,72,0.45) 65%, rgba(8,47,72,0.10) 100%);");
-        banner.getChildren().add(perde);
 
-        hastaneBasligi.setStyle(
-                "-fx-font-size: 15px; -fx-font-weight: bold;"
-                + "-fx-text-fill: #C1E0EE;"
-        );
+        HBox.setHgrow(sol, Priority.SOMETIMES);
+        HBox.setHgrow(sag, Priority.ALWAYS);
 
-        Label anaBaslik = new Label("Hastane Yönetimi");
-        anaBaslik.setStyle(
-                "-fx-font-size: 36px; -fx-font-weight: bold;"
-                + "-fx-text-fill: white;"
-        );
+        sol.prefWidthProperty().bind(banner.widthProperty().multiply(0.39));
+        sag.prefWidthProperty().bind(banner.widthProperty().multiply(0.61));
 
-        Label alt = new Label("Kurum, servis ve yatak yönetimi");
-        alt.setStyle("-fx-font-size: 16px; -fx-text-fill: #D6EBF4;");
+        tasarim.getChildren().addAll(sol, sag);
+        banner.getChildren().add(tasarim);
 
-        VBox metin = new VBox(
-                12, hastaneBasligi, anaBaslik, alt
-        );
-        metin.setAlignment(Pos.CENTER_LEFT);
-        metin.setMaxWidth(Double.MAX_VALUE);
-        metin.setPadding(new Insets(26, 32, 26, 32));
-
-        banner.getChildren().add(metin);
-        StackPane.setAlignment(metin, Pos.CENTER_LEFT);
         return banner;
     }
+
 
     private void istatistikYerlesimi(
             GridPane alan, List<HBox> kartlar) {
@@ -2157,74 +2205,56 @@ public class HastaneView extends VBox {
             String baslik, Label deger, String ikon, String renk) {
 
         Label etiket = new Label(baslik);
-
         etiket.setWrapText(true);
         etiket.setStyle(
-                "-fx-font-size: 13px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: #526B7C;"
+                "-fx-font-size: 14px;" +
+                        "-fx-text-fill: #557283;"
         );
-
-        deger.setStyle(
-                "-fx-font-size: 30px;" +
-                        "-fx-font-weight: bold;" +
-                        "-fx-text-fill: #103653;"
-        );
-
         deger.setWrapText(true);
+        deger.setStyle(
+                "-fx-font-size: 32px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: #06364C;"
+        );
 
         StackPane ikonAlani = new StackPane(
                 ikonCiz(ikon, renk)
         );
 
-        ikonAlani.setMinSize(38, 38);
-        ikonAlani.setMaxSize(38, 38);
+        ikonAlani.setMinSize(44, 44);
+        ikonAlani.setPrefSize(44, 44);
+        ikonAlani.setMaxSize(44, 44);
 
         ikonAlani.setStyle(
                 "-fx-background-color: " + renk + "18;" +
-                        "-fx-background-radius: 11;"
+                        "-fx-background-radius: 50;"
         );
+
+        VBox icerik = new VBox(4, deger, etiket);
+        icerik.setMinWidth(0);
+        icerik.setAlignment(Pos.CENTER_LEFT);
 
         Region bosluk = new Region();
         HBox.setHgrow(bosluk, Priority.ALWAYS);
 
-        HBox ustSatir = new HBox(
-                8, etiket, bosluk, ikonAlani
+        HBox kart = new HBox(
+                10, icerik, bosluk, ikonAlani
         );
 
-        ustSatir.setAlignment(Pos.CENTER_LEFT);
-
-        Region vurgu = new Region();
-        vurgu.setMinHeight(3);
-        vurgu.setPrefHeight(3);
-        vurgu.setStyle(
-                "-fx-background-color: " + renk + ";" +
-                        "-fx-background-radius: 4;"
-        );
-
-        VBox icerik = new VBox(
-                10, ustSatir, deger, vurgu
-        );
-
-        icerik.setMinWidth(0);
-        icerik.setMaxWidth(Double.MAX_VALUE);
-
-        HBox.setHgrow(icerik, Priority.ALWAYS);
-
-        HBox kart = new HBox(icerik);
-
+        kart.setAlignment(Pos.CENTER_LEFT);
         kart.setMinWidth(0);
-        kart.setMinHeight(118);
+        kart.setMinHeight(110);
         kart.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
         kart.setStyle(
                 "-fx-background-color: white;" +
-                        "-fx-background-radius: 16;" +
-                        "-fx-border-radius: 16;" +
-                        "-fx-border-color: #E0EAF0;" +
+                        "-fx-background-radius: 14;" +
+                        "-fx-border-color: " + renk + " #E2E9E8 #E2E9E8 #E2E9E8;" +
+                        "-fx-border-width: 3 1 1 1;" +
+                        "-fx-border-radius: 14;" +
                         "-fx-padding: 16;" +
                         "-fx-effect: dropshadow(gaussian, " +
-                        "rgba(16,54,83,0.08), 12, 0, 0, 3);"
+                        "rgba(16,54,83,0.07), 12, 0, 0, 3);"
         );
 
         return kart;
@@ -2237,42 +2267,35 @@ public class HastaneView extends VBox {
 
         kart.setStyle(
                 "-fx-background-color: white;" +
-                        "-fx-background-radius: 17;" +
-                        "-fx-border-color: #E0EAF0;" +
-                        "-fx-border-radius: 17;" +
-                        "-fx-padding: 20;" +
+                        "-fx-background-radius: 14;" +
+                        "-fx-border-color: #E2E9E8;" +
+                        "-fx-border-radius: 14;" +
+                        "-fx-padding: 24;" +
                         "-fx-effect: dropshadow(gaussian, " +
-                        "rgba(16,54,83,0.07), 12, 0, 0, 3);"
+                        "rgba(16,54,83,0.06), 14, 0, 0, 4);"
         );
 
         kart.setMinWidth(0);
         kart.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
     }
-
     private HBox bolumBasligi(String metin, String ikon) {
 
-        Region vurgu = new Region();
-        vurgu.setMinSize(5, 25);
-        vurgu.setPrefSize(5, 25);
-        vurgu.setMaxSize(5, 25);
+        Label baslik = new Label(metin);
 
-        vurgu.setStyle(
-                "-fx-background-color: #00A5B5;"
-                + "-fx-background-radius: 4;"
-        );
+        baslik.setWrapText(true);
 
-        Label baslik = kartBasligi(metin);
         baslik.setStyle(
-                "-fx-font-size: 23px; -fx-font-weight: bold;"
-                + "-fx-text-fill: #103653;"
+                "-fx-font-family: 'Georgia';" +
+                        "-fx-font-size: 25px;" +
+                        "-fx-text-fill: #102B42;"
         );
 
-        HBox h = new HBox(12, vurgu, baslik);
-        h.setAlignment(Pos.CENTER_LEFT);
+        HBox alan = new HBox(12, baslik);
+        alan.setAlignment(Pos.CENTER_LEFT);
+        alan.setPadding(new Insets(0, 0, 8, 0));
 
-        return h;
+        return alan;
     }
-
     // Hastane bilgileri formu ve eski güncelleme işlevi.
     private VBox hastaneBilgileriKarti() {
         VBox kart = new VBox(10);
