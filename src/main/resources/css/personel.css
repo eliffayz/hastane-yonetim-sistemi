@@ -410,15 +410,22 @@
     -fx-border-width: 0 0 1 0;
 }
 
+
 .personel-paneli .personel-profile-tab {
-    -fx-background-color: transparent;
-    -fx-text-fill: #526B80;
+    -fx-background-color: #F3F7FA;
+    -fx-background-radius: 10;
+    -fx-border-color: transparent;
+    -fx-border-radius: 10;
+    -fx-text-fill: #244B65;
     -fx-font-size: 13px;
     -fx-font-weight: bold;
-    -fx-padding: 12 15;
-    -fx-background-radius: 8 8 0 0;
+    -fx-padding: 12 6 11 6;
+    -fx-alignment: center;
+    -fx-content-display: top;
+    -fx-wrap-text: true;
     -fx-cursor: hand;
 }
+
 
 .personel-paneli .personel-profile-tab:hover {
     -fx-background-color: #EAF4F9;
@@ -542,4 +549,120 @@
     -fx-text-fill: #0076A8;
     -fx-border-color: transparent transparent #0076A8 transparent;
     -fx-border-width: 0 0 3 0;
+}
+
+
+/* Doktor profilinde sayfa kaydırılırken üstte kalan bölüm gezintisi */
+.personel-paneli .personel-profile-sticky-nav {
+    -fx-background-color: white;
+    -fx-padding: 5 8;
+    -fx-alignment: center-left;
+    -fx-spacing: 5;
+}
+.personel-paneli .personel-profile-tab {
+    -fx-background-radius: 7 7 0 0;
+    -fx-border-radius: 7 7 0 0;
+    -fx-padding: 9 12;
+    -fx-font-size: 12px;
+    -fx-cursor: hand;
+}
+
+
+/* DC MEDICA - ihtisamli, tek satirli sabit doktor profil menusu */
+.personel-paneli .personel-profile-fixed-header {
+    -fx-background-color: linear-gradient(to bottom, #FFFFFF, #F3F8FB);
+    -fx-padding: 12 18 0 18;
+    -fx-spacing: 4;
+    -fx-border-color: transparent transparent #D8E5ED transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-effect: dropshadow(gaussian, rgba(16,54,83,0.10), 14, 0.12, 0, 4);
+}
+
+.personel-paneli .personel-profile-back-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #315873;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-padding: 7 12;
+    -fx-cursor: hand;
+}
+
+.personel-paneli .personel-profile-back-button:hover {
+    -fx-background-color: #E8F2F7;
+    -fx-background-radius: 8;
+    -fx-text-fill: #007FAE;
+}
+
+.personel-paneli .personel-profile-sticky-nav {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 13;
+    -fx-border-color: #DCE8EF;
+    -fx-border-radius: 13;
+    -fx-padding: 7;
+    -fx-alignment: center;
+    -fx-spacing: 7;
+}
+
+
+/* Daha dolu ve büyük doktor profil sekmeleri */
+.personel-paneli .personel-profile-tab {
+    -fx-background-color: #F3F7FA;
+    -fx-background-radius: 10;
+    -fx-border-color: transparent;
+    -fx-border-radius: 10;
+    -fx-text-fill: #244B65;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-padding: 7 4 6 4;
+    -fx-alignment: center;
+    -fx-content-display: top;
+    -fx-wrap-text: true;
+    -fx-cursor: hand;
+}
+
+.personel-paneli .personel-profile-tab:hover {
+    -fx-background-color: #E5F1F7;
+    -fx-text-fill: #007DA9;
+}
+
+.personel-paneli .personel-profile-tab-active {
+    -fx-background-color: linear-gradient(
+            to bottom right, #0B527B, #078DB8
+    );
+    -fx-text-fill: white;
+    -fx-border-color: #69B7D4;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(
+            gaussian, rgba(0,112,160,0.24), 9, 0.15, 0, 3
+    );
+}
+
+
+.personel-paneli .personel-profile-tab:hover {
+    -fx-background-color: #E5F1F7;
+    -fx-text-fill: #007DA9;
+}
+
+.personel-paneli .personel-profile-tab-active {
+    -fx-background-color: linear-gradient(to bottom right, #0B527B, #078DB8);
+    -fx-text-fill: #FFFFFF;
+    -fx-border-color: #69B7D4;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(0,112,160,0.24), 9, 0.15, 0, 3);
+}
+
+.personel-paneli .personel-profile-tab-icon {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #39718F;
+}
+
+.personel-paneli .personel-profile-tab-active
+.personel-profile-tab-icon {
+    -fx-text-fill: white;
+}
+.personel-paneli .personel-profile-tab-active .personel-profile-tab-icon {
+    -fx-text-fill: #FFFFFF;
 }
