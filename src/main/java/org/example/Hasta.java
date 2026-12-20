@@ -10,6 +10,19 @@ public class Hasta extends Kisi {
     private String kanGrubu;
     private String hastalikBilgisi;
     private final LocalDateTime kayitTarihi;
+    // Hasta Yönetimi'ne ait ek kayıtlar; ortak hasta numarasıyla saklanır.
+    private final java.util.Map<String, String> hastaYonetimBilgileri =
+            new java.util.LinkedHashMap<>();
+
+    public java.util.Map<String, String> getHastaYonetimBilgileri() {
+        return java.util.Map.copyOf(hastaYonetimBilgileri);
+    }
+
+    public void setHastaYonetimBilgileri(java.util.Map<String, String> bilgiler) {
+        java.util.Map<String, String> kopya = java.util.Map.copyOf(bilgiler);
+        hastaYonetimBilgileri.clear();
+        hastaYonetimBilgileri.putAll(kopya);
+    }
 
     // Constructor
     public Hasta(String ad, String soyad,
