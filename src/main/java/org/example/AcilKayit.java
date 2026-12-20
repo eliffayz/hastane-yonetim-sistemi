@@ -50,7 +50,7 @@ public class AcilKayit {
                     "Hasta secilmelidir!");
         }
 
-        if (kayitZamani == null) {
+        if (kabulZamani == null) {
             throw new IllegalArgumentException(
                     "Kayit zamani bos olamaz!");
         }
