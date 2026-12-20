@@ -197,9 +197,42 @@ public class MainApp extends Application {
         sayfaKaydet("Doktor ve Personel", this::personelPaneliniAl);
 
         // Acil servis, hasta yönetimi ve raporlar aynı veri kaynağını kullanır.
-        sayfaKaydet("Acil Servis",
-                () -> new AcilServisView(
-                        ortakAcilServis, ortakHastane::getHastalar, ortakHastane::hastaEkle));
+        sayfaKaydet("Acil Servis", () -> {
+
+            AcilServisView acilEkrani = new AcilServisView(
+                    ortakAcilServis,
+                    ortakHastane::getHastalar,
+                    ortakHastane::hastaEkle
+            );
+
+            ortakAcilServis.setDoktorBulucu(doktorNo ->
+                    personelPaneliniAl()
+                            .getKayitlar()
+                            .stream()
+                            .filter(Doktor.class::isInstance)
+                            .map(Doktor.class::cast)
+                            .filter(d -> d.getPersonelNo().equals(doktorNo))
+                            .findFirst()
+                            .orElse(null)
+            );
+
+            acilEkrani.setDoktorKaynagi(() ->
+                    personelPaneliniAl()
+                            .getKayitlar()
+                            .stream()
+                            .filter(Doktor.class::isInstance)
+                            .map(Doktor.class::cast)
+                            .map(doktor -> new AcilServisView.DoktorBilgisi(
+                                    doktor.getPersonelNo(),
+                                    doktor.getAdSoyad(),
+                                    doktor.getUzmanlikAlani(),
+                                    doktor.isMusait()
+                            ))
+                            .toList()
+            );
+
+            return acilEkrani;
+        });
 
         sayfaKaydet("Hastane ve Raporlar", () -> {
 
@@ -531,15 +564,23 @@ public class MainApp extends Application {
                 ortakAcilServis.getToplamKayitSayisi() + " acil kayıt; "
                         + ortakHastane.getYatakKapasitesi() + " yatak kapasitesi.",
                 "Hastane ve Raporlar", "fas-chart-bar"));
-        if (personelPaneli != null) {
-            long toplam = personelPaneli.getKayitlar().stream()
-                    .filter(Doktor.class::isInstance).count();
-            long musait = personelPaneli.getKayitlar().stream()
-                    .filter(Doktor.class::isInstance).filter(Personel::isMusait).count();
-            liste.add(new SistemBildirimi("Doktor kadrosu",
-                    toplam + " doktor, " + musait + " panelde müsait.",
-                    "Doktor ve Personel", "fas-user-md"));
-        }
+        PersonelPaneli panel = personelPaneliniAl();
+
+        long toplam = panel.getKayitlar().stream()
+                .filter(Doktor.class::isInstance)
+                .count();
+
+        long musait = panel.getKayitlar().stream()
+                .filter(Doktor.class::isInstance)
+                .filter(Personel::isMusait)
+                .count();
+
+        liste.add(new SistemBildirimi(
+                "Doktor kadrosu",
+                toplam + " doktor, " + musait + " panelde müsait.",
+                "Doktor ve Personel",
+                "fas-user-md"
+        ));
         return liste;
     }
 

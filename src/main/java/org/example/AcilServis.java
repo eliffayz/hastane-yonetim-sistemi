@@ -10,6 +10,21 @@ import java.util.NoSuchElementException;
 public class AcilServis {
 
     private final ArrayList<AcilKayit> kayitlar;
+    private java.util.function.Function<String, Doktor> doktorBulucu;
+
+    private final java.util.Map<String, Doktor> aktifAcilDoktorlari =
+            new java.util.HashMap<>();
+
+    public void setDoktorBulucu(
+            java.util.function.Function<String, Doktor> doktorBulucu) {
+        this.doktorBulucu = java.util.Objects.requireNonNull(doktorBulucu);
+    }
+
+    public boolean acilTedavideMi(String doktorNo) {
+        return kayitlar.stream().anyMatch(k ->
+                k.getDurum() == AcilKayit.Durum.TEDAVIDE
+                        && java.util.Objects.equals(k.getDoktorNo(), doktorNo));
+    }
 
     // Constructor
     public AcilServis() {
@@ -111,14 +126,51 @@ public class AcilServis {
     // Seçilen kayıt üzerinde tedavi başlangıcını gerçekleştirir.
     public void tedaviBaslat(String kayitNo) {
         AcilKayit k = kayitBul(kayitNo);
+
         doktorMusaitliginiDogrula(k, k.getDoktorNo());
-        k.tedaviBaslat();
+
+        if (k.getDurum() != AcilKayit.Durum.BEKLIYOR) {
+            throw new IllegalStateException("Hasta bekleme durumunda değil.");
+        }
+
+        if (doktorBulucu == null) {
+            k.tedaviBaslat();
+            return;
+        }
+
+        Doktor doktor = doktorBulucu.apply(k.getDoktorNo());
+
+        if (doktor == null) {
+            throw new IllegalStateException("Atanan doktor bulunamadı.");
+        }
+
+        if (!doktor.muayeneBaslat(k.getHasta())) {
+            throw new IllegalStateException("Doktor şu anda müsait değil.");
+        }
+
+        try {
+            k.tedaviBaslat();
+            aktifAcilDoktorlari.put(kayitNo, doktor);
+        } catch (RuntimeException e) {
+            doktor.muayeneIptalEt();
+            throw e;
+        }
     }
 
     // Tedavi tamamlama
     // Seçilen kaydın tedavi sürecini bitirir.
     public void tedaviTamamla(String kayitNo) {
-        kayitBul(kayitNo).tedaviTamamla();
+        AcilKayit k = kayitBul(kayitNo);
+
+        k.tedaviTamamla();
+
+        Doktor doktor = aktifAcilDoktorlari.remove(kayitNo);
+
+        if (doktor != null
+                && doktor.isMuayeneDevamEdiyor()
+                && doktor.getAktifHasta() == k.getHasta()) {
+            doktor.muayeneBitir();
+        }
     }
 
     // Kayit iptal etme
@@ -224,7 +276,17 @@ public class AcilServis {
 
     // Sevk hedefiyle birlikte kayıt üzerinde sevk işlemi yapar.
     public void sevkEt(String kayitNo, String hedef) {
-        cikisKaydiBul(kayitNo).sevkEt(hedef);
+        AcilKayit k = cikisKaydiBul(kayitNo);
+
+        k.sevkEt(hedef);
+
+        Doktor doktor = aktifAcilDoktorlari.remove(kayitNo);
+
+        if (doktor != null
+                && doktor.isMuayeneDevamEdiyor()
+                && doktor.getAktifHasta() == k.getHasta()) {
+            doktor.muayeneIptalEt();
+        }
     }
 
 }
