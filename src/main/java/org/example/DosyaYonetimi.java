@@ -97,6 +97,53 @@ public class DosyaYonetimi {
                     veriler.setProperty(anahtar + "yonetim." + k, v));
         }
 
+// Yatak kayıtlarını dosyaya kaydet
+        for (int i = 1; i <= hastane.getYatakKapasitesi(); i++) {
+
+            String hastaNo = hastane.yataktakiHasta(i);
+
+            if (hastaNo != null) {
+                veriler.setProperty("yatak." + i, hastaNo);
+            }
+        }
+
+        List<Hastane.YatakIslem> gecmis =
+                hastane.getYatakGecmisi();
+
+        veriler.setProperty(
+                "yatakGecmisiSayisi",
+                String.valueOf(gecmis.size())
+        );
+
+        for (int i = 0; i < gecmis.size(); i++) {
+
+            Hastane.YatakIslem islem = gecmis.get(i);
+            String a = "yatakGecmisi." + i + ".";
+
+            veriler.setProperty(a + "zaman", islem.zaman().toString());
+            veriler.setProperty(a + "tur", islem.tur().name());
+            veriler.setProperty(a + "hastaNo", islem.hastaNo());
+            veriler.setProperty(a + "hastaAdi", islem.hastaAdi());
+            veriler.setProperty(a + "eskiYatak",
+                    String.valueOf(islem.eskiYatak()));
+            veriler.setProperty(a + "yeniYatak",
+                    String.valueOf(islem.yeniYatak()));
+        }
+
+        for (int i = 1; i <= hastane.getYatakKapasitesi(); i++) {
+
+            Hastane.YatakDurumu durum =
+                    hastane.getYatakDurumu(i);
+
+            if (durum == Hastane.YatakDurumu.TEMIZLIKTE
+                    || durum == Hastane.YatakDurumu.BAKIMDA) {
+
+                veriler.setProperty(
+                        "yatakDurum." + i, durum.name()
+                );
+            }
+        }
+
         Files.createDirectories(dosyaYolu.getParent());
 
         // Kayit sirasinda veri kaybini engellemek icin
@@ -187,12 +234,64 @@ public class DosyaYonetimi {
                 hasta.setHastaYonetimBilgileri(ekBilgiler);
                 hastane.hastaEkle(hasta);
             }
+            // Yatak kayıtlarını dosyadan geri yükle
+            for (int i = 1; i <= hastane.getYatakKapasitesi(); i++) {
+
+                String hastaNo = veriler.getProperty("yatak." + i);
+
+                if (hastaNo != null) {
+                    hastane.yatakAta(i, hastaNo);
+                }
+            }
+
+
+            for (int i = 1; i <= hastane.getYatakKapasitesi(); i++) {
+
+                String durum = veriler.getProperty("yatakDurum." + i);
+
+                if (durum != null) {
+                    hastane.yatakDurumuDegistir(
+                            i, Hastane.YatakDurumu.valueOf(durum)
+                    );
+                }
+            }
+
+            int gecmisSayisi = Integer.parseInt(
+                    veriler.getProperty("yatakGecmisiSayisi", "0")
+            );
+
+            if (gecmisSayisi < 0) {
+                throw new IOException("Geçersiz yatak geçmişi sayısı!");
+            }
+
+            List<Hastane.YatakIslem> gecmis =
+                    new java.util.ArrayList<>();
+
+            for (int i = 0; i < gecmisSayisi; i++) {
+
+                String a = "yatakGecmisi." + i + ".";
+
+                gecmis.add(new Hastane.YatakIslem(
+                        LocalDateTime.parse(
+                                gerekliAlan(veriler, a + "zaman")),
+                        Hastane.YatakIslemTuru.valueOf(
+                                gerekliAlan(veriler, a + "tur")),
+                        gerekliAlan(veriler, a + "hastaNo"),
+                        gerekliAlan(veriler, a + "hastaAdi"),
+                        Integer.parseInt(
+                                gerekliAlan(veriler, a + "eskiYatak")),
+                        Integer.parseInt(
+                                gerekliAlan(veriler, a + "yeniYatak"))
+                ));
+            }
+
+            hastane.yatakGecmisiniYukle(gecmis);
 
             System.out.println("Veriler basariyla yuklendi.");
 
             return hastane;
 
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | java.time.DateTimeException e) {
 
             throw new IOException(
                     "Dosyada gecersiz veri bulunuyor!", e);

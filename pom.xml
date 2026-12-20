@@ -17,8 +17,16 @@
         <javafx.version>21.0.2</javafx.version>
     </properties>
 
-    <dependencies>
+<dependencies>
 
+        <!-- PDF Raporlama -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.5</version>
+        </dependency>
+
+        <!-- JavaFX Controls -->
         <!-- JavaFX Controls -->
         <dependency>
             <groupId>org.openjfx</groupId>

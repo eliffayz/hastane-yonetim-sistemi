@@ -33,14 +33,12 @@ public class AcilKayit {
     // Normal constructor
     public AcilKayit(String kayitNo, Hasta hasta,
                      String sikayet, Oncelik oncelik) {
-        this(kayitNo, hasta, sikayet, oncelik,
-                LocalDateTime.now());
+        this(kayitNo, hasta, sikayet, oncelik, LocalDateTime.now());
     }
 
-    // Tarihli constructor
-    public AcilKayit(String kayitNo, Hasta hasta,
-                     String sikayet, Oncelik oncelik,
-                     LocalDateTime kayitZamani) {
+    // ACIL_V52_KABUL: sunum verileri için geçmiş kabul zamanı; yeni kayıtlar normal constructor kullanır.
+    public AcilKayit(String kayitNo, Hasta hasta, String sikayet,
+                     Oncelik oncelik, LocalDateTime kabulZamani) {
 
         if (kayitNo == null || kayitNo.isBlank()) {
             throw new IllegalArgumentException(
@@ -52,7 +50,7 @@ public class AcilKayit {
                     "Hasta secilmelidir!");
         }
 
-        if (kayitZamani == null) {
+        if (kabulZamani == null) {
             throw new IllegalArgumentException(
                     "Kayit zamani bos olamaz!");
         }
@@ -63,10 +61,10 @@ public class AcilKayit {
         setOncelik(oncelik);
 
         this.durum = Durum.BEKLIYOR;
-        this.kayitZamani = java.util.Objects.requireNonNull(kayitZamani, "Kabul zamanı zorunludur.");
-        if (kayitZamani.isAfter(java.time.LocalDateTime.now()))
+        this.kayitZamani = java.util.Objects.requireNonNull(kabulZamani, "Kabul zamanı zorunludur.");
+        if (kabulZamani.isAfter(LocalDateTime.now()))
             throw new IllegalArgumentException("Kabul zamanı gelecekte olamaz.");
-        islemGecmisi.add(kayitZamani.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss"))
+        islemGecmisi.add(kayitZamani.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss"))
                 + " · Acil kayıt oluşturuldu.");
     }
 
@@ -232,8 +230,8 @@ public class AcilKayit {
     public String getSevkHedefi() { return sevkHedefi; }
 
     private void gecmiseEkle(String islem) {
-        islemGecmisi.add(java.time.LocalDateTime.now().format(
-                java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss"))
+        islemGecmisi.add(LocalDateTime.now().format(
+                DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss"))
                 + " · " + islem);
     }
 
