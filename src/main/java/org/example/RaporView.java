@@ -1938,7 +1938,87 @@ public class RaporView extends VBox {
         }
     }
     private void finansCsvSablonuDisaAktar() {
-        // CSV kodumuz
+
+        FileChooser secici = new FileChooser();
+
+        secici.setTitle("Finans Raporunu Kaydet");
+        secici.setInitialFileName("DC_MEDICA_Finans_Raporu.csv");
+
+        secici.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter(
+                        "CSV Dosyası", "*.csv"
+                )
+        );
+
+        File dosya = secici.showSaveDialog(
+                getScene().getWindow()
+        );
+
+        if (dosya == null) return;
+
+        try {
+
+            List<OdemeKaydi> odemeler =
+                    OdemeDosyaYonetimi.getOdemeKayitlari()
+                            .stream()
+                            .filter(k -> tarihAraliginda(
+                                    k.tarih().toLocalDate()
+                            ))
+                            .toList();
+
+            BigDecimal toplam = odemeler.stream()
+                    .map(OdemeKaydi::tutar)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            StringBuilder rapor = new StringBuilder();
+
+            rapor.append("\uFEFF");
+            rapor.append("DC MEDICA FINANS RAPORU\n");
+            rapor.append("Rapor Tarihi;")
+                    .append(LocalDate.now()).append("\n");
+
+            rapor.append("Rapor Dönemi;")
+                    .append(csvAlan(secilenDonem())).append("\n");
+
+            rapor.append("Toplam Tahsilat;")
+                    .append(finansPara(toplam)).append("\n");
+
+            rapor.append("İşlem Sayısı;")
+                    .append(odemeler.size()).append("\n\n");
+
+            rapor.append("İşlem No;Tarih;Ödeme Yöntemi;Tutar (TL)\n");
+
+            for (OdemeKaydi kayit : odemeler) {
+
+                rapor.append(csvAlan(kayit.islemNo()))
+                        .append(";")
+                        .append(kayit.tarih())
+                        .append(";")
+                        .append(csvAlan(kayit.odemeYontemi()))
+                        .append(";")
+                        .append(kayit.tutar().toPlainString()
+                                .replace('.', ','))
+                        .append("\n");
+            }
+
+            Files.writeString(
+                    dosya.toPath(),
+                    rapor.toString(),
+                    StandardCharsets.UTF_8
+            );
+
+            new Alert(
+                    Alert.AlertType.INFORMATION,
+                    "Finans CSV raporu başarıyla kaydedildi."
+            ).showAndWait();
+
+        } catch (IOException ex) {
+
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    "Rapor oluşturulamadı: " + ex.getMessage()
+            ).showAndWait();
+        }
     }
 
     private void finansRaporSablonuYazdir() {
@@ -1956,6 +2036,34 @@ public class RaporView extends VBox {
         if (dosya == null) return;
 
         try (PDDocument document = new PDDocument()) {
+            List<OdemeKaydi> tumOdemeler =
+                    OdemeDosyaYonetimi.getOdemeKayitlari();
+
+            List<OdemeKaydi> odemeler = tumOdemeler.stream()
+                    .filter(k -> tarihAraliginda(
+                            k.tarih().toLocalDate()))
+                    .toList();
+
+            BigDecimal toplam = odemeler.stream()
+                    .map(OdemeKaydi::tutar)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            BigDecimal bugun = tumOdemeler.stream()
+                    .filter(k -> k.tarih().toLocalDate()
+                            .equals(LocalDate.now()))
+                    .map(OdemeKaydi::tutar)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            Map<String, BigDecimal> yontemler =
+                    new LinkedHashMap<>();
+
+            for (OdemeKaydi kayit : odemeler) {
+                yontemler.merge(
+                        kayit.odemeYontemi(),
+                        kayit.tutar(),
+                        BigDecimal::add
+                );
+            }
 
             PDPage sayfa = new PDPage(PDRectangle.A4);
             document.addPage(sayfa);
@@ -1989,24 +2097,32 @@ public class RaporView extends VBox {
 
                 y -= 35;
 
-                String[] satirlar = {
-                        "Rapor Tarihi: " + LocalDate.now(),
-                        "Rapor Donemi: " + secilenDonem(),
-                        "",
-                        "TOPLAM TAHSILAT: Veri bekleniyor",
-                        "BUGUNKU GELIR: Veri bekleniyor",
-                        "BEKLEYEN ODEMELER: Veri bekleniyor",
-                        "ODEME ISLEMI: Veri bekleniyor",
-                        "",
-                        "GELIR TRENDI",
-                        "Odeme verisi entegrasyonu bekleniyor.",
-                        "",
-                        "ODEME YONTEMLERI",
-                        "Nakit / POS / Kart verileri bekleniyor.",
-                        "",
-                        "Bu belge finans raporu taslagidir."
-                };
+                List<String> satirlar =
+                        new java.util.ArrayList<>();
 
+                satirlar.add("Rapor Tarihi: " + LocalDate.now());
+                satirlar.add("Rapor Dönemi: " + secilenDonem());
+                satirlar.add("");
+
+                satirlar.add("TOPLAM TAHSİLAT: " + finansPara(toplam));
+                satirlar.add("BUGÜNKÜ GELİR: " + finansPara(bugun));
+                satirlar.add("BEKLEYEN ÖDEMELER: " + finansBekleyen.getText());
+                satirlar.add("ÖDEME İŞLEMİ: " + odemeler.size());
+
+                satirlar.add("");
+                satirlar.add("ÖDEME YÖNTEMLERİ");
+
+                if (yontemler.isEmpty()) {
+                    satirlar.add("Seçili dönemde ödeme kaydı bulunamadı.");
+                } else {
+                    yontemler.forEach((yontem, tutar) ->
+                            satirlar.add(yontem + ": " + finansPara(tutar))
+                    );
+                }
+
+                satirlar.add("");
+                satirlar.add("DC MEDICA | Finans ve Gelir Analizleri");
+                satirlar.add("Demo ödeme raporu - gerçek tahsilat değildir.");
                 for (String satir : satirlar) {
 
                     icerik.beginText();

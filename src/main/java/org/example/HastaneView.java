@@ -1796,6 +1796,48 @@ public class HastaneView extends VBox {
             pencere.getButtonTypes().setAll(
                     transfer, bosalt, ButtonType.CANCEL
             );
+            pencere.setGraphic(null);
+
+            pencere.getDialogPane().setPrefWidth(550);
+
+            pencere.getDialogPane().setStyle(
+                    "-fx-background-color: #F8F6F2;" +
+                            "-fx-font-size: 14px;"
+            );
+
+            Node transferButonu =
+                    pencere.getDialogPane().lookupButton(transfer);
+
+            transferButonu.setStyle(
+                    "-fx-background-color: #103653;" +
+                            "-fx-text-fill: white;" +
+                            "-fx-background-radius: 9;" +
+                            "-fx-padding: 12 16;" +
+                            "-fx-font-weight: bold;"
+            );
+
+            Node bosaltButonu =
+                    pencere.getDialogPane().lookupButton(bosalt);
+
+            bosaltButonu.setStyle(
+                    "-fx-background-color: #B83232;" +
+                            "-fx-text-fill: white;" +
+                            "-fx-background-radius: 9;" +
+                            "-fx-padding: 12 16;" +
+                            "-fx-font-weight: bold;"
+            );
+
+            Button kapatButonu = (Button)
+                    pencere.getDialogPane().lookupButton(ButtonType.CANCEL);
+
+            kapatButonu.setText("Kapat");
+
+            kapatButonu.setStyle(
+                    "-fx-background-color: #60788B;" +
+                            "-fx-text-fill: white;" +
+                            "-fx-background-radius: 9;" +
+                            "-fx-padding: 12 16;"
+            );
 
             pencere.showAndWait().ifPresent(cevap -> {
 
