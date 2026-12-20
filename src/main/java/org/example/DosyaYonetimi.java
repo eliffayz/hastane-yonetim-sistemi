@@ -91,6 +91,15 @@ public class DosyaYonetimi {
                     hasta.getKayitTarihi().toString());
         }
 
+// Yatak kayıtlarını dosyaya kaydet
+        for (int i = 1; i <= hastane.getYatakKapasitesi(); i++) {
+
+            String hastaNo = hastane.yataktakiHasta(i);
+
+            if (hastaNo != null) {
+                veriler.setProperty("yatak." + i, hastaNo);
+            }
+        }
         Files.createDirectories(dosyaYolu.getParent());
 
         // Kayit sirasinda veri kaybini engellemek icin
@@ -168,6 +177,15 @@ public class DosyaYonetimi {
                 );
 
                 hastane.hastaEkle(hasta);
+            }
+            // Yatak kayıtlarını dosyadan geri yükle
+            for (int i = 1; i <= hastane.getYatakKapasitesi(); i++) {
+
+                String hastaNo = veriler.getProperty("yatak." + i);
+
+                if (hastaNo != null) {
+                    hastane.yatakAta(i, hastaNo);
+                }
             }
 
             System.out.println("Veriler basariyla yuklendi.");

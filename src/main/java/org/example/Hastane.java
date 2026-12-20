@@ -13,6 +13,10 @@ public class Hastane {
 
     private final List<Hasta> hastalar;
 
+    // Yatak numarası ve yatağa atanan hasta
+    private final java.util.Map<Integer, String> yatakKayitlari =
+            new java.util.TreeMap<>();
+
     // Constructor
     public Hastane(String hastaneAdi, String adres,
                    String telefon, int yatakKapasitesi) {
@@ -59,11 +63,23 @@ public class Hastane {
         return yatakKapasitesi;
     }
 
+
     public void setYatakKapasitesi(int yatakKapasitesi) {
+
         if (yatakKapasitesi < 0) {
             throw new IllegalArgumentException(
                     "Yatak kapasitesi negatif olamaz!"
             );
+        }
+
+        for (int yatakNo : yatakKayitlari.keySet()) {
+
+            if (yatakNo > yatakKapasitesi) {
+                throw new IllegalArgumentException(
+                        "Kapasite azaltılamaz! "
+                                + yatakNo + " numaralı yatak dolu."
+                );
+            }
         }
 
         this.yatakKapasitesi = yatakKapasitesi;
@@ -112,16 +128,21 @@ public class Hastane {
     }
 
     // Hasta silme
+
     public boolean hastaSil(String hastaNo) {
 
         Hasta hasta = hastaAra(hastaNo);
 
         if (hasta != null) {
+
+            yatakBosalt(hasta.getHastaNo());
+
             return hastalar.remove(hasta);
         }
 
         return false;
     }
+
 
     // Hasta listesini getirme
     public List<Hasta> getHastalar() {
@@ -133,6 +154,84 @@ public class Hastane {
     // Toplam hasta sayisi
     public int getToplamHastaSayisi() {
         return hastalar.size();
+    }
+
+    // Dolu yatak sayısı
+    public int getDoluYatakSayisi() {
+        return yatakKayitlari.size();
+    }
+
+    // Boş yatak sayısı
+    public int getBosYatakSayisi() {
+        return yatakKapasitesi - getDoluYatakSayisi();
+    }
+
+    // Yatak doluluk yüzdesi
+    public double getYatakDolulukOrani() {
+        if (yatakKapasitesi == 0) {
+            return 0;
+        }
+
+        return (getDoluYatakSayisi() * 100.0)
+                / yatakKapasitesi;
+    }
+
+
+    // Hastaya yatak atama
+    public void yatakAta(int yatakNo, String hastaNo) {
+
+        if (hastaNo == null || hastaNo.trim().isEmpty()) {
+            throw new IllegalArgumentException("Hasta numarası boş olamaz!");
+        }
+
+        if (yatakNo < 1 || yatakNo > yatakKapasitesi) {
+            throw new IllegalArgumentException("Geçersiz yatak numarası!");
+        }
+
+        Hasta hasta = hastaAra(hastaNo);
+
+        if (hasta == null) {
+            throw new IllegalArgumentException("Hasta kayıtlı değil!");
+        }
+
+        if (yatakKayitlari.containsKey(yatakNo)) {
+            throw new IllegalArgumentException("Bu yatak zaten dolu!");
+        }
+
+        if (yatakKayitlari.containsValue(hasta.getHastaNo())) {
+            throw new IllegalArgumentException("Bu hastaya zaten yatak atanmış!");
+        }
+
+        yatakKayitlari.put(yatakNo, hasta.getHastaNo());
+    }
+
+    // Hastanın yatağını boşaltma
+    public boolean yatakBosalt(String hastaNo) {
+
+        if (hastaNo == null) {
+            return false;
+        }
+
+        Integer silinecekYatak = null;
+
+        for (var kayit : yatakKayitlari.entrySet()) {
+            if (kayit.getValue().equalsIgnoreCase(hastaNo.trim())) {
+                silinecekYatak = kayit.getKey();
+                break;
+            }
+        }
+
+        if (silinecekYatak == null) {
+            return false;
+        }
+
+        yatakKayitlari.remove(silinecekYatak);
+        return true;
+    }
+
+    // Yatakta kalan hastayı bulma
+    public String yataktakiHasta(int yatakNo) {
+        return yatakKayitlari.get(yatakNo);
     }
 
     // Hastane bilgilerini guncelleme
@@ -157,10 +256,18 @@ public class Hastane {
         System.out.println("Yatak Kapasitesi: " + yatakKapasitesi);
         System.out.println("Toplam Hasta: " + getToplamHastaSayisi());
     }
+
+
     public void verileriAktar(Hastane kaynak) {
+
+        if (kaynak == this) {
+            return;
+        }
 
         List<Hasta> yeniHastalar =
                 new ArrayList<>(kaynak.getHastalar());
+
+        yatakKayitlari.clear();
 
         bilgiGuncelle(
                 kaynak.getHastaneAdi(),
@@ -171,5 +278,8 @@ public class Hastane {
 
         hastalar.clear();
         hastalar.addAll(yeniHastalar);
+
+        // Yedekteki yatak kayıtlarını aktar
+        yatakKayitlari.putAll(kaynak.yatakKayitlari);
     }
 }
