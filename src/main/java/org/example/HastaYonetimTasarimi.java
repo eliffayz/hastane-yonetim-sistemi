@@ -196,7 +196,11 @@ public class HastaYonetimTasarimi extends ScrollPane {
         aciklama.setWrapText(true);
         aciklama.setStyle("-fx-text-fill:white;-fx-font-size:18px;");
         Button yeni = buton("Yeni Hasta Kaydı", TEAL);
-        yeni.setGraphic(ikon("plus", 19, "#FFFFFF"));
+        yeni.setGraphic(ikon("plus", 24, "#FFFFFF"));
+        yeni.setMinWidth(280);
+        yeni.setMinHeight(58);
+        yeni.setStyle(yeni.getStyle()
+                + ";-fx-font-size:18px;-fx-font-weight:bold;");
         yeni.setOnAction(e -> hastaFormu(null));
         sol.getChildren().addAll(baslik, aciklama, yeni);
 
@@ -224,19 +228,60 @@ public class HastaYonetimTasarimi extends ScrollPane {
     }
 
     private HBox kpi(String sembol, String ad, long deger) {
-        Pane ikon = ikon(sembol, 36, TEAL);
+        String renk = switch (sembol) {
+            case "calendar" -> "#E8A000";
+            case "stethoscope" -> "#008F97";
+            case "bed" -> "#009D68";
+            default -> "#0093C4";
+        };
+
+        String acikRenk = switch (sembol) {
+            case "calendar" -> "#FFF3D6";
+            case "stethoscope" -> "#E0F5F4";
+            case "bed" -> "#DCF6EA";
+            default -> "#E5F5FC";
+        };
+
         Label sayi = new Label(Long.toString(deger));
-        sayi.setStyle("-fx-text-fill:" + NAVY + ";-fx-font-size:28px;-fx-font-weight:bold;");
+        sayi.setStyle("-fx-text-fill:#06364C;"
+                + "-fx-font-size:32px;-fx-font-weight:bold;");
+
         Label etiket = new Label(ad);
         etiket.setWrapText(true);
-        etiket.setStyle("-fx-text-fill:" + NAVY + ";-fx-font-size:14px;");
-        HBox kutu = new HBox(14, ikon, new VBox(2, etiket, sayi));
+        etiket.setStyle("-fx-text-fill:#557283;"
+                + "-fx-font-size:14px;");
+
+        StackPane ikonKutu = new StackPane(
+                ikon(sembol, 24, renk));
+        ikonKutu.setMinSize(44, 44);
+        ikonKutu.setPrefSize(44, 44);
+        ikonKutu.setMaxSize(44, 44);
+        ikonKutu.setStyle("-fx-background-color:" + acikRenk
+                + ";-fx-background-radius:50;");
+
+        javafx.scene.layout.Region bosluk =
+                new javafx.scene.layout.Region();
+        HBox.setHgrow(bosluk, Priority.ALWAYS);
+
+        HBox kutu = new HBox(10,
+                new VBox(3, sayi, etiket), bosluk, ikonKutu);
+
         kutu.setAlignment(Pos.CENTER_LEFT);
         kutu.setPadding(new Insets(16));
         kutu.setMinWidth(0);
         kutu.setPrefWidth(0);
-        kutu.setStyle("-fx-background-color:white;-fx-background-radius:12;"
-                + "-fx-border-color:#E5E5E1;-fx-border-radius:12;");
+        kutu.setMinHeight(96);
+
+        kutu.setStyle(
+                "-fx-background-color:white;"
+                + "-fx-background-radius:14;"
+                + "-fx-border-color:" + renk
+                + " #DFE9ED #DFE9ED #DFE9ED;"
+                + "-fx-border-width:4 1 1 1;"
+                + "-fx-border-radius:14;"
+                + "-fx-effect:dropshadow(gaussian,"
+                + "rgba(10,55,80,0.10),10,0.15,0,3);");
+
         HBox.setHgrow(kutu, Priority.ALWAYS);
         return kutu;
     }
@@ -614,18 +659,809 @@ public class HastaYonetimTasarimi extends ScrollPane {
     }
 
     // Yönetim panelindeki ödeme geçmişini tekrar göstermiyoruz.
+
     private HBox odemeAlani(HastaKart hasta) {
-        Label baslik = new Label("Ödenecek Ücret");
-        baslik.setStyle("-fx-text-fill:white;-fx-font-size:17px;-fx-font-weight:bold;");
+        boolean odendi = hasta.odenecekUcret <= 0;
+
+        Label baslik = new Label(odendi
+                ? "Ödeme Tamamlandı" : "Ödenecek Ücret");
+        baslik.setStyle("-fx-text-fill:white;-fx-font-size:17px;");
+
         Label kalan = new Label(para(hasta.odenecekUcret));
-        kalan.setStyle("-fx-text-fill:white;-fx-font-size:25px;-fx-font-weight:bold;");
+        kalan.setStyle("-fx-text-fill:white;-fx-font-size:25px;"
+                + "-fx-font-weight:bold;");
+
         Region bosluk = new Region();
         HBox.setHgrow(bosluk, Priority.ALWAYS);
-        HBox kart = new HBox(12, ikon("coins", 30, "#FFFFFF"), baslik, bosluk, kalan);
+
+        HBox kart = new HBox(12,
+                ikon(odendi ? "check" : "coins", 30, "#FFFFFF"),
+                baslik, bosluk, kalan);
+
         kart.setAlignment(Pos.CENTER_LEFT);
-        kart.setPadding(new Insets(17));
-        kart.setStyle("-fx-background-color:#087878;-fx-background-radius:10;");
+        kart.setPadding(new Insets(18));
+        kart.setStyle("-fx-background-color:"
+                + (odendi ? "#009D68" : "#087878")
+                + ";-fx-background-radius:12;");
+
+        if (!odendi) {
+            kart.setCursor(Cursor.HAND);
+            kart.setOnMouseClicked(e -> odemePenceresi(hasta));
+            kart.setOnMouseEntered(e -> kart.setStyle(
+                    "-fx-background-color:#009697;-fx-background-radius:12;"));
+            kart.setOnMouseExited(e -> kart.setStyle(
+                    "-fx-background-color:#087878;-fx-background-radius:12;"));
+        }
         return kart;
+    }
+
+    private Label odemeYazi(String metin, int boyut, String renk) {
+        Label l = new Label(metin);
+        l.setStyle("-fx-font-size:" + boyut
+                + "px;-fx-text-fill:" + renk + ";");
+        return l;
+    }
+
+    private void odemePenceresi(HastaKart hasta) {
+        if (hasta.odenecekUcret <= 0) return;
+
+        int tutar = hasta.odenecekUcret;
+
+        Dialog<ButtonType> pencere = new Dialog<>();
+        pencere.setTitle("DC MEDICA | Vezne");
+        if (getScene() != null) {
+            pencere.initOwner(getScene().getWindow());
+        }
+
+        ButtonType onay = new ButtonType(
+                "Ödemeyi Tamamla", ButtonBar.ButtonData.OK_DONE);
+
+        pencere.getDialogPane().getButtonTypes()
+                .addAll(ButtonType.CANCEL, onay);
+
+        pencere.setResizable(true);
+
+        javafx.geometry.Rectangle2D ekran =
+                javafx.stage.Screen.getPrimary().getVisualBounds();
+
+        pencere.getDialogPane().setPrefWidth(
+                Math.min(590, ekran.getWidth() * 0.94));
+
+        pencere.getDialogPane().setPrefHeight(
+                Math.min(840, ekran.getHeight() * 0.92));
+
+        Label baslik = odemeYazi("DC MEDICA | Vezne", 24, "#FFFFFF");
+        Label toplam = odemeYazi(para(tutar), 32, "#8FE9DC");
+
+        Region ozetBosluk = new Region();
+        HBox.setHgrow(ozetBosluk, Priority.ALWAYS);
+
+        HBox ozet = new HBox(18,
+                new VBox(7, baslik,
+                        odemeYazi(hasta.adSoyad, 15, "#FFFFFF")),
+                ozetBosluk,
+                new VBox(4,
+                        odemeYazi("Ödenecek tutar", 14, "#C7DCE5"),
+                        toplam));
+
+        ozet.setAlignment(Pos.CENTER_LEFT);
+
+        ozet.setPadding(new Insets(16));
+        ozet.setStyle("-fx-background-color:" + NAVY
+                + ";-fx-background-radius:14;");
+
+        ToggleGroup secim = new ToggleGroup();
+
+        RadioButton nakit = new RadioButton("Nakit Ödeme");
+        RadioButton pos = new RadioButton("POS Cihazı");
+        RadioButton kart = new RadioButton("Kart Bilgileri");
+
+        nakit.setToggleGroup(secim);
+        pos.setToggleGroup(secim);
+        kart.setToggleGroup(secim);
+        nakit.setSelected(true);
+
+        HBox secenekler = new HBox(20, nakit, pos, kart);
+        secenekler.setAlignment(Pos.CENTER);
+
+        // NAKIT
+        PasswordField pin = new PasswordField();
+        pin.setPromptText("••••");
+        pin.setPrefHeight(82);
+        pin.setMinHeight(82);
+        pin.setMaxWidth(340);
+        pin.setAlignment(Pos.CENTER);
+        pin.setStyle("-fx-font-size:34px;"
+                + "-fx-alignment:center;"
+                + "-fx-font-weight:bold;"
+                + "-fx-border-color:#A9D6D7;"
+                + "-fx-border-width:2;"
+                + "-fx-border-radius:12;"
+                + "-fx-background-radius:12;"
+                + "-fx-background-color:white;");
+        pin.setTextFormatter(new TextFormatter<String>(c ->
+                c.getControlNewText().matches("[0-9]{0,4}")
+                        ? c : null));
+
+        VBox nakitAlani = new VBox(10,
+                odemeYazi("Kasa Doğrulaması", 21, NAVY),
+                odemeYazi("Kasa şifrenizi giriniz.", 14, NAVY),
+                pin,
+                odemeYazi("Demo kasa şifresi: 1234", 12, "#61747F"));
+
+        nakitAlani.setAlignment(Pos.CENTER);
+        nakitAlani.setSpacing(22);
+        nakitAlani.setPadding(new Insets(28));
+        nakitAlani.setMinHeight(290);
+
+
+        // POS cihaz seçimi
+        ComboBox<String> posCihaz = new ComboBox<>();
+        posCihaz.getItems().addAll(
+                "POS-01 | Ana Vezne",
+                "POS-02 | Hasta Kabul",
+                "POS-03 | Danışma");
+
+        posCihaz.setPromptText("POS cihazını seçiniz");
+        posCihaz.setMaxWidth(Double.MAX_VALUE);
+        posCihaz.setPrefHeight(45);
+
+        Label posDurum = odemeYazi(
+                "Bir POS cihazı seçiniz.", 19, NAVY);
+
+        String ekgCizim =
+                "M0 48 L48 48 L57 40 L66 48 L90 48 "
+                + "L98 60 L108 12 L118 79 L128 48 "
+                + "L175 48 Q185 30 197 48 "
+                + "L240 48 L250 39 L260 48 L280 48 "
+                + "L289 59 L299 10 L309 80 L319 48 L390 48";
+
+        SVGPath ekgTemel = new SVGPath();
+        ekgTemel.setContent(ekgCizim);
+        ekgTemel.setFill(Color.TRANSPARENT);
+        ekgTemel.setStroke(Color.web("#1C6376"));
+        ekgTemel.setStrokeWidth(3);
+
+        SVGPath ekgHareket = new SVGPath();
+        ekgHareket.setContent(ekgCizim);
+        ekgHareket.setFill(Color.TRANSPARENT);
+        ekgHareket.setStroke(Color.web("#37F3DE"));
+        ekgHareket.setStrokeWidth(4);
+        ekgHareket.setStrokeLineCap(StrokeLineCap.ROUND);
+        ekgHareket.getStrokeDashArray().setAll(95.0, 400.0);
+
+        StackPane ekgPanel = new StackPane(ekgTemel, ekgHareket);
+        ekgPanel.setMinHeight(125);
+        ekgPanel.setPadding(new Insets(18));
+        ekgPanel.setStyle("-fx-background-color:#082B42;"
+                + "-fx-background-radius:14;");
+
+        javafx.animation.Timeline ekgAnim =
+                new javafx.animation.Timeline(
+                new javafx.animation.KeyFrame(
+                        javafx.util.Duration.ZERO,
+                        new javafx.animation.KeyValue(
+                                ekgHareket.strokeDashOffsetProperty(), 0.0)),
+                new javafx.animation.KeyFrame(
+                        javafx.util.Duration.seconds(1.5),
+                        new javafx.animation.KeyValue(
+                                ekgHareket.strokeDashOffsetProperty(), -495.0,
+                                javafx.animation.Interpolator.LINEAR)));
+
+        ekgAnim.setCycleCount(javafx.animation.Animation.INDEFINITE);
+
+        boolean[] posHazir = {false};
+
+        javafx.animation.PauseTransition posBaglanti =
+                new javafx.animation.PauseTransition(
+                        javafx.util.Duration.seconds(3));
+
+        VBox posAlani = new VBox(16,
+                odemeYazi("POS Cihazı Seçimi", 22, NAVY),
+                posCihaz,
+                posDurum,
+                ekgPanel);
+
+        posAlani.setAlignment(Pos.CENTER);
+        posAlani.setPadding(new Insets(12));
+
+        // KART BILGILERI - YALNIZCA TEST KARTI
+        String demoNo = "4242424242424242";
+
+        TextField kartNo = new TextField();
+        kartNo.setPromptText("4242 4242 4242 4242");
+
+        // Gerçek kart numarası kabul edilmez.
+        kartNo.setTextFormatter(new TextFormatter<String>(c ->
+                demoNo.startsWith(c.getControlNewText())
+                        ? c : null));
+
+        TextField skt = new TextField();
+        skt.setPromptText("AA/YY");
+        skt.setTextFormatter(new TextFormatter<String>(c ->
+                c.getControlNewText().matches("[0-9]{0,2}/?[0-9]{0,2}")
+                        ? c : null));
+
+        PasswordField cvv = new PasswordField();
+        cvv.setPromptText("123");
+        cvv.setTextFormatter(new TextFormatter<String>(c ->
+                c.getControlNewText().matches("[0-9]{0,3}")
+                        ? c : null));
+
+        Label kartNumara = odemeYazi(
+                "•••• •••• •••• ••••", 25, "#FFFFFF");
+
+        kartNumara.setStyle("-fx-font-family:Monospaced;"
+                + "-fx-font-size:25px;-fx-text-fill:white;");
+
+        Label kartTarih = odemeYazi("AA/YY", 17, "#FFFFFF");
+
+        Label cip = new Label("▦");
+        cip.setPadding(new Insets(3, 12, 3, 12));
+        cip.setStyle("-fx-background-color:#D9BF80;"
+                + "-fx-background-radius:6;"
+                + "-fx-font-size:24px;-fx-text-fill:#80683E;");
+
+        VBox chip = new VBox(cip);
+        chip.setAlignment(Pos.CENTER_LEFT);
+
+        Region kartBosluk = new Region();
+        HBox.setHgrow(kartBosluk, Priority.ALWAYS);
+
+        HBox kartAlt = new HBox(12,
+                new VBox(3,
+                        odemeYazi("KART SAHİBİ", 11, "#A6CBD6"),
+                        odemeYazi("DEMO KART", 17, "#FFFFFF")),
+                kartBosluk,
+                new VBox(3,
+                        odemeYazi("SKT", 11, "#A6CBD6"),
+                        kartTarih));
+
+        VBox bankaKarti = new VBox(15,
+                odemeYazi("DC MEDICA   •   TEST", 19, "#FFFFFF"),
+                chip, kartNumara, kartAlt);
+
+        bankaKarti.setPadding(new Insets(22));
+        bankaKarti.setStyle(
+                "-fx-background-color:linear-gradient(to bottom right,"
+                + "#082B42,#125A70,#008F8F);"
+                + "-fx-background-radius:20;"
+                + "-fx-effect:dropshadow(gaussian,"
+                + "rgba(0,0,0,0.16),16,0.1,0,5);");
+
+        kartNo.textProperty().addListener((o, a, b) -> {
+            String rakamlar = b + "•".repeat(16 - b.length());
+            kartNumara.setText(
+                    rakamlar.replaceAll("(.{4})(?=.)", "$1 "));
+        });
+
+        skt.textProperty().addListener((o, a, b) -> {
+            String d = b.replace("/", "");
+            String goster = d.length() > 2
+                    ? d.substring(0, 2) + "/" + d.substring(2) : d;
+            kartTarih.setText(goster.isEmpty() ? "AA/YY" : goster);
+        });
+
+        VBox formTarih = new VBox(6,
+                odemeYazi("Son Kullanma Tarihi", 13, NAVY), skt);
+        VBox formCvv = new VBox(6,
+                odemeYazi("CVV", 13, NAVY), cvv);
+
+        HBox.setHgrow(formTarih, Priority.ALWAYS);
+        HBox.setHgrow(formCvv, Priority.ALWAYS);
+
+        HBox kartAlanlari = new HBox(12, formTarih, formCvv);
+
+        Label testNotu = odemeYazi(
+                "Yalnızca demo kart kullanınız. "
+                + "CVV: 123 — SKT: 12/30", 12, "#61747F");
+        testNotu.setWrapText(true);
+
+        bankaKarti.setPrefWidth(410);
+        bankaKarti.setMinWidth(340);
+        bankaKarti.setAlignment(Pos.CENTER_LEFT);
+
+        kartNo.setPrefHeight(46);
+        skt.setPrefHeight(46);
+        cvv.setPrefHeight(46);
+
+        VBox kartForm = new VBox(14,
+                odemeYazi("Kart Bilgileri", 23, NAVY),
+                odemeYazi("Kart Numarası", 14, NAVY),
+                kartNo, kartAlanlari,
+                odemeYazi("Test kartı: 4242 4242 4242 4242", 12, "#61747F"),
+                testNotu);
+
+        kartForm.setMinWidth(260);
+        kartForm.setPrefWidth(340);
+        HBox.setHgrow(kartForm, Priority.ALWAYS);
+
+        bankaKarti.setMinWidth(0);
+        bankaKarti.setPrefWidth(440);
+        bankaKarti.setMaxWidth(460);
+        bankaKarti.setPadding(new Insets(18));
+        bankaKarti.setSpacing(11);
+
+        kartForm.setMinWidth(0);
+        kartForm.setMaxWidth(480);
+        kartForm.setSpacing(9);
+
+        VBox kartAlani = new VBox(18, bankaKarti, kartForm);
+        kartAlani.setAlignment(Pos.TOP_CENTER);
+
+        VBox dinamik = new VBox(12, nakitAlani);
+        dinamik.setPadding(new Insets(18));
+        dinamik.setStyle("-fx-background-color:white;"
+                + "-fx-background-radius:14;"
+                + "-fx-border-color:#DDE8E7;-fx-border-radius:14;");
+
+        Label hata = odemeYazi("", 13, "#C03939");
+        hata.setWrapText(true);
+
+        secim.selectedToggleProperty().addListener((o, a, b) -> {
+            hata.setText("");
+            if (b == nakit) dinamik.getChildren().setAll(nakitAlani);
+            else if (b == pos) dinamik.getChildren().setAll(posAlani);
+            else dinamik.getChildren().setAll(kartAlani);
+        });
+
+        VBox ana = new VBox(12, ozet, secenekler, dinamik, hata);
+        ana.setPadding(new Insets(16));
+        ana.setStyle("-fx-background-color:#F2F7FA;");
+        Label demoEtiket = odemeYazi(
+                "DEMO ÖDEME — Gerçek tahsilat yapılmaz.",
+                12, "#61747F");
+
+        ana.getChildren().add(demoEtiket);
+
+        ScrollPane odemeScroll = new ScrollPane(ana);
+        odemeScroll.setFitToWidth(true);
+        odemeScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        odemeScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+
+        odemeScroll.setFitToHeight(true);
+
+        odemeScroll.setStyle(
+                "-fx-background:#F2F7FA;"
+                + "-fx-background-color:#F2F7FA;"
+                + "-fx-border-color:transparent;"
+                + "-fx-padding:0;");
+
+        pencere.getDialogPane().setStyle(
+                "-fx-background-color:#F2F7FA;"
+                + "-fx-background:#F2F7FA;");
+
+        VBox.setVgrow(dinamik, Priority.ALWAYS);
+        dinamik.setMaxHeight(Double.MAX_VALUE);
+        dinamik.setAlignment(Pos.CENTER);
+
+        demoEtiket.setMaxWidth(Double.MAX_VALUE);
+        demoEtiket.setAlignment(Pos.CENTER);
+
+        hata.managedProperty().bind(
+                hata.textProperty().isNotEmpty());
+        hata.visibleProperty().bind(
+                hata.textProperty().isNotEmpty());
+
+        pencere.getDialogPane().setContent(odemeScroll);
+
+        Button odemeButonu = (Button) pencere.getDialogPane()
+                .lookupButton(onay);
+        odemeButonu.setStyle("-fx-background-color:#008F8F;"
+                + "-fx-text-fill:white;-fx-font-size:15px;"
+                + "-fx-background-radius:9;-fx-padding:12 22;");
+
+        javafx.animation.PauseTransition bekleme =
+                new javafx.animation.PauseTransition(
+                        javafx.util.Duration.seconds(2));
+
+
+        Button vazgecButonu = (Button) pencere.getDialogPane()
+                .lookupButton(ButtonType.CANCEL);
+
+        vazgecButonu.setText("Vazgeç");
+        vazgecButonu.setStyle(
+                "-fx-background-color:#E5EDF2;"
+                + "-fx-text-fill:#082B42;"
+                + "-fx-background-radius:9;"
+                + "-fx-padding:12 24;");
+
+        secim.selectedToggleProperty().addListener((o, a, b) -> {
+            if (b == pos) {
+                odemeButonu.setDisable(!posHazir[0]);
+                odemeButonu.setText("POS ile Öde");
+            } else {
+                posBaglanti.stop();
+                ekgAnim.stop();
+                posHazir[0] = false;
+                posCihaz.getSelectionModel().clearSelection();
+                posDurum.setText("Bir POS cihazı seçiniz.");
+                odemeButonu.setDisable(false);
+                odemeButonu.setText("Ödemeyi Tamamla");
+            }
+        });
+
+        posCihaz.setOnAction(e -> {
+            if (!pos.isSelected() || posCihaz.getValue() == null)
+                return;
+
+            posHazir[0] = false;
+            odemeButonu.setDisable(true);
+            posDurum.setText("POS cihazına bağlanılıyor...");
+
+            ekgAnim.playFromStart();
+
+            posBaglanti.stop();
+            posBaglanti.setOnFinished(ev -> {
+                if (!pencere.isShowing() || !pos.isSelected()) return;
+
+                posHazir[0] = true;
+                ekgAnim.stop();
+
+                posDurum.setText("Bağlantı başarılı. Ödemeye hazır.");
+                odemeButonu.setDisable(false);
+            });
+
+            posBaglanti.playFromStart();
+        });
+
+        odemeButonu.addEventFilter(javafx.event.ActionEvent.ACTION, e -> {
+            hata.setText("");
+
+            if (nakit.isSelected()) {
+                if (!"1234".equals(pin.getText())) {
+                    e.consume();
+                    hata.setText("Kasa şifresi yanlış.");
+                }
+            } else if (kart.isSelected()) {
+                if (!demoNo.equals(kartNo.getText())
+                        || !"123".equals(cvv.getText())) {
+                    e.consume();
+                    hata.setText("Demo kart numarasını ve CVV değerini kontrol edin.");
+                    return;
+                }
+
+                try {
+                    String tarih = skt.getText().replace("/", "");
+                    if (tarih.length() != 4)
+                        throw new IllegalArgumentException();
+
+                    java.time.YearMonth ay = java.time.YearMonth.of(
+                            2000 + Integer.parseInt(tarih.substring(2)),
+                            Integer.parseInt(tarih.substring(0, 2)));
+
+                    if (ay.isBefore(java.time.YearMonth.now()))
+                        throw new IllegalArgumentException();
+
+                } catch (RuntimeException ex) {
+                    e.consume();
+                    hata.setText("Geçerli bir son kullanma tarihi giriniz.");
+                }
+
+            } else {
+                e.consume();
+                odemeButonu.setDisable(true);
+                secenekler.setDisable(true);
+
+                if (!posHazir[0]) {
+                    hata.setText("Önce POS cihazına bağlanınız.");
+                    secenekler.setDisable(false);
+                    return;
+                }
+
+                posCihaz.setDisable(true);
+                posDurum.setText("Ödeme onayı bekleniyor...");
+                ekgAnim.playFromStart();
+
+                bekleme.setOnFinished(ev -> {
+                    if (pencere.isShowing()) {
+                        pencere.setResult(onay);
+                        pencere.close();
+                    }
+                });
+                bekleme.playFromStart();
+            }
+        });
+
+        pencere.setOnHidden(e -> {
+            bekleme.stop();
+            posBaglanti.stop();
+            ekgAnim.stop();
+            pin.clear();
+            kartNo.clear();
+            cvv.clear();
+            skt.clear();
+        });
+
+        if (pencere.showAndWait().orElse(ButtonType.CANCEL) != onay)
+            return;
+
+        String yontem = nakit.isSelected()
+                ? "Nakit" : pos.isSelected()
+                ? "POS (demo)" : "Test kartı";
+
+        int index = hastalar.indexOf(hasta);
+        if (index < 0) return;
+
+        HastaKart guncel = new HastaKart(
+                hasta.adSoyad, hasta.hastaNo, hasta.bolum,
+                hasta.durum, hasta.dogumTarihi, hasta.telefon,
+                hasta.doktor, hasta.kanGrubu, hasta.cinsiyet,
+                hasta.sigorta, hasta.randevuSaati,
+                hasta.randevuTarihi, hasta.kayitTarihi,
+                0, hasta.tcNo, hasta.eposta, hasta.sikayet);
+
+        if (!kaliciIslem(() -> hastalar.set(index, guncel))) return;
+
+        seciliHasta = guncel;
+        verileriYenile();
+
+        odemeFisiGoster(guncel, tutar, yontem);
+    }
+
+    private void odemeFisiGoster(HastaKart hasta, int tutar,
+                                 String yontem) {
+
+        String fisNo = "DC-" + java.util.UUID.randomUUID()
+                .toString().substring(0, 8).toUpperCase(Locale.ROOT);
+
+        String tarih = LocalDateTime.now().format(
+                DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"));
+
+        Dialog<ButtonType> fis = new Dialog<>();
+        fis.setTitle("DC MEDICA | Ödeme Fişi");
+
+        if (getScene() != null)
+            fis.initOwner(getScene().getWindow());
+
+        ButtonType pdfIndir = new ButtonType(
+                "PDF Fiş Kaydet", ButtonBar.ButtonData.OTHER);
+
+        fis.getDialogPane().getButtonTypes()
+                .addAll(pdfIndir, new ButtonType("Kapat", ButtonBar.ButtonData.CANCEL_CLOSE));
+
+
+        HBox ust = new HBox(12,
+                ikon("file", 34, "#FFFFFF"),
+                new VBox(4,
+                        odemeYazi("DC MEDICA", 23, "#FFFFFF"),
+                        odemeYazi("Ödeme Fişi", 14, "#C7DCE5")));
+
+        ust.setAlignment(Pos.CENTER_LEFT);
+        ust.setPadding(new Insets(20));
+        ust.setStyle("-fx-background-color:#082F45;"
+                + "-fx-background-radius:14;");
+
+        StackPane onayIkonu = new StackPane(
+                ikon("check", 34, "#009D68"));
+
+        onayIkonu.setMinSize(64, 64);
+        onayIkonu.setPrefSize(64, 64);
+        onayIkonu.setMaxSize(64, 64);
+        onayIkonu.setStyle("-fx-background-color:#DDF6EA;"
+                + "-fx-background-radius:50;");
+
+        Label basari = odemeYazi(
+                "Ödeme Başarılı", 24, "#009D68");
+
+        Label miktar = odemeYazi(
+                para(tutar), 38, "#082F45");
+
+        miktar.setStyle("-fx-font-size:38px;"
+                + "-fx-font-weight:bold;"
+                + "-fx-text-fill:#082F45;");
+
+        Label borc = odemeYazi(
+                "Kalan Borç: 0 ₺", 14, "#009D68");
+
+        borc.setPadding(new Insets(7, 16, 7, 16));
+        borc.setStyle("-fx-background-color:#DDF6EA;"
+                + "-fx-background-radius:20;"
+                + "-fx-text-fill:#009D68;"
+                + "-fx-font-size:14px;");
+
+        VBox durum = new VBox(10,
+                onayIkonu, basari, miktar, borc);
+        durum.setAlignment(Pos.CENTER);
+        durum.setPadding(new Insets(10));
+
+        GridPane detay = new GridPane();
+        detay.setHgap(16);
+        detay.setVgap(14);
+
+        ColumnConstraints sol = new ColumnConstraints();
+        sol.setPercentWidth(42);
+
+        ColumnConstraints sag = new ColumnConstraints();
+        sag.setPercentWidth(58);
+
+        detay.getColumnConstraints().addAll(sol, sag);
+
+        String[][] bilgiler = {
+                {"Hasta", hasta.adSoyad},
+                {"Hasta No", hasta.hastaNo},
+                {"Ödeme Yöntemi", yontem},
+                {"İşlem Tarihi", tarih},
+                {"Fiş Numarası", fisNo}
+        };
+
+        for (int i = 0; i < bilgiler.length; i++) {
+            Label etiket = odemeYazi(
+                    bilgiler[i][0], 13, "#61747F");
+
+            Label deger = odemeYazi(
+                    bilgiler[i][1], 14, "#082F45");
+
+            deger.setWrapText(true);
+            deger.setMaxWidth(Double.MAX_VALUE);
+            deger.setAlignment(Pos.CENTER_RIGHT);
+
+            detay.add(etiket, 0, i);
+            detay.add(deger, 1, i);
+        }
+
+        Label uyari = odemeYazi(
+                "DEMO — Mali belge değildir.", 12, "#61747F");
+
+        uyari.setMaxWidth(Double.MAX_VALUE);
+        uyari.setAlignment(Pos.CENTER);
+
+        VBox fisKart = new VBox(18,
+                durum, new Separator(),
+                detay, new Separator(), uyari);
+
+        fisKart.setPadding(new Insets(22));
+        fisKart.setStyle("-fx-background-color:white;"
+                + "-fx-background-radius:14;"
+                + "-fx-border-color:#DEE8EC;"
+                + "-fx-border-radius:14;");
+
+        VBox alan = new VBox(14, ust, fisKart);
+        alan.setPadding(new Insets(16));
+        alan.setStyle("-fx-background-color:#F2F7FA;");
+
+        fis.getDialogPane().setStyle(
+                "-fx-background-color:#F2F7FA;");
+
+        fis.getDialogPane().setContent(alan);
+        fis.getDialogPane().setPrefWidth(490);
+        fis.setResizable(true);
+
+        Button kaydet = (Button) fis.getDialogPane()
+                .lookupButton(pdfIndir);
+
+        kaydet.setGraphic(ikon("download", 18, "#FFFFFF"));
+        kaydet.setStyle("-fx-background-color:#008F8F;"
+                + "-fx-text-fill:white;"
+                + "-fx-font-size:15px;"
+                + "-fx-background-radius:9;"
+                + "-fx-padding:12 20;");
+
+        for (ButtonType tip : fis.getDialogPane().getButtonTypes()) {
+            if (tip != pdfIndir) {
+                Button kapat = (Button) fis.getDialogPane()
+                        .lookupButton(tip);
+
+                kapat.setText("Kapat");
+                kapat.setStyle("-fx-background-color:#E1ECF2;"
+                        + "-fx-text-fill:#082F45;"
+                        + "-fx-font-size:15px;"
+                        + "-fx-background-radius:9;"
+                        + "-fx-padding:12 24;");
+            }
+        }
+
+
+
+        kaydet.addEventFilter(javafx.event.ActionEvent.ACTION, e -> {
+            e.consume();
+            try {
+                FileChooser secici = new FileChooser();
+                secici.setTitle("Ödeme Fişini Kaydet");
+                secici.getExtensionFilters().add(
+                        new FileChooser.ExtensionFilter("PDF", "*.pdf"));
+                secici.setInitialFileName(fisNo + ".pdf");
+
+                java.io.File dosya = secici.showSaveDialog(
+                        fis.getDialogPane().getScene().getWindow());
+
+                if (dosya == null) return;
+
+                Path hedef = dosya.toPath();
+                if (!hedef.toString().toLowerCase(Locale.ROOT).endsWith(".pdf"))
+                    hedef = hedef.resolveSibling(hedef.getFileName() + ".pdf");
+
+                if (Files.exists(hedef)) {
+                    Alert teyit = new Alert(Alert.AlertType.CONFIRMATION,
+                            "Dosyanın üzerine yazılsın mı?",
+                            ButtonType.YES, ButtonType.NO);
+                    if (teyit.showAndWait().orElse(ButtonType.NO)
+                            != ButtonType.YES) return;
+                }
+
+                BufferedImage resim = new BufferedImage(
+                        900, 1273, BufferedImage.TYPE_INT_RGB);
+
+                Graphics2D g = resim.createGraphics();
+
+                try {
+                    g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                            RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+                    g.setColor(java.awt.Color.WHITE);
+                    g.fillRect(0, 0, 900, 1273);
+
+                    g.setColor(java.awt.Color.decode("#082B42"));
+                    g.fillRect(0, 0, 900, 205);
+
+                    g.setColor(java.awt.Color.WHITE);
+                    g.setFont(new java.awt.Font("SansSerif",
+                            java.awt.Font.BOLD, 39));
+                    g.drawString("DC MEDICA", 65, 85);
+                    g.setFont(new java.awt.Font("SansSerif",
+                            java.awt.Font.PLAIN, 29));
+                    g.drawString("Ödeme Fişi", 65, 145);
+
+                    String[][] satirlar = {
+                            {"Fiş No", fisNo},
+                            {"Tarih", tarih},
+                            {"Hasta", hasta.adSoyad},
+                            {"Hasta No", hasta.hastaNo},
+                            {"Ödeme Şekli", yontem},
+                            {"Ödenen Tutar", para(tutar)},
+                            {"Kalan Borç", "0 ₺"}
+                    };
+
+                    int y = 280;
+                    for (String[] satir : satirlar) {
+                        g.setColor(java.awt.Color.decode("#61747F"));
+                        g.setFont(new java.awt.Font("SansSerif",
+                                java.awt.Font.PLAIN, 19));
+                        g.drawString(satir[0], 65, y);
+
+                        g.setColor(java.awt.Color.decode("#082B42"));
+                        g.setFont(new java.awt.Font("SansSerif",
+                                java.awt.Font.BOLD, 28));
+                        pdfMetinCiz(g, satir[1], 65, y + 35, 770);
+
+                        g.setColor(java.awt.Color.decode("#DFE8EA"));
+                        g.drawLine(65, y + 52, 835, y + 52);
+                        y += 109;
+                    }
+
+                    g.setColor(java.awt.Color.decode("#009D68"));
+                    g.fillRoundRect(65, 1060, 770, 90, 16, 16);
+                    g.setColor(java.awt.Color.WHITE);
+                    g.setFont(new java.awt.Font("SansSerif",
+                            java.awt.Font.BOLD, 30));
+                    g.drawString("ÖDEME TAMAMLANDI", 90, 1114);
+
+                    g.setColor(java.awt.Color.GRAY);
+                    g.setFont(new java.awt.Font("SansSerif",
+                            java.awt.Font.PLAIN, 18));
+                    g.drawString("DEMO - Mali belge değildir.", 65, 1210);
+                } finally {
+                    g.dispose();
+                }
+
+                ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
+                if (!ImageIO.write(resim, "jpg", jpeg))
+                    throw new IOException("Fiş görseli oluşturulamadı.");
+
+                atomikYaz(hedef, tekSayfaPdf(
+                        jpeg.toByteArray(), 900, 1273));
+
+                bilgiPenceresi(Alert.AlertType.INFORMATION,
+                        "Fiş kaydedildi", hedef.toString());
+
+            } catch (Exception ex) {
+                bilgiPenceresi(Alert.AlertType.ERROR,
+                        "Fiş kaydedilemedi",
+                        "Ödeme kaydedildi. PDF oluşturmayı tekrar deneyebilirsiniz.");
+            }
+        });
+
+        fis.showAndWait();
     }
 
     private String para(int tutar) {
@@ -1687,12 +2523,65 @@ public class HastaYonetimTasarimi extends ScrollPane {
         alan.setPrefHeight(yukseklik);
         URL resim = getClass().getResource("/images/" + dosyaAdi);
         String stil = "-fx-background-color:#CBDDDA;-fx-background-radius:12;"
-                + "-fx-background-size:cover;-fx-background-position:center center;"
+                + "-fx-background-size:cover;-fx-background-position:"
+                + (dosyaAdi.equals("hasta-karsilama.jpg")
+                ? "center 90%" : "center center") + ";"
                 + "-fx-background-repeat:no-repeat;";
         if (resim != null) {
             stil += "-fx-background-image:url('" + resim.toExternalForm() + "');";
         }
         alan.setStyle(stil);
+
+        if (dosyaAdi.equals("hasta-karsilama.jpg") && resim != null) {
+            alan.setStyle("-fx-background-color:#CBDDDA;"
+                    + "-fx-background-radius:14;");
+
+            javafx.scene.image.Image gorsel =
+                    new javafx.scene.image.Image(resim.toExternalForm());
+
+            javafx.scene.image.ImageView gorunum =
+                    new javafx.scene.image.ImageView(gorsel);
+
+            gorunum.setManaged(false);
+            gorunum.setPreserveRatio(false);
+            gorunum.setSmooth(true);
+
+            Runnable kadrajiAyarla = () -> {
+                double w = alan.getWidth();
+                double h = alan.getHeight();
+
+                if (w <= 0 || h <= 0 ||
+                        gorsel.getWidth() <= 0 || gorsel.getHeight() <= 0)
+                    return;
+
+                double oran = w / h;
+
+                double cw = Math.min(gorsel.getWidth(),
+                        gorsel.getHeight() * oran);
+
+                double ch = Math.min(gorsel.getHeight(),
+                        gorsel.getWidth() / oran);
+
+                double x = (gorsel.getWidth() - cw) / 2;
+                double y = (gorsel.getHeight() - ch) * 0.50;
+
+                gorunum.setViewport(
+                        new javafx.geometry.Rectangle2D(x, y, cw, ch));
+
+                gorunum.setFitWidth(w);
+                gorunum.setFitHeight(h);
+            };
+
+            alan.widthProperty().addListener(
+                    (obs, eskiDeger, yeniDeger) -> kadrajiAyarla.run());
+
+            alan.heightProperty().addListener(
+                    (obs, eskiDeger, yeniDeger) -> kadrajiAyarla.run());
+
+            alan.getChildren().add(gorunum);
+            kadrajiAyarla.run();
+        }
+
         Rectangle kesim = new Rectangle();
         kesim.widthProperty().bind(alan.widthProperty());
         kesim.heightProperty().bind(alan.heightProperty());
