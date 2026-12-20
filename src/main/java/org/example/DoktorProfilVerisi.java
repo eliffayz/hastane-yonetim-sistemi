@@ -1,4 +1,3 @@
-
 package org.example;
 
 import java.text.Normalizer;
@@ -224,6 +223,98 @@ public final class DoktorProfilVerisi {
                     + "süreçleriyle ilgilenir."
     };
 
+    private static final String[] ORNEK_ADLAR = {
+            "Reyhan Oğurlu",
+            "İrem Oruç",
+            "Zeynep Sude Koyuncu",
+            "Elif Ayaz",
+            "Şükran Nur Sungur",
+            "Burak Aydın",
+            "Merve Cevizci Pınar",
+            "Kazım Yıldız",
+            "Damla Mengüş",
+            "Fatma Bayhan Oğurlu",
+            "Selin Karaca",
+            "Mert Demir",
+            "Ece Korkmaz",
+            "Emre Yalçın",
+            "Deniz Aksoy",
+            "Kerem Yıldız",
+            "Onur Demir",
+            "Aslı Yılmaz",
+            "Eylül Aydın",
+            "Barış Çelik",
+            "Derya Akın",
+            "Ceren Şahin",
+            "Tolga Arslan",
+            "Ayşe Demir",
+            "Mehmet Kaya",
+            "Sude Ergin",
+            "Can Yılmaz",
+            "Melis Acar",
+            "Ahmet Şahin",
+            "İrem Koç",
+            "Eda Yıldırım",
+            "Berk Öztürk",
+            "Esra Çetin",
+            "Burcu Arslan",
+            "Oğuz Demir",
+            "Nazlı Korkmaz",
+            "Selim Aydın",
+            "Merve Aksoy",
+            "Elif Yalçın",
+            "Deniz Kaya",
+            "Zeynep Erdem",
+            "Eren Çelik",
+            "Dila Şahin"
+    };
+
+    private static final String[] ORNEK_BRANSLAR = {
+            "Kardiyoloji",
+            "Kalp ve Damar Hastalıkları",
+            "Nöroloji",
+            "Çocuk Sağlığı",
+            "Beyin ve Sinir Cerrahisi",
+            "Dermatoloji",
+            "Dermatoloji",
+            "Romatoloji",
+            "Nefroloji",
+            "Kadın Hastalıkları ve Doğum",
+            "İç Hastalıkları",
+            "Göğüs Hastalıkları",
+            "Göz Hastalıkları",
+            "Radyoloji",
+            "Kulak Burun Boğaz",
+            "Gastroenteroloji",
+            "Üroloji",
+            "Endokrinoloji",
+            "Psikiyatri",
+            "Genel Cerrahi",
+            "Ortopedi ve Travmatoloji",
+            "Fizik Tedavi ve Rehabilitasyon",
+            "Enfeksiyon Hastalıkları",
+            "Kardiyoloji",
+            "Kardiyoloji",
+            "Acil Tıp",
+            "Nöroloji",
+            "Çocuk Sağlığı",
+            "Beyin ve Sinir Cerrahisi",
+            "Kadın Hastalıkları ve Doğum",
+            "Dermatoloji",
+            "Romatoloji",
+            "Nefroloji",
+            "İç Hastalıkları",
+            "Göğüs Hastalıkları",
+            "Göz Hastalıkları",
+            "Radyoloji",
+            "Kulak Burun Boğaz",
+            "Gastroenteroloji",
+            "Üroloji",
+            "Endokrinoloji",
+            "Genel Cerrahi",
+            "Ortopedi ve Travmatoloji"
+    };
+
     private static final String[] UNIVERSITELER = {
             "İstanbul Üniversitesi",
             "Marmara Üniversitesi",
@@ -258,25 +349,28 @@ public final class DoktorProfilVerisi {
             );
         }
 
-        int no = sicilNumarasi(doktor.getPersonelNo());
+        int no = doktor.getOrnekProfilNo();
         int index = no - 1;
 
-        String ad = doktor.getAd();
-        String soyad = doktor.getSoyad();
         String brans = doktor.getUzmanlikAlani();
+        String eposta = gorunen(doktor.getEposta());
+        String telefon = gorunen(doktor.getTelefon());
+        String poliklinik = gorunen(doktor.getPoliklinik());
+        String oda = gorunen(doktor.getOda());
 
-        String eposta = slug(ad + "." + soyad)
-                + "@dcmedica.com";
+        String biyografi = doktor.getDoktorUnvani() + ", DC MEDICA öğrenci projesinde "
+                + brans + " alanında kayıtlı bir doktor profilidir. "
+                + "Deneyim: " + doktor.getDeneyimYili() + " yıl.";
 
-        String telefon = String.format(
-                Locale.ROOT,
-                "+90 5XX %03d %02d %02d",
-                300 + (no * 74) % 600,
-                (no * 62) % 100,
-                (no * 81) % 100
-        );
+        if (index < 0 || index >= BIYOGRAFILAR.length
+                || !ORNEK_BRANSLAR[index].equals(brans)) {
+            List<String> bos = List.of("Henüz bilgi eklenmedi.");
+            return new Profil(eposta, telefon, poliklinik, oda, biyografi,
+                    ilgiAlanlari(brans), bos, bos, bos, bos, bos);
+        }
 
-        String biyografi = BIYOGRAFILAR[index];
+        biyografi = BIYOGRAFILAR[index].replace(
+                "Dr. " + ORNEK_ADLAR[index], doktor.getDoktorUnvani());
 
         String universite = UNIVERSITELER[index
                 % UNIVERSITELER.length];
@@ -343,8 +437,8 @@ public final class DoktorProfilVerisi {
         return new Profil(
                 eposta,
                 telefon,
-                "P-" + (200 + no),
-                String.valueOf(200 + no),
+                poliklinik,
+                oda,
                 biyografi,
                 ilgiAlanlari(brans),
                 egitim,
@@ -355,25 +449,12 @@ public final class DoktorProfilVerisi {
         );
     }
 
-    private static int sicilNumarasi(String sicil) {
+    private static String gorunen(String metin) {
+        return metin == null || metin.isBlank() ? "Belirtilmedi" : metin;
+    }
 
-        if (sicil == null) return 1;
-
-        try {
-            String rakamlar = sicil.replaceAll("[^0-9]", "");
-            int no = Integer.parseInt(rakamlar);
-
-            if (no >= 1 && no <= 43) {
-                return no;
-            }
-
-        } catch (NumberFormatException ignored) {
-            // Geçersiz sicil numarası
-        }
-
-        throw new IllegalArgumentException(
-                "Geçersiz doktor sicil numarası: " + sicil
-        );
+    static String ornekEposta(Doktor doktor) {
+        return slug(doktor.getAd() + "." + doktor.getSoyad()) + "@dcmedica.com";
     }
 
     private static String slug(String metin) {
@@ -390,19 +471,20 @@ public final class DoktorProfilVerisi {
     private static List<String> yayinlariGetir(
             String brans, int no) {
 
+        // Bu kayıtlar gerçek yayın iddiası taşımaz; demo profilinde
+        // akademik yayın alanının nasıl görüneceğini göstermek için üretilir.
         return List.of(
-                brans + " Alanında Güncel Klinik Yaklaşımlar "
-                        + "– Örnek Akademik Çalışma " + no,
+                "[Proje örneği] " + brans
+                        + " Alanında Güncel Tanı ve Tedavi Yaklaşımlarının "
+                        + "Değerlendirilmesi — Akademik çalışma taslağı " + no,
 
-                "Hasta Takibinde "
-                        + brans
-                        + " Uygulamaları – Örnek Yayın "
-                        + no,
+                "[Proje örneği] " + brans
+                        + " Hastalarında Uzun Dönem Takip ve Hasta Odaklı "
+                        + "Bakım Süreçleri — Araştırma taslağı " + no,
 
-                "Modern Tıp Uygulamaları ve "
-                        + brans
-                        + " – Örnek Araştırma "
-                        + no
+                "[Proje örneği] Klinik Uygulamalarda "
+                        + brans + " Alanındaki Yeni Yöntemlerin "
+                        + "İncelenmesi — Derleme taslağı " + no
         );
     }
 
