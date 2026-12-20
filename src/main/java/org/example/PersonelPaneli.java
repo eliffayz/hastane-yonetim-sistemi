@@ -1707,7 +1707,6 @@ public class PersonelPaneli extends VBox {
     public ObservableList<Personel> getKayitlar() { return kayitlar; }
     public void setHastaKaynak(ObservableList<Hasta> hastalar) { hastaKaynak = Objects.requireNonNull(hastalar); }
     private String listeMetni(List<String> maddeler) {
-
         StringBuilder sonuc = new StringBuilder();
 
         for (String madde : maddeler) {
@@ -1717,5 +1716,20 @@ public class PersonelPaneli extends VBox {
         }
 
         return sonuc.toString().trim();
+    }
+
+    public Image getPersonelFotografi(Personel personel) {
+        return fotograflar.get(personel);
+    }
+
+    public boolean personelProfiliniAc(String sicilNo) {
+        for (Personel kisi : kayitlar) {
+            if (kisi.getPersonelNo().equalsIgnoreCase(sicilNo)) {
+                profilAc(kisi);
+                return true;
+            }
+        }
+
+        return false;
     }
 }

@@ -170,3 +170,249 @@
 .acil-view .list-view .list-cell { -fx-padding: 7 10; -fx-text-fill: #31556B; -fx-font-size: 12px; }
 .acil-view .list-view .list-cell:filled:odd { -fx-background-color: #F2F7FA; }
 .acil-view .list-view .list-cell:filled:selected { -fx-background-color: #DAEDF6; -fx-text-fill: #103653; }
+
+/* V5: Sadece acil servis sayfasında geçerli, ortak menü CSS'ine dokunmaz. */
+.acil-view, .acil-scroll, .acil-scroll > .viewport, .acil-icerik {
+    -fx-background-color: #EDF5FA;
+    -fx-font-family: "Arial";
+}
+.acil-icerik { -fx-padding: 24 24 38 24; }
+.acil-v5-hero { -fx-background-color: #06354F; -fx-background-radius: 14; }
+.acil-v5-hero-foto {
+    -fx-background-image: url("../images/acil-v5-banner.jpg");
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: right center;
+    -fx-background-size: cover;
+}
+.acil-v5-hero-golge {
+    -fx-background-color: linear-gradient(to right, rgba(3,39,64,0.99) 0%, rgba(3,39,64,0.92) 28%, rgba(3,39,64,0.55) 51%, rgba(3,39,64,0.02) 85%);
+}
+.acil-v5-hero-metin { -fx-padding: 28 22 28 30; }
+.acil-v5-hero .acil-hero-kategori { -fx-font-size: 15px; -fx-text-fill: #D8F4FD; }
+.acil-v5-hero .acil-hero-baslik { -fx-font-size: 37px; -fx-font-weight: bold; -fx-text-fill: white; }
+.acil-v5-hero .acil-hero-aciklama { -fx-font-size: 16px; -fx-text-fill: #E1F3FC; }
+.acil-v5-baslik-cizgi { -fx-background-color: #049EAF; -fx-background-radius: 3; }
+.acil-v5-bolum-baslik { -fx-font-size: 26px; -fx-text-fill: #0B304D; -fx-font-weight: bold; }
+
+/* Sayaç kartları: sayı veriden gelir, renk ise durumu hızlıca ayırt ettirir. */
+.acil-view .acil-kpi { -fx-padding: 15; -fx-background-radius: 13; -fx-border-radius: 13; -fx-min-height: 94; }
+.acil-view .acil-kpi-mavi { -fx-background-color: linear-gradient(to bottom right, #F9FDFF, #DCEFFA); -fx-border-color: #BCDFEF; }
+.acil-view .acil-kpi-sari { -fx-background-color: linear-gradient(to bottom right, #FFFEFA, #FFF0C7); -fx-border-color: #F0DFAA; }
+.acil-view .acil-kpi-yesil { -fx-background-color: linear-gradient(to bottom right, #FCFFFD, #DDF5E7); -fx-border-color: #B9E3CD; }
+.acil-view .acil-kpi-kirmizi { -fx-background-color: linear-gradient(to bottom right, #FFFCFC, #FBE1E7); -fx-border-color: #F1C6CE; }
+.acil-kpi-baslik { -fx-font-size: 13px; -fx-text-fill: #183D56; }
+.acil-kpi-deger { -fx-font-size: 30px; }
+
+/* Triaj şeridi ve basılabilir filtreler */
+.acil-v5-triaj { -fx-background-color: linear-gradient(to right, #06374F, #105B82); -fx-padding: 16; -fx-background-radius: 13; }
+.acil-v5-triaj-baslik { -fx-text-fill: white; -fx-font-size: 17px; -fx-font-weight: bold; }
+.acil-view .acil-triaj-dugme { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: white; -fx-padding: 11 9; -fx-background-radius: 8; -fx-cursor: hand; }
+.acil-view .acil-triaj-kirmizi { -fx-background-color: #C72A40; }
+.acil-view .acil-triaj-sari { -fx-background-color: #F2BD36; -fx-text-fill: #3A2B0C; }
+.acil-view .acil-triaj-yesil { -fx-background-color: #138052; }
+.acil-view .acil-triaj-dugme:hover { -fx-opacity: 0.88; }
+
+.acil-view .acil-panel { -fx-padding: 20; -fx-background-radius: 14; -fx-border-radius: 14; -fx-border-color: #CEE2EE; }
+.acil-view .acil-v5-form { -fx-background-color: linear-gradient(to bottom, #FFFFFF, #F1F8FC); }
+.acil-view .acil-panel-baslik { -fx-font-size: 17px; -fx-font-weight: bold; }
+.acil-view .acil-alan-baslik { -fx-font-size: 13px; }
+.acil-view .acil-primary, .acil-view .acil-secondary { -fx-font-size: 13px; -fx-padding: 11 14; }
+.acil-view .acil-oncelik-sec { -fx-padding: 10 7; -fx-background-radius: 7; -fx-border-radius: 7; -fx-font-weight: bold; -fx-font-size: 12px; -fx-border-color: transparent; -fx-cursor: hand; }
+.acil-view .acil-oncelik-kirmizi { -fx-background-color: #FDE3E8; -fx-text-fill: #AD1535; }
+.acil-view .acil-oncelik-sari { -fx-background-color: #FFF0CB; -fx-text-fill: #805A0B; }
+.acil-view .acil-oncelik-yesil { -fx-background-color: #DDF3E7; -fx-text-fill: #17623C; }
+.acil-view .acil-oncelik-sec:selected { -fx-border-color: #09587C; -fx-border-width: 2; -fx-effect: dropshadow(gaussian, rgba(9,88,124,0.18), 6, 0, 0, 1); }
+.acil-view .table-view .column-header-background { -fx-background-color: #DDEDF7; }
+.acil-view .table-view .column-header .label { -fx-font-size: 12px; }
+.acil-view .table-row-cell { -fx-cell-size: 44px; }
+.acil-view .table-cell { -fx-font-size: 13px; }
+.acil-view .table-row-cell:filled:selected { -fx-background-color: #D1EAF9; -fx-border-color: transparent transparent transparent #0076A8; -fx-border-width: 0 0 0 4; }
+.acil-view .acil-secim { -fx-background-color: #E2F1FA; -fx-background-radius: 9; -fx-font-size: 14px; -fx-font-weight: bold; -fx-padding: 13; }
+.acil-view .acil-iptal-dugme { -fx-background-color: #FCE5E9; -fx-text-fill: #A71933; -fx-border-color: #E9BAC3; }
+.acil-view .acil-tamamla-dugme { -fx-background-color: #138052; -fx-text-fill: white; }
+.acil-v5-surec-tamam, .acil-v5-surec-bekle { -fx-padding: 12 7; -fx-background-radius: 10; -fx-border-radius: 10; -fx-border-color: #CDE2EC; }
+.acil-v5-surec-tamam { -fx-background-color: #E5F6ED; }
+.acil-v5-surec-bekle { -fx-background-color: #F0F7FC; }
+.acil-v5-surec-ad { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #153D56; }
+.acil-v5-surec-durum { -fx-font-size: 12px; -fx-text-fill: #41657A; }
+
+/* Fotoğraflar ayrı kaynak dosyalarıdır, kartların üstündeki yazılar JavaFX Label'dır. */
+.acil-view .acil-foto-kart {
+    -fx-background-color: #06354F;
+    -fx-background-radius: 12;
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center;
+    -fx-background-size: cover;
+    -fx-padding: 0;
+    -fx-alignment: bottom-left;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(14,51,74,0.22), 12, 0.07, 0, 3);
+}
+.acil-view .acil-foto-taburcu { -fx-background-image: url("../images/acil-v5-taburcu.jpg"); }
+.acil-view .acil-foto-sevk { -fx-background-image: url("../images/acil-v5-sevk.jpg"); }
+.acil-view .acil-foto-gecmis { -fx-background-image: url("../images/acil-v5-gecmis.jpg"); }
+.acil-view .acil-foto-kart:hover { -fx-effect: dropshadow(gaussian, rgba(7,94,138,0.38), 17, 0.14, 0, 5); -fx-scale-x: 1.015; -fx-scale-y: 1.015; }
+.acil-foto-yazi { -fx-padding: 15 12; -fx-background-radius: 0 0 12 12; -fx-background-color: linear-gradient(to bottom, rgba(6,32,50,0.38), rgba(6,32,50,0.98)); }
+.acil-foto-baslik { -fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: white; }
+.acil-foto-alt { -fx-font-size: 12px; -fx-text-fill: #DEF2FA; }
+.acil-view .label, .acil-view .button, .acil-view .text-input, .acil-view .table-cell,
+.acil-view .list-cell, .acil-view .toggle-button {
+    -fx-font-family: "Arial";
+}
+.acil-view .acil-triaj-dugme:aktif {
+    -fx-border-color: white; -fx-border-width: 2; -fx-border-radius: 8;
+}
+
+/* V5.1: İrem'in gönderdiği iki görseldeki süreç ve öncelik düzeni. */
+.acil-v5-hero-foto {
+    -fx-background-image: url("../images/acil-v51-banner.jpg");
+    -fx-background-position: right center;
+    -fx-background-size: auto 100%;
+    -fx-background-repeat: no-repeat;
+}
+.acil-v5-hero-golge {
+    -fx-background-color: linear-gradient(to right, #032740 0%, #032740 38%, rgba(3,39,64,0.96) 48%, rgba(3,39,64,0.32) 65%, transparent 78%);
+}
+.acil-v51-kpi-ikon {
+    -fx-background-color: rgba(255,255,255,0.72);
+    -fx-background-radius: 100;
+    -fx-border-color: rgba(255,255,255,0.8);
+    -fx-border-radius: 100;
+}
+.acil-view .acil-kpi { -fx-padding: 13 12; -fx-background-radius: 14; -fx-border-radius: 14; }
+.acil-view .acil-kpi-mavi { -fx-background-color: linear-gradient(to bottom right, #FFFFFF, #D8EFFB); }
+.acil-view .acil-kpi-sari { -fx-background-color: linear-gradient(to bottom right, #FFFFFF, #FFF2CF); }
+.acil-view .acil-kpi-yesil { -fx-background-color: linear-gradient(to bottom right, #FFFFFF, #D7F3E3); }
+.acil-view .acil-kpi-kirmizi { -fx-background-color: linear-gradient(to bottom right, #FFFFFF, #FDE0E5); }
+.acil-v51-triaj {
+    -fx-background-color: white;
+    -fx-border-color: #D4E5EE;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-padding: 13 14;
+    -fx-effect: dropshadow(gaussian, rgba(16,54,83,0.09), 10, 0.1, 0, 2);
+}
+.acil-v51-triaj-baslik { -fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: #103653; }
+.acil-view .acil-v51-segment {
+    -fx-background-radius: 0;
+    -fx-font-size: 13px;
+    -fx-padding: 9 7;
+    -fx-font-weight: bold;
+    -fx-min-height: 40;
+    -fx-background-insets: 0;
+}
+.acil-view .acil-v51-ilk { -fx-background-radius: 20 0 0 20; }
+.acil-view .acil-v51-son { -fx-background-radius: 0 20 20 0; }
+.acil-view .acil-v51-segment.acil-triaj-kirmizi { -fx-background-color: linear-gradient(to bottom, #EC4658, #CB263A); }
+.acil-view .acil-v51-segment.acil-triaj-sari { -fx-background-color: linear-gradient(to bottom, #FFD458, #EFB321); -fx-text-fill: #382909; }
+.acil-view .acil-v51-segment.acil-triaj-yesil { -fx-background-color: linear-gradient(to bottom, #39B56F, #14804C); }
+.acil-view .acil-v51-segment:aktif { -fx-border-color: #103653; -fx-border-width: 2; }
+.acil-v51-surec-panel {
+    -fx-background-color: #EDF7FB;
+    -fx-border-color: #CFDFE9;
+    -fx-border-radius: 16;
+    -fx-background-radius: 16;
+    -fx-padding: 20 24 24 24;
+}
+.acil-v51-surec-baslik { -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #063951; }
+.acil-v51-surec-hasta { -fx-font-size: 15px; -fx-text-fill: #516675; }
+.acil-v51-daire-tamam { -fx-background-color: #148B63; -fx-background-radius: 50; }
+.acil-v51-daire-aktif { -fx-background-color: #007BA8; -fx-background-radius: 50; }
+.acil-v51-daire-bekle { -fx-background-color: #DCE8EE; -fx-background-radius: 50; }
+.acil-v51-adim-ad { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #073950; }
+.acil-v51-adim-durum { -fx-font-size: 13px; -fx-text-fill: #526675; }
+.acil-v51-hareket-satir { -fx-padding: 9 8; -fx-border-color: transparent transparent #E0EBF1 transparent; }
+.acil-v51-hareket-ikon { -fx-background-color: #E3F2F9; -fx-background-radius: 12; }
+.acil-v51-hareket-baslik { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #103653; }
+.acil-view .acil-foto-triaj-kirmizi { -fx-background-image: url("../images/acil-v51-triaj-kirmizi.jpg"); }
+.acil-view .acil-foto-triaj-sari { -fx-background-image: url("../images/acil-v51-triaj-sari.jpg"); }
+.acil-view .acil-foto-triaj-yesil { -fx-background-image: url("../images/acil-v51-triaj-yesil.jpg"); }
+
+/* V5.2: fotoğraf tek bütün, istatistik kartları daha sakin ve kontrastlı. */
+.acil-v52-hero-foto {
+    -fx-background-image: url("../images/acil-v52-banner.jpg");
+    -fx-background-position: right bottom;
+    -fx-background-size: cover;
+    -fx-background-repeat: no-repeat;
+}
+.acil-v5-hero-golge {
+    -fx-background-color: linear-gradient(to right, rgba(3,39,64,0.62) 0%, rgba(3,39,64,0.20) 42%, rgba(3,39,64,0.00) 70%);
+}
+.acil-view .acil-kpi {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 13;
+    -fx-border-radius: 13;
+    -fx-border-width: 3 1 1 1;
+    -fx-padding: 17 15;
+    -fx-min-height: 96;
+    -fx-effect: dropshadow(gaussian, rgba(16,54,83,0.07), 10, 0.06, 0, 3);
+}
+.acil-view .acil-kpi-mavi { -fx-background-color: #FFFFFF; -fx-border-color: #0086B5 #D8E6ED #D8E6ED #D8E6ED; }
+.acil-view .acil-kpi-sari { -fx-background-color: #FFFFFF; -fx-border-color: #E2AB32 #D8E6ED #D8E6ED #D8E6ED; }
+.acil-view .acil-kpi-yesil { -fx-background-color: #FFFFFF; -fx-border-color: #209365 #D8E6ED #D8E6ED #D8E6ED; }
+.acil-view .acil-kpi-kirmizi { -fx-background-color: #FFFFFF; -fx-border-color: #D94A60 #D8E6ED #D8E6ED #D8E6ED; }
+.acil-v52-kpi-ikon { -fx-background-color: #EAF5FB; -fx-background-radius: 22; }
+.acil-kpi-sari .acil-v52-kpi-ikon { -fx-background-color: #FFF4D9; }
+.acil-kpi-yesil .acil-v52-kpi-ikon { -fx-background-color: #E1F5E9; }
+.acil-kpi-kirmizi .acil-v52-kpi-ikon { -fx-background-color: #FDE8EB; }
+.acil-kpi-deger { -fx-font-size: 33px; -fx-text-fill: #0C304A; -fx-font-weight: bold; }
+.acil-kpi-baslik { -fx-font-size: 12px; -fx-text-fill: #526B7C; }
+
+/* Segmentler arasında aralık, siyah dış çerçeve ve focus boyası yoktur.
+   Seçilen renkte onay simgesi ve biraz daha koyu renk kullanılır. */
+.acil-view .acil-v51-segment,
+.acil-view .acil-v51-segment:focused,
+.acil-view .acil-v51-segment:aktif,
+.acil-view .acil-v51-segment:aktif:focused {
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-border-insets: 0;
+    -fx-background-insets: 0;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+    -fx-effect: null;
+    -fx-opacity: 1;
+}
+.acil-view .acil-v51-segment.acil-triaj-kirmizi:aktif { -fx-background-color: #A92035; }
+.acil-view .acil-v51-segment.acil-triaj-sari:aktif { -fx-background-color: #E3A70E; }
+.acil-view .acil-v51-segment.acil-triaj-yesil:aktif { -fx-background-color: #116D45; }
+.acil-view .acil-v51-segment:hover { -fx-opacity: 0.94; }
+
+/* Daha dengeli tablo: ferah satırlar, net başlık ve sade renkli etiketler. */
+.acil-view .table-view { -fx-background-color: #FFFFFF; -fx-border-color: #D7E6ED; -fx-border-radius: 9; }
+.acil-view .table-view .column-header-background { -fx-background-color: #E1EFF7; }
+.acil-view .table-view .column-header, .acil-view .table-view .filler { -fx-size: 43px; }
+.acil-view .table-view .column-header .label { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #23445E; -fx-alignment: center-left; }
+.acil-view .table-row-cell { -fx-cell-size: 46px; -fx-background-color: #FFFFFF; -fx-border-color: transparent transparent #E8F0F5 transparent; -fx-border-width: 0 0 1 0; }
+.acil-view .table-row-cell:filled:odd { -fx-background-color: #F4F9FC; }
+.acil-view .table-row-cell:filled:hover { -fx-background-color: #E8F5FC; }
+.acil-view .table-row-cell:filled:selected { -fx-background-color: #D6EBF8; -fx-border-color: transparent transparent #B5D9ED transparent; -fx-border-width: 0 0 1 0; }
+.acil-view .table-cell { -fx-font-size: 13px; -fx-text-fill: #153A52; }
+.acil-view .acil-v52-bekleme { -fx-font-weight: bold; -fx-text-fill: #086B91; }
+.acil-view .acil-rozet { -fx-background-radius: 15; -fx-padding: 4 8; -fx-font-size: 11px; }
+
+/* Hasta süreç takibi: aynı görsel dil, daha düşük yükseklik. */
+.acil-v51-surec-panel { -fx-padding: 13 18 15 18; -fx-spacing: 8; }
+.acil-v51-surec-baslik { -fx-font-size: 18px; }
+.acil-v51-surec-hasta { -fx-font-size: 13px; }
+.acil-v51-adim-ad { -fx-font-size: 13px; }
+.acil-v51-adim-durum { -fx-font-size: 12px; }
+
+/* V5.3: form, atama uyarıları ve hasta bilgi penceresi. */
+.acil-view .acil-v5-form { -fx-background-color: #FFFFFF; -fx-padding: 20; -fx-border-color: #D4E5EF; }
+.acil-v53-form-grup { -fx-padding: 13; -fx-background-color: #F3F8FB; -fx-background-radius: 11; -fx-border-color: #E0EDF3; -fx-border-radius: 11; }
+.acil-v53-form-grup .acil-alan-baslik { -fx-font-size: 13px; }
+.acil-view .acil-v5-form .combo-box { -fx-min-height: 43; }
+.acil-view .acil-v5-form .acil-primary, .acil-view .acil-v5-form .acil-secondary { -fx-min-height: 41; }
+.acil-v53-uyari { -fx-background-color: #FFF8E9; -fx-background-radius: 12; -fx-border-color: #EFD8A4; -fx-border-radius: 12; -fx-padding: 14 16; }
+.acil-v53-uyari-baslik { -fx-text-fill: #704A0C; -fx-font-size: 16px; -fx-font-weight: bold; }
+.acil-v53-detay-hero { -fx-background-color: linear-gradient(to right,#073954,#087FA8); -fx-background-radius: 14; -fx-padding: 18; }
+.acil-v53-avatar { -fx-background-color: #E4F4FB; -fx-background-radius: 40; -fx-min-width: 60; -fx-min-height: 60; -fx-alignment: center; -fx-text-fill: #075D87; -fx-font-weight: bold; -fx-font-size: 23px; }
+.acil-v53-detay-ad { -fx-text-fill: white; -fx-font-size: 22px; -fx-font-weight: bold; }
+.acil-v53-detay-no { -fx-text-fill: #D8F1FB; -fx-font-size: 13px; }
+.acil-v53-detay-kart { -fx-background-color: #FFFFFF; -fx-background-radius: 12; -fx-border-color: #DCEAF1; -fx-border-radius: 12; -fx-padding: 13; }
+.acil-v53-detay-bilgi { -fx-text-fill: #103653; -fx-font-size: 15px; -fx-font-weight: bold; }
+.acil-v53-detay-sikayet { -fx-background-color: #EAF5FA; }
+.acil-v53-gecmis-satir { -fx-background-color: #FFFFFF; -fx-background-radius: 9; -fx-padding: 9 12; -fx-border-color: #E0EBF1; -fx-border-radius: 9; }
+.acil-v53-gecmis-nokta { -fx-background-color: #E7F4FA; -fx-background-radius: 20; }
+.acil-v53-gecmis-olay { -fx-font-size: 13px; -fx-text-fill: #153A52; -fx-font-weight: bold; }

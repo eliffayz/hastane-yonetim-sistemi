@@ -5,6 +5,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
 
+// ACIL_V5_SUNUM_YORUMLARI
+// Acil kayıtların iş kurallarını, arama, sıralama ve istatistik işlemlerini yönetir.
 public class AcilServis {
 
     private final ArrayList<AcilKayit> kayitlar;
@@ -15,6 +17,7 @@ public class AcilServis {
     }
 
     // Yeni acil kayit ekleme
+    // Kayıt eklerken iş kurallarını denetler.
     public void kayitEkle(AcilKayit kayit) {
 
         if (kayit == null) {
@@ -50,9 +53,14 @@ public class AcilServis {
     public AcilKayit kayitEkle(String kayitNo, Hasta hasta,
                                String sikayet,
                                AcilKayit.Oncelik oncelik) {
+        return kayitEkle(kayitNo, hasta, sikayet, oncelik, java.time.LocalDateTime.now());
+    }
 
-        AcilKayit kayit = new AcilKayit(
-                kayitNo, hasta, sikayet, oncelik);
+    // ACIL_V52_KABUL: aynı iş kuralları ile zaman verilmiş örnek kayıt oluşturur.
+    public AcilKayit kayitEkle(String kayitNo, Hasta hasta, String sikayet,
+            AcilKayit.Oncelik oncelik, java.time.LocalDateTime kabulZamani) {
+
+        AcilKayit kayit = new AcilKayit(kayitNo, hasta, sikayet, oncelik, kabulZamani);
 
         kayitEkle(kayit);
 
@@ -74,26 +82,53 @@ public class AcilServis {
     }
 
     // Doktor atama
+    // İstenen kayıt üzerinden doktor atama metodunu çağırır.
     public void doktorAta(String kayitNo, String doktorNo) {
-        kayitBul(kayitNo).doktorAta(doktorNo);
+        AcilKayit k = kayitBul(kayitNo);
+        if (k.getDoktorNo() != null && !k.getDoktorNo().isBlank())
+            throw new IllegalStateException("Doktor zaten atanmış; doktor değiştirme işlemini kullanın.");
+        doktorMusaitliginiDogrula(k, doktorNo);
+        k.doktorAta(doktorNo);
+    }
+
+    private void doktorMusaitliginiDogrula(AcilKayit secili, String doktorNo) {
+        if (doktorNo == null || doktorNo.isBlank())
+            throw new IllegalStateException("Önce doktor atanmalıdır.");
+        for (AcilKayit k : kayitlar) {
+            if (k != secili && doktorNo.equals(k.getDoktorNo()) &&
+                (k.getDurum() == AcilKayit.Durum.BEKLIYOR || k.getDurum() == AcilKayit.Durum.TEDAVIDE))
+                throw new IllegalStateException("Doktor başka bir aktif hastaya atanmış.");
+        }
+    }
+
+    public void doktorDegistir(String kayitNo, String doktorNo) {
+        AcilKayit k = kayitBul(kayitNo);
+        doktorMusaitliginiDogrula(k, doktorNo);
+        k.doktorDegistir(doktorNo);
     }
 
     // Tedavi baslatma
+    // Seçilen kayıt üzerinde tedavi başlangıcını gerçekleştirir.
     public void tedaviBaslat(String kayitNo) {
-        kayitBul(kayitNo).tedaviBaslat();
+        AcilKayit k = kayitBul(kayitNo);
+        doktorMusaitliginiDogrula(k, k.getDoktorNo());
+        k.tedaviBaslat();
     }
 
     // Tedavi tamamlama
+    // Seçilen kaydın tedavi sürecini bitirir.
     public void tedaviTamamla(String kayitNo) {
         kayitBul(kayitNo).tedaviTamamla();
     }
 
     // Kayit iptal etme
+    // Kayıt üzerinde iptal işlemini uygular.
     public void kayitIptalEt(String kayitNo) {
         kayitBul(kayitNo).kayitIptalEt();
     }
 
     // Butun kayitlari getirme
+    // Arayüzün kullandığı mevcut acil kayıt listesini döndürür.
     public List<AcilKayit> getKayitlar() {
         return new ArrayList<>(kayitlar);
     }
@@ -115,6 +150,7 @@ public class AcilServis {
     }
 
     // Bekleyen hastalari oncelige gore siralama
+    // Bekleyen kayıtları öncelik kuralına göre listeler.
     public List<AcilKayit> bekleyenHastalar() {
 
         List<AcilKayit> bekleyenler =
@@ -176,14 +212,17 @@ public class AcilServis {
                 .orElseThrow(() -> new java.util.NoSuchElementException("Acil kayıt bulunamadı."));
     }
 
+    // Model nesnesindeki güncelleme kurallarını kullanır.
     public void kayitGuncelle(String kayitNo, String sikayet, AcilKayit.Oncelik oncelik) {
         cikisKaydiBul(kayitNo).kayitGuncelle(sikayet, oncelik);
     }
 
+    // İstenen kaydın taburcu işlemini model sınıfına iletir.
     public void taburcuEt(String kayitNo) {
         cikisKaydiBul(kayitNo).taburcuEt();
     }
 
+    // Sevk hedefiyle birlikte kayıt üzerinde sevk işlemi yapar.
     public void sevkEt(String kayitNo, String hedef) {
         cikisKaydiBul(kayitNo).sevkEt(hedef);
     }
