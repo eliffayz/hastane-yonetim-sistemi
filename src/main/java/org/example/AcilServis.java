@@ -10,6 +10,57 @@ import java.util.NoSuchElementException;
 public class AcilServis {
 
     private final ArrayList<AcilKayit> kayitlar;
+    private java.util.function.Function<String, Doktor> doktorBulucu;
+
+    public void setDoktorBulucu(java.util.function.Function<String, Doktor> doktorBulucu) {
+        this.doktorBulucu = java.util.Objects.requireNonNull(doktorBulucu);
+    }
+
+    private Doktor doktorBul(String no) {
+        if (doktorBulucu == null || no == null || no.isBlank()) return null;
+        Doktor doktor = doktorBulucu.apply(no);
+        if (doktor != null) doktor.setAcilServis(this);
+        return doktor;
+    }
+
+    public AcilKayit aktifDoktorKaydi(String doktorNo) {
+        return kayitlar.stream().filter(k -> doktorNo != null
+                && doktorNo.equalsIgnoreCase(k.getDoktorNo() == null ? "" : k.getDoktorNo())
+                && (k.getDurum() == AcilKayit.Durum.BEKLIYOR || k.getDurum() == AcilKayit.Durum.TEDAVIDE))
+                .sorted(java.util.Comparator.comparing(k -> k.getDurum() != AcilKayit.Durum.TEDAVIDE))
+                .findFirst().orElse(null);
+    }
+
+    public boolean acilTedavideMi(String doktorNo) {
+        return kayitlar.stream().anyMatch(k -> k.getDurum() == AcilKayit.Durum.TEDAVIDE
+                && doktorNo != null && doktorNo.equalsIgnoreCase(k.getDoktorNo()));
+    }
+
+    public boolean doktorKaydiVar(String doktorNo) {
+        return kayitlar.stream().anyMatch(k -> doktorNo != null && doktorNo.equalsIgnoreCase(k.getDoktorNo()));
+    }
+
+    public int tamamlananDoktorMuayeneleri(String doktorNo) {
+        return (int) kayitlar.stream().filter(k -> k.getDurum() == AcilKayit.Durum.TAMAMLANDI
+                && doktorNo != null && doktorNo.equalsIgnoreCase(k.getDoktorNo())).count();
+    }
+
+    public boolean hastaAcilAtamasiVar(String hastaNo) {
+        return kayitlar.stream().anyMatch(k -> k.getDoktorNo() != null && !k.getDoktorNo().isBlank()
+                && (k.getDurum() == AcilKayit.Durum.BEKLIYOR || k.getDurum() == AcilKayit.Durum.TEDAVIDE)
+                && java.util.Objects.equals(hastaNo, k.getHasta().getHastaNo()));
+    }
+
+    public boolean tedaviBaslatilabilir(String kayitNo) {
+        try {
+            AcilKayit k = kayitBul(kayitNo);
+            if (k.getDurum() != AcilKayit.Durum.BEKLIYOR) return false;
+            doktorMusaitliginiDogrula(k, k.getDoktorNo());
+            return true;
+        } catch (IllegalStateException | java.util.NoSuchElementException e) {
+            return false;
+        }
+    }
 
     // Constructor
     public AcilServis() {
@@ -91,15 +142,43 @@ public class AcilServis {
         k.doktorAta(doktorNo);
     }
 
-    private void doktorMusaitliginiDogrula(AcilKayit secili, String doktorNo) {
-        if (doktorNo == null || doktorNo.isBlank())
-            throw new IllegalStateException("Önce doktor atanmalıdır.");
+
+    private void doktorMusaitliginiDogrula(
+            AcilKayit secili, String doktorNo) {
+
+        if (doktorNo == null || doktorNo.isBlank()) {
+            throw new IllegalStateException(
+                    "Önce doktor atanmalıdır.");
+        }
+
+        // Ortak personel sistemindeki doktoru kontrol et.
+        if (doktorBulucu != null) {
+            Doktor doktor = doktorBul(doktorNo);
+
+            if (doktor == null) {
+                throw new IllegalStateException(
+                        "Seçilen doktor personel sisteminde bulunamadı.");
+            }
+
+            if (!doktor.acilTedaviyeHazir()) {
+                throw new IllegalStateException(
+                        "Doktor şu anda müsait değil.");
+            }
+        }
+
+        // Başka bir aktif acil kayda atanmış mı?
         for (AcilKayit k : kayitlar) {
-            if (k != secili && doktorNo.equals(k.getDoktorNo()) &&
-                (k.getDurum() == AcilKayit.Durum.BEKLIYOR || k.getDurum() == AcilKayit.Durum.TEDAVIDE))
-                throw new IllegalStateException("Doktor başka bir aktif hastaya atanmış.");
+            if (k != secili
+                    && doktorNo.equalsIgnoreCase(k.getDoktorNo())
+                    && (k.getDurum() == AcilKayit.Durum.BEKLIYOR
+                    || k.getDurum() == AcilKayit.Durum.TEDAVIDE)) {
+
+                throw new IllegalStateException(
+                        "Doktor başka bir aktif hastaya atanmış.");
+            }
         }
     }
+
 
     public void doktorDegistir(String kayitNo, String doktorNo) {
         AcilKayit k = kayitBul(kayitNo);
@@ -111,14 +190,21 @@ public class AcilServis {
     // Seçilen kayıt üzerinde tedavi başlangıcını gerçekleştirir.
     public void tedaviBaslat(String kayitNo) {
         AcilKayit k = kayitBul(kayitNo);
+
         doktorMusaitliginiDogrula(k, k.getDoktorNo());
+
+        if (k.getDurum() != AcilKayit.Durum.BEKLIYOR) {
+            throw new IllegalStateException("Hasta bekleme durumunda değil.");
+        }
+
         k.tedaviBaslat();
     }
 
-    // Tedavi tamamlama
-    // Seçilen kaydın tedavi sürecini bitirir.
     public void tedaviTamamla(String kayitNo) {
-        kayitBul(kayitNo).tedaviTamamla();
+        AcilKayit k = kayitBul(kayitNo);
+        k.tedaviTamamla();
+        Doktor doktor = doktorBul(k.getDoktorNo());
+        if (doktor != null) doktor.acilTedaviSonlandi();
     }
 
     // Kayit iptal etme
@@ -224,7 +310,12 @@ public class AcilServis {
 
     // Sevk hedefiyle birlikte kayıt üzerinde sevk işlemi yapar.
     public void sevkEt(String kayitNo, String hedef) {
-        cikisKaydiBul(kayitNo).sevkEt(hedef);
+        AcilKayit k = cikisKaydiBul(kayitNo);
+
+        boolean aktif = k.getDurum() == AcilKayit.Durum.TEDAVIDE;
+        k.sevkEt(hedef);
+        Doktor doktor = doktorBul(k.getDoktorNo());
+        if (aktif && doktor != null) doktor.acilTedaviSonlandi();
     }
 
 }

@@ -81,6 +81,18 @@ public class PersonelPaneli extends VBox {
         else javafx.application.Platform.runLater(this::yenile);
     }
 
+    private AcilServis acilServis;
+    public void setAcilServis(AcilServis servis) {
+        acilServis = Objects.requireNonNull(servis);
+        doktorlariAcileBagla();
+        yenile();
+    }
+    private void doktorlariAcileBagla() {
+        if (acilServis != null) kayitlar.stream().filter(Doktor.class::isInstance)
+                .map(Doktor.class::cast).forEach(d -> d.setAcilServis(acilServis));
+    }
+    public void ortakDoktorDurumunuYenile() { yenile(); }
+
     private Personel secilen;
     private boolean profilAcik;
     private boolean yenileniyor;
@@ -100,7 +112,7 @@ public class PersonelPaneli extends VBox {
                 new Hasta("Deneme", "Hasta B", "00000000102", "05000000102", "H002", 45, "B+", "Kontrol"),
                 new Hasta("Deneme", "Hasta C", "00000000103", "05000000103", "H003", 28, "0+", "Kontrol")
         );
-        kayitlar.addListener((ListChangeListener<Personel>) c -> yenile());
+        kayitlar.addListener((ListChangeListener<Personel>) c -> { doktorlariAcileBagla(); yenile(); });
         yenile();
     }
 
@@ -1696,6 +1708,10 @@ public class PersonelPaneli extends VBox {
                 if (doktor && !eposta.getText().isBlank()
                         && !eposta.getText().strip().matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))
                     throw new IllegalArgumentException("Geçerli bir e-posta adresi girin.");
+                if (eski instanceof Doktor && acilServis != null
+                        && acilServis.doktorKaydiVar(eski.getPersonelNo())
+                        && !eski.getPersonelNo().equals(no.getText().strip()))
+                    throw new IllegalArgumentException("Acil kaydı bulunan doktorun sicili değiştirilemez.");
                 if (eski == null) {
                     Personel yeni = doktor ? new Doktor(ad.getText().strip(), soyad.getText().strip(), tc.getText(),
                             telefon.getText(), no.getText().strip(), dep.getText().strip(), vardiya.getValue(), m,
@@ -1742,8 +1758,8 @@ public class PersonelPaneli extends VBox {
 
     private void sil(Personel p) {
         if (!yazmaIzniniKontrolEt()) return;
-        if (p instanceof Doktor d && d.isMuayeneDevamEdiyor()) {
-            mesaj("Muayenesi devam eden doktor silinemez."); return;
+        if (p instanceof Doktor d && (d.isMuayeneDevamEdiyor() || d.isAcilAtamasiVar())) {
+            mesaj("Aktif muayenesi veya acil ataması bulunan doktor silinemez."); return;
         }
         Alert onay = new Alert(Alert.AlertType.CONFIRMATION, p.getAdSoyad(), ButtonType.OK, ButtonType.CANCEL);
         onay.setHeaderText("Personel kaydı silinsin mi?");
@@ -1768,7 +1784,7 @@ public class PersonelPaneli extends VBox {
             boolean atanmis = kayitlar.stream().filter(p -> p instanceof Doktor)
                     .map(p -> ((Doktor)p).getAktifHasta())
                     .anyMatch(a -> a != null && (a == h || Objects.equals(a.getHastaNo(), h.getHastaNo())));
-            if (!atanmis) secim.getItems().add(h);
+            if (!atanmis && (acilServis == null || !acilServis.hastaAcilAtamasiVar(h.getHastaNo()))) secim.getItems().add(h);
         }
         if (secim.getItems().isEmpty()) { mesaj("Atanabilecek hasta bulunmuyor."); return; }
         secim.setConverter(new StringConverter<Hasta>() {
@@ -1786,6 +1802,9 @@ public class PersonelPaneli extends VBox {
         dialog.getDialogPane().lookupButton(onay).disableProperty().bind(secim.valueProperty().isNull());
         dialog.setResultConverter(b -> b == onay ? secim.getValue() : null);
         dialog.showAndWait().ifPresent(h -> {
+            if (acilServis != null && acilServis.hastaAcilAtamasiVar(h.getHastaNo())) {
+                mesaj("Hasta acil serviste başka bir doktora atanmış."); return;
+            }
             if (d.muayeneBaslat(h)) mesaj(h.getAdSoyad() + " için muayene başlatıldı.");
             else mesaj("Muayene başlatılamadı.");
             yenile();
@@ -1794,16 +1813,19 @@ public class PersonelPaneli extends VBox {
 
     private void muayeneTamamla(Doktor d) {
         if (!yazmaIzniniKontrolEt()) return;
+        if (d.isAcilAtamasiVar()) { mesaj("Acil tedavisi yalnızca Acil Servis ekranından yönetilebilir."); return; }
         if (!d.isMuayeneDevamEdiyor()) { mesaj("Aktif muayene bulunmuyor."); return; }
         d.muayeneBitir(); kaliciKaydet("Muayene tamamlandı, sayaç kaydedildi."); yenile();
     }
 
     private void muayeneIptalEt(Doktor d) {
         if (!yazmaIzniniKontrolEt()) return;
+        if (d.isAcilAtamasiVar()) { mesaj("Acil tedavisi yalnızca Acil Servis ekranından yönetilebilir."); return; }
         if (!d.isMuayeneDevamEdiyor()) { mesaj("Aktif muayene bulunmuyor."); return; }
         Alert a = new Alert(Alert.AlertType.CONFIRMATION);
         a.setHeaderText("Muayene iptal edilsin mi?");
         if (a.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+            if (d.isAcilAtamasiVar()) { mesaj("Acil kaydı personel ekranından iptal edilemez."); return; }
             d.muayeneIptalEt(); kaliciKaydet("Muayene iptal edildi."); yenile();
         }
     }
