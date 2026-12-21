@@ -417,39 +417,50 @@
 .acil-v53-gecmis-nokta { -fx-background-color: #E7F4FA; -fx-background-radius: 20; }
 .acil-v53-gecmis-olay { -fx-font-size: 13px; -fx-text-fill: #153A52; -fx-font-weight: bold; }
 
-/* ACIL V54 - Tablo tasarimi */
-
+/* ACIL V56 - Geniş tablo, okunaklı metin ve Türkçe klavye */
 .acil-view .table-view {
     -fx-font-family: "Arial";
-    -fx-fixed-cell-size: 48px;
+    -fx-fixed-cell-size: -1;
 }
-
-.acil-view .table-view .column-header {
-    -fx-pref-height: 46px;
+.acil-view .table-view .column-header,
+.acil-view .table-view .filler {
+    -fx-size: 42px;
 }
-
 .acil-view .table-view .column-header .label {
-    -fx-font-size: 14px;
+    -fx-font-size: 13px;
     -fx-font-weight: bold;
     -fx-text-fill: #23445E;
 }
-
+.acil-view .table-row-cell {
+    -fx-cell-size: 46px;
+}
 .acil-view .table-cell {
-    -fx-font-size: 14px;
+    -fx-font-size: 13px;
     -fx-text-fill: #153A52;
-    -fx-padding: 8 10;
+    -fx-padding: 7 8;
     -fx-alignment: center-left;
 }
-
 .acil-view .acil-rozet {
     -fx-font-size: 12px;
     -fx-font-weight: bold;
-    -fx-padding: 5 10;
+    -fx-padding: 4 8;
 }
-
 .acil-view .text-field,
 .acil-view .text-area,
 .acil-view .combo-box {
     -fx-font-family: "Arial";
-    -fx-font-size: 14px;
+    -fx-font-size: 13px;
+}
+.acil-view .acil-klavye-tus {
+    -fx-font-family: "Arial";
+    -fx-font-size: 12px;
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #C8DFEB;
+    -fx-border-radius: 5;
+    -fx-background-radius: 5;
+    -fx-padding: 6 3;
+    -fx-text-fill: #103653;
+}
+.acil-view .acil-klavye-tus:selected {
+    -fx-background-color: #D6EBF8;
 }

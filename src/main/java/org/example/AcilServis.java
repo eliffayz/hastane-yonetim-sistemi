@@ -20,6 +20,41 @@ public class AcilServis {
         this.doktorBulucu = java.util.Objects.requireNonNull(doktorBulucu);
     }
 
+    // Kaydedilmiş aktif tedaviler ortak doktor nesnelerine yeniden bağlanır.
+    // Tamamlanmış geçmiş muayeneler yeniden sayılmaz.
+    public void aktifTedavileriBagla() {
+        if (doktorBulucu == null) return;
+        for (AcilKayit k : kayitlar) {
+            if (k.getDurum() != AcilKayit.Durum.TEDAVIDE) continue;
+            Doktor doktor = doktorBulucu.apply(k.getDoktorNo());
+            if (doktor == null) continue;
+            if (doktor.isMuayeneDevamEdiyor() && doktor.getAktifHasta() == k.getHasta()) {
+                aktifAcilDoktorlari.put(k.getKayitNo(), doktor);
+            } else if (doktor.isMusait() && doktor.muayeneBaslat(k.getHasta())) {
+                aktifAcilDoktorlari.put(k.getKayitNo(), doktor);
+            } else {
+                System.err.println("Aktif acil tedavi doktorla eşleştirilemedi: " + k.getKayitNo());
+            }
+        }
+    }
+
+    boolean ornekDoktorUygun(String doktorNo) {
+        if (kayitlar.stream().anyMatch(k -> doktorNo.equals(k.getDoktorNo())
+                && (k.getDurum() == AcilKayit.Durum.BEKLIYOR
+                    || k.getDurum() == AcilKayit.Durum.TEDAVIDE))) return false;
+        if (doktorBulucu == null) return true;
+        Doktor d = doktorBulucu.apply(doktorNo);
+        return d != null && d.isMusait() && !d.isMuayeneDevamEdiyor();
+    }
+
+    void eskiOrnekKaydiDonustur(AcilKayit k, String yeniNo, String yeniSikayet, String yeniDoktor) {
+        if (kayitlar.stream().anyMatch(a -> yeniNo.equals(a.getKayitNo())))
+            throw new IllegalArgumentException("Kayıt numarası zaten kullanılıyor.");
+        Doktor onceki = aktifAcilDoktorlari.remove(k.getKayitNo());
+        k.eskiOrnekKaydiDonustur(yeniNo, yeniSikayet, yeniDoktor);
+        if (onceki != null) aktifAcilDoktorlari.put(yeniNo, onceki);
+    }
+
     public boolean acilTedavideMi(String doktorNo) {
         return kayitlar.stream().anyMatch(k ->
                 k.getDurum() == AcilKayit.Durum.TEDAVIDE

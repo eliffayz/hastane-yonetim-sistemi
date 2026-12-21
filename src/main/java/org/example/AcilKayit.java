@@ -15,7 +15,7 @@ public class AcilKayit {
         BEKLIYOR, TEDAVIDE, TAMAMLANDI, IPTAL
     }
 
-    private final String kayitNo;
+    private String kayitNo;
     private final Hasta hasta;
     private String sikayet;
     private Oncelik oncelik;
@@ -68,6 +68,20 @@ public class AcilKayit {
             throw new IllegalArgumentException("Kabul zamanı gelecekte olamaz.");
         islemGecmisi.add(kayitZamani.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss"))
                 + " · Acil kayıt oluşturuldu.");
+    }
+
+    // Sadece eski, bilinen sentetik başlangıç kaydı için bir defalık veri geçişi.
+    void eskiOrnekKaydiDonustur(String yeniNo, String yeniSikayet, String yeniDoktor) {
+        if (!kayitNo.matches("DEMO-A00[1-6]"))
+            throw new IllegalStateException("Yalnızca eski örnek kayıt dönüştürülebilir.");
+        kayitNo = java.util.Objects.requireNonNull(yeniNo);
+        if (yeniSikayet != null) setSikayet(yeniSikayet);
+        if (yeniDoktor != null && doktorNo != null && doktorNo.startsWith("DR-DEMO-")) {
+            String oncekiDoktor = doktorNo;
+            doktorNo = yeniDoktor;
+            islemGecmisi.replaceAll(satir -> satir.endsWith("Doktor atandı: " + oncekiDoktor)
+                    ? satir.substring(0, satir.length() - oncekiDoktor.length()) + yeniDoktor : satir);
+        }
     }
 
     // Getter metotlari
