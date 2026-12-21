@@ -53,6 +53,7 @@ public class PersonelPaneli extends VBox {
     private final ScrollPane profilMenuKaydirma = new ScrollPane(profilSabitMenu);
     private final List<Button> profilMenuButonlari = new ArrayList<>();
     private Node[] aktifProfilBolumleri = new Node[0];
+    private boolean profilKaydirmaGuncelleBekliyor;
     private final VBox galeriAlani = new VBox(12);
     private final Label bosListe = new Label("Görüntülenecek kayıt bulunmuyor.");
     private final TextField arama = new TextField();
@@ -225,6 +226,8 @@ public class PersonelPaneli extends VBox {
         profilSabitAlan.setManaged(false);
         getChildren().addAll(profilSabitAlan, scroll);
         scroll.vvalueProperty().addListener((obs, eski, yeni) -> profilAktifBolumGuncelle());
+        scroll.viewportBoundsProperty().addListener((obs, eski, yeni) -> profilAktifBolumGuncelle());
+        sayfa.layoutBoundsProperty().addListener((obs, eski, yeni) -> profilAktifBolumGuncelle());
 
         Label baslik = etiket("Doktor ve Personel Yönetimi", "dc-personel-hero-title");
 
@@ -1233,8 +1236,7 @@ public class PersonelPaneli extends VBox {
             simge.setStyle(
                     "-fx-font-family: 'Segoe UI Symbol';" +
                             "-fx-font-size: 22px;" +
-                            "-fx-font-weight: bold;" +
-                            "-fx-text-fill: #39718F;"
+                            "-fx-font-weight: bold;"
             );
 
             simge.getStyleClass().add("personel-profile-tab-icon");
@@ -1267,6 +1269,21 @@ public class PersonelPaneli extends VBox {
         );
 
         icerik.setFillWidth(true);
+
+        // Son bölüm kısa olsa bile başlığı görünümün üstüne kadar kaydırılabilsin.
+        // Bunun için ekran boyutuna göre yalnızca gereken alt boşluk eklenir.
+        if (p instanceof Doktor) {
+            Region sonBolumBosluk = new Region();
+            var gerekenBosluk = javafx.beans.binding.Bindings.createDoubleBinding(
+                    () -> Math.max(0, scroll.getViewportBounds().getHeight()
+                            - muayene.getLayoutBounds().getHeight()),
+                    scroll.viewportBoundsProperty(), muayene.layoutBoundsProperty());
+            sonBolumBosluk.minHeightProperty().bind(gerekenBosluk);
+            sonBolumBosluk.prefHeightProperty().bind(gerekenBosluk);
+            sonBolumBosluk.maxHeightProperty().bind(gerekenBosluk);
+            sonBolumBosluk.setMouseTransparent(true);
+            icerik.getChildren().add(sonBolumBosluk);
+        }
 
         profilAlani.getChildren().addAll(
                 profilUst,
@@ -1318,51 +1335,62 @@ public class PersonelPaneli extends VBox {
             Button b = profilMenuButonlari.get(i);
             b.getStyleClass().remove("personel-profile-tab-active");
             if (i == aktif) b.getStyleClass().add("personel-profile-tab-active");
+            if (b.getGraphic() instanceof Label simge) {
+                simge.setTextFill(javafx.scene.paint.Color.web(i == aktif ? "#FFFFFF" : "#39718F"));
+            }
         }
     }
 
-    // Kaydırma konumuna göre menüde ilgili bölüm mavi vurgulanır.
+    // İçerik koordinatları kaydırmadan bağımsızdır; viewport minY kullanılmaz.
+    private double profilKaydirmaAraligi() {
+        return Math.max(0, sayfa.getLayoutBounds().getHeight()
+                - scroll.getViewportBounds().getHeight());
+    }
+
+    private double profilBolumY(Node bolum) {
+        return sayfa.sceneToLocal(bolum.localToScene(0, 0)).getY();
+    }
+
+    // Kaydırma, pencere boyutu ve içerik değişikliklerinde aktif sekmeyi hesapla.
     private void profilAktifBolumGuncelle() {
         if (!profilAcik || aktifProfilBolumleri.length == 0
-                || profilMenuButonlari.isEmpty()) return;
+                || profilMenuButonlari.isEmpty() || profilKaydirmaGuncelleBekliyor) return;
+        profilKaydirmaGuncelleBekliyor = true;
         javafx.application.Platform.runLater(() -> {
-            if (!profilAcik || scroll.getScene() == null) return;
-            double esik = scroll.getViewportBounds().getMinY()
-                    + scroll.localToScene(0, 0).getY() + 105;
+            profilKaydirmaGuncelleBekliyor = false;
+            if (!profilAcik || scroll.getScene() == null
+                    || !scroll.isVisible() || aktifProfilBolumleri.length == 0) return;
+
+            double aralik = profilKaydirmaAraligi();
+            double degerAraligi = scroll.getVmax() - scroll.getVmin();
+            double oran = degerAraligi <= 0 ? 0
+                    : (scroll.getVvalue() - scroll.getVmin()) / degerAraligi;
+            oran = Math.max(0, Math.min(1, oran));
+            double ust = aralik * oran;
+            double esik = ust + Math.min(70, scroll.getViewportBounds().getHeight() * 0.12);
             int aktif = 0;
-            for (int i = 0; i < aktifProfilBolumleri.length; i++) {
-                Node bolum = aktifProfilBolumleri[i];
-                if (bolum.getScene() != null
-                        && bolum.localToScene(0, 0).getY() <= esik) aktif = i;
+            if (aralik > 1 && oran > 0.0001) {
+                for (int i = 0; i < aktifProfilBolumleri.length; i++) {
+                    Node bolum = aktifProfilBolumleri[i];
+                    if (bolum.getScene() != null && bolum.getLayoutBounds().getHeight() > 0
+                            && (profilBolumY(bolum) <= esik || oran >= 0.9999)) aktif = i;
+                }
             }
             profilMenuAktifYap(aktif);
         });
     }
 
-    // SEKMELERE GÖRE KAYDIRMA
+    // Sekme tıklaması ve elle kaydırma aynı içerik koordinatlarını kullanır.
     private void profilBolumuneGit(Node hedef) {
         javafx.application.Platform.runLater(() -> {
+            if (!profilAcik || hedef.getScene() == null || sayfa.getScene() == null) return;
             scroll.applyCss();
             scroll.layout();
-
-            double icerikYuksekligi =
-                    sayfa.getBoundsInLocal().getHeight();
-
-            double gorunenYukseklik =
-                    scroll.getViewportBounds().getHeight();
-
-            double maksimum =
-                    icerikYuksekligi - gorunenYukseklik;
-
-            if (maksimum <= 0) return;
-
-            double hedefY =
-                    hedef.localToScene(0, 0).getY()
-                            - sayfa.localToScene(0, 0).getY();
-
-            scroll.setVvalue(
-                    Math.max(0, Math.min(1, hedefY / maksimum))
-            );
+            double aralik = profilKaydirmaAraligi();
+            double hedefY = hedef == aktifProfilBolumleri[0] ? 0 : profilBolumY(hedef);
+            double oran = aralik <= 0 ? 0 : Math.max(0, Math.min(1, hedefY / aralik));
+            scroll.setVvalue(scroll.getVmin() + oran * (scroll.getVmax() - scroll.getVmin()));
+            profilAktifBolumGuncelle();
         });
     }
 
