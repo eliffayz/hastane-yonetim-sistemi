@@ -90,6 +90,8 @@ public class PersonelPaneli extends VBox {
         getStyleClass().add("personel-paneli");
         var css = getClass().getResource("/css/personel.css");
         if (css != null) getStylesheets().add(css.toExternalForm());
+        var vitrinCss = getClass().getResource("/css/personel-vitrin.css");
+        if (vitrinCss != null) getStylesheets().add(vitrinCss.toExternalForm());
 
         ekranOlustur();
         kaliciKayitlariYukle();
@@ -212,29 +214,58 @@ public class PersonelPaneli extends VBox {
         getChildren().addAll(profilSabitAlan, scroll);
         scroll.vvalueProperty().addListener((obs, eski, yeni) -> profilAktifBolumGuncelle());
 
-        Label baslik = etiket("Doktor ve Personel Yönetimi", "personel-compact-title");
+        Label baslik = etiket("Doktor ve Personel Yönetimi", "dc-personel-hero-title");
 
-        HBox kartlar = new HBox(9,
+        HBox kartlar = new HBox(12,
                 istatistik("Toplam Doktor", doktorSayisi),
                 istatistik("Toplam Personel", personelSayisi),
                 istatistik("Müsait Doktor", musaitSayisi),
                 istatistik("Tamamlanan Muayene", muayeneSayisi));
         for (Node kart : kartlar.getChildren()) HBox.setHgrow(kart, Priority.ALWAYS);
+        kartlar.getStyleClass().add("dc-personel-kpi-row");
 
         arama.setPromptText("İsim, sicil veya branş ara...");
         HBox.setHgrow(arama, Priority.ALWAYS);
         arama.setMinWidth(110);
         Button doktorEkle = buton("+ Yeni Doktor", "primary-button", () -> formAc(null, true));
         Button personelEkle = buton("+ Yeni Personel", "personel-outline", () -> formAc(null, false));
-        doktorEkle.getStyleClass().add("personel-compact-button");
-        personelEkle.getStyleClass().add("personel-compact-button");
-        FlowPane ekleme = new FlowPane(7, 7, doktorEkle, personelEkle);
-        Label altBaslik = etiket("Kadro, vardiya ve muayene işlemlerini yönetin.", "personel-header-description");
-        VBox baslikAlani = new VBox(2, baslik, altBaslik);
+        doktorEkle.getStyleClass().add("dc-personel-hero-primary");
+        personelEkle.getStyleClass().add("dc-personel-hero-secondary");
+        FlowPane ekleme = new FlowPane(9, 9, doktorEkle, personelEkle);
+        ekleme.setAlignment(Pos.CENTER_LEFT);
+        Label altBaslik = etiket("Sağlığın gücü, uzman kadromuz.", "dc-personel-hero-subtitle");
+        baslik.setWrapText(true);
+        altBaslik.setWrapText(true);
+        Label marka = etiket("DC MEDICA", "dc-personel-hero-brand");
+        VBox baslikAlani = new VBox(12, marka, baslik, altBaslik, ekleme);
+        baslikAlani.getStyleClass().add("dc-personel-hero-copy");
         baslikAlani.setMinWidth(0);
-        HBox.setHgrow(baslikAlani, Priority.ALWAYS);
-        HBox ust = new HBox(12, baslikAlani, ekleme);
-        ust.setAlignment(Pos.CENTER_LEFT);
+        baslikAlani.setAlignment(Pos.CENTER_LEFT);
+        Region vitrinFoto = new Region();
+        vitrinFoto.getStyleClass().add("dc-personel-hero-photo");
+        vitrinFoto.setMinWidth(0);
+        GridPane ust = new GridPane();
+        ust.getStyleClass().add("dc-personel-hero");
+        ust.setMinWidth(0);
+        ust.setMinHeight(230);
+        ust.setPrefHeight(245);
+        ColumnConstraints sol = new ColumnConstraints();
+        sol.setPercentWidth(37);
+        ColumnConstraints sag = new ColumnConstraints();
+        sag.setPercentWidth(63);
+        ust.getColumnConstraints().addAll(sol, sag);
+        RowConstraints satirHero = new RowConstraints();
+        satirHero.setVgrow(Priority.ALWAYS);
+        satirHero.setFillHeight(true);
+        ust.getRowConstraints().add(satirHero);
+        ust.add(baslikAlani, 0, 0);
+        ust.add(vitrinFoto, 1, 0);
+        Rectangle vitrinKlip = new Rectangle();
+        vitrinKlip.widthProperty().bind(ust.widthProperty());
+        vitrinKlip.heightProperty().bind(ust.heightProperty());
+        vitrinKlip.setArcWidth(26);
+        vitrinKlip.setArcHeight(26);
+        ust.setClip(vitrinKlip);
 
         turFiltre.getItems().addAll("Doktorlar", "Tüm Kayıtlar", "Diğer Personeller");
         turFiltre.setValue("Doktorlar");
@@ -1796,10 +1827,6 @@ public class PersonelPaneli extends VBox {
         String renk = deger == doktorSayisi ? "#168BBF" :
                 deger == personelSayisi ? "#7463C7" :
                         deger == musaitSayisi ? "#249D79" : "#17A9AD";
-        String tema = deger == doktorSayisi ? "stat-blue" :
-                deger == personelSayisi ? "stat-purple" :
-                        deger == musaitSayisi ? "stat-green" : "stat-teal";
-
         deger.getStyleClass().add("personel-stat-value");
         Label ad = etiket(s, "personel-stat-label");
         ad.setWrapText(true);
@@ -1832,11 +1859,10 @@ public class PersonelPaneli extends VBox {
         istatistikOranlari.put(deger, oran);
         istatistikAlt.put(deger, alt);
 
-        VBox metin = new VBox(3, ad, deger, alt);
+        VBox metin = new VBox(4, deger, ad, alt);
         metin.setMinWidth(0);
         HBox.setHgrow(metin, Priority.ALWAYS);
-        HBox satir = new HBox(7, metin);
-        if (deger == doktorSayisi || deger == musaitSayisi) satir.getChildren().add(grafik);
+        HBox satir = new HBox(8, metin, vitrinIstatistikIkonu(deger));
         if (deger != musaitSayisi) {
             Pane mini = new Pane();
             mini.setMinSize(42, 35);
@@ -1846,15 +1872,57 @@ public class PersonelPaneli extends VBox {
             Tooltip.install(mini, ipucu);
             miniGrafikler.put(deger, mini);
             grafikIpucu.put(deger, ipucu);
-            satir.getChildren().add(mini);
+            // Grafik verisi ve hesapları korunur; sade kartta simge kullanılır.
         }
         satir.setAlignment(Pos.CENTER_LEFT);
         VBox k = new VBox(satir);
         k.setMinWidth(0);
         k.setPrefWidth(190);
         k.setMaxWidth(Double.MAX_VALUE);
-        k.getStyleClass().addAll("personel-stat-card", tema);
+        String vitrinTema = deger == doktorSayisi ? "dc-kpi-blue" :
+                deger == personelSayisi ? "dc-kpi-gold" :
+                        deger == musaitSayisi ? "dc-kpi-teal" : "dc-kpi-green";
+        k.getStyleClass().addAll("dc-personel-kpi", vitrinTema);
+        Tooltip detayIpucu = grafikIpucu.get(deger);
+        if (detayIpucu == null) {
+            detayIpucu = new Tooltip();
+            detayIpucu.textProperty().bind(alt.textProperty().concat(" • ").concat(oran.textProperty()));
+        }
+        Tooltip.install(k, detayIpucu);
         return k;
+    }
+
+    private StackPane vitrinIstatistikIkonu(Label deger) {
+        // Font bağımlılığı olmayan küçük çizgi ikonları.
+        String yol;
+        String renk;
+        String zemin;
+        if (deger == doktorSayisi) {
+            yol = "M3 3 V9 A5 5 0 0 0 13 9 V3 M2 3 H4 M12 3 H14 M8 14 V16 A5 5 0 0 0 18 16 V13 M18 9 A2 2 0 1 0 18 13 A2 2 0 1 0 18 9";
+            renk = "#078DB8"; zemin = "#E0F4FA";
+        } else if (deger == personelSayisi) {
+            yol = "M9 3 A3 3 0 1 0 9 9 A3 3 0 1 0 9 3 M2 19 V16 A7 6 0 0 1 16 16 V19 M17 4 A3 3 0 0 1 17 10 M18 13 Q23 14 23 19";
+            renk = "#C58A13"; zemin = "#FFF4D9";
+        } else if (deger == musaitSayisi) {
+            yol = "M3 4 H21 V21 H3 Z M7 2 V7 M17 2 V7 M3 10 H21 M7 15 L10 18 L16 13";
+            renk = "#008B88"; zemin = "#DCF6F2";
+        } else {
+            yol = "M3 3 H16 L21 8 V21 H3 Z M16 3 V8 H21 M7 14 L10 17 L16 11";
+            renk = "#148C60"; zemin = "#DCF5E9";
+        }
+        javafx.scene.shape.SVGPath simge = new javafx.scene.shape.SVGPath();
+        simge.setContent(yol);
+        simge.setFill(javafx.scene.paint.Color.TRANSPARENT);
+        simge.setStroke(javafx.scene.paint.Color.web(renk));
+        simge.setStrokeWidth(1.7);
+        simge.setStrokeLineCap(javafx.scene.shape.StrokeLineCap.ROUND);
+        simge.setStrokeLineJoin(javafx.scene.shape.StrokeLineJoin.ROUND);
+        StackPane ikon = new StackPane(simge);
+        ikon.setMinSize(42, 42);
+        ikon.setPrefSize(42, 42);
+        ikon.setMaxSize(42, 42);
+        ikon.setStyle("-fx-background-color: " + zemin + "; -fx-background-radius: 50;");
+        return ikon;
     }
 
     private void istatistikGuncelle(Label deger, long sayi, long toplam, String alt) {
