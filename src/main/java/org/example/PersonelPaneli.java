@@ -53,6 +53,7 @@ public class PersonelPaneli extends VBox {
     private final ScrollPane profilMenuKaydirma = new ScrollPane(profilSabitMenu);
     private final List<Button> profilMenuButonlari = new ArrayList<>();
     private Node[] aktifProfilBolumleri = new Node[0];
+    private boolean profilKaydirmaGuncelleBekliyor;
     private final VBox galeriAlani = new VBox(12);
     private final Label bosListe = new Label("Görüntülenecek kayıt bulunmuyor.");
     private final TextField arama = new TextField();
@@ -81,6 +82,18 @@ public class PersonelPaneli extends VBox {
         else javafx.application.Platform.runLater(this::yenile);
     }
 
+    private AcilServis acilServis;
+    public void setAcilServis(AcilServis servis) {
+        acilServis = Objects.requireNonNull(servis);
+        doktorlariAcileBagla();
+        yenile();
+    }
+    private void doktorlariAcileBagla() {
+        if (acilServis != null) kayitlar.stream().filter(Doktor.class::isInstance)
+                .map(Doktor.class::cast).forEach(d -> d.setAcilServis(acilServis));
+    }
+    public void ortakDoktorDurumunuYenile() { yenile(); }
+
     private Personel secilen;
     private boolean profilAcik;
     private boolean yenileniyor;
@@ -90,6 +103,8 @@ public class PersonelPaneli extends VBox {
         getStyleClass().add("personel-paneli");
         var css = getClass().getResource("/css/personel.css");
         if (css != null) getStylesheets().add(css.toExternalForm());
+        var vitrinCss = getClass().getResource("/css/personel-vitrin.css");
+        if (vitrinCss != null) getStylesheets().add(vitrinCss.toExternalForm());
 
         ekranOlustur();
         kaliciKayitlariYukle();
@@ -98,7 +113,7 @@ public class PersonelPaneli extends VBox {
                 new Hasta("Deneme", "Hasta B", "00000000102", "05000000102", "H002", 45, "B+", "Kontrol"),
                 new Hasta("Deneme", "Hasta C", "00000000103", "05000000103", "H003", 28, "0+", "Kontrol")
         );
-        kayitlar.addListener((ListChangeListener<Personel>) c -> yenile());
+        kayitlar.addListener((ListChangeListener<Personel>) c -> { doktorlariAcileBagla(); yenile(); });
         yenile();
     }
 
@@ -211,30 +226,61 @@ public class PersonelPaneli extends VBox {
         profilSabitAlan.setManaged(false);
         getChildren().addAll(profilSabitAlan, scroll);
         scroll.vvalueProperty().addListener((obs, eski, yeni) -> profilAktifBolumGuncelle());
+        scroll.viewportBoundsProperty().addListener((obs, eski, yeni) -> profilAktifBolumGuncelle());
+        sayfa.layoutBoundsProperty().addListener((obs, eski, yeni) -> profilAktifBolumGuncelle());
 
-        Label baslik = etiket("Doktor ve Personel Yönetimi", "personel-compact-title");
+        Label baslik = etiket("Doktor ve Personel Yönetimi", "dc-personel-hero-title");
 
-        HBox kartlar = new HBox(9,
+        HBox kartlar = new HBox(12,
                 istatistik("Toplam Doktor", doktorSayisi),
                 istatistik("Toplam Personel", personelSayisi),
                 istatistik("Müsait Doktor", musaitSayisi),
                 istatistik("Tamamlanan Muayene", muayeneSayisi));
         for (Node kart : kartlar.getChildren()) HBox.setHgrow(kart, Priority.ALWAYS);
+        kartlar.getStyleClass().add("dc-personel-kpi-row");
 
         arama.setPromptText("İsim, sicil veya branş ara...");
         HBox.setHgrow(arama, Priority.ALWAYS);
         arama.setMinWidth(110);
         Button doktorEkle = buton("+ Yeni Doktor", "primary-button", () -> formAc(null, true));
         Button personelEkle = buton("+ Yeni Personel", "personel-outline", () -> formAc(null, false));
-        doktorEkle.getStyleClass().add("personel-compact-button");
-        personelEkle.getStyleClass().add("personel-compact-button");
-        FlowPane ekleme = new FlowPane(7, 7, doktorEkle, personelEkle);
-        Label altBaslik = etiket("Kadro, vardiya ve muayene işlemlerini yönetin.", "personel-header-description");
-        VBox baslikAlani = new VBox(2, baslik, altBaslik);
+        doktorEkle.getStyleClass().add("dc-personel-hero-primary");
+        personelEkle.getStyleClass().add("dc-personel-hero-secondary");
+        FlowPane ekleme = new FlowPane(9, 9, doktorEkle, personelEkle);
+        ekleme.setAlignment(Pos.CENTER_LEFT);
+        Label altBaslik = etiket("Sağlığın gücü, uzman kadromuz.", "dc-personel-hero-subtitle");
+        baslik.setWrapText(true);
+        altBaslik.setWrapText(true);
+        Label marka = etiket("DC MEDICA", "dc-personel-hero-brand");
+        VBox baslikAlani = new VBox(12, marka, baslik, altBaslik, ekleme);
+        baslikAlani.getStyleClass().add("dc-personel-hero-copy");
         baslikAlani.setMinWidth(0);
-        HBox.setHgrow(baslikAlani, Priority.ALWAYS);
-        HBox ust = new HBox(12, baslikAlani, ekleme);
-        ust.setAlignment(Pos.CENTER_LEFT);
+        baslikAlani.setAlignment(Pos.CENTER_LEFT);
+        Region vitrinFoto = new Region();
+        vitrinFoto.getStyleClass().add("dc-personel-hero-photo");
+        vitrinFoto.setMinWidth(0);
+        GridPane ust = new GridPane();
+        ust.getStyleClass().add("dc-personel-hero");
+        ust.setMinWidth(0);
+        ust.setMinHeight(230);
+        ust.setPrefHeight(245);
+        ColumnConstraints sol = new ColumnConstraints();
+        sol.setPercentWidth(37);
+        ColumnConstraints sag = new ColumnConstraints();
+        sag.setPercentWidth(63);
+        ust.getColumnConstraints().addAll(sol, sag);
+        RowConstraints satirHero = new RowConstraints();
+        satirHero.setVgrow(Priority.ALWAYS);
+        satirHero.setFillHeight(true);
+        ust.getRowConstraints().add(satirHero);
+        ust.add(baslikAlani, 0, 0);
+        ust.add(vitrinFoto, 1, 0);
+        Rectangle vitrinKlip = new Rectangle();
+        vitrinKlip.widthProperty().bind(ust.widthProperty());
+        vitrinKlip.heightProperty().bind(ust.heightProperty());
+        vitrinKlip.setArcWidth(26);
+        vitrinKlip.setArcHeight(26);
+        ust.setClip(vitrinKlip);
 
         turFiltre.getItems().addAll("Doktorlar", "Tüm Kayıtlar", "Diğer Personeller");
         turFiltre.setValue("Doktorlar");
@@ -1190,8 +1236,7 @@ public class PersonelPaneli extends VBox {
             simge.setStyle(
                     "-fx-font-family: 'Segoe UI Symbol';" +
                             "-fx-font-size: 22px;" +
-                            "-fx-font-weight: bold;" +
-                            "-fx-text-fill: #39718F;"
+                            "-fx-font-weight: bold;"
             );
 
             simge.getStyleClass().add("personel-profile-tab-icon");
@@ -1224,6 +1269,21 @@ public class PersonelPaneli extends VBox {
         );
 
         icerik.setFillWidth(true);
+
+        // Son bölüm kısa olsa bile başlığı görünümün üstüne kadar kaydırılabilsin.
+        // Bunun için ekran boyutuna göre yalnızca gereken alt boşluk eklenir.
+        if (p instanceof Doktor) {
+            Region sonBolumBosluk = new Region();
+            var gerekenBosluk = javafx.beans.binding.Bindings.createDoubleBinding(
+                    () -> Math.max(0, scroll.getViewportBounds().getHeight()
+                            - muayene.getLayoutBounds().getHeight()),
+                    scroll.viewportBoundsProperty(), muayene.layoutBoundsProperty());
+            sonBolumBosluk.minHeightProperty().bind(gerekenBosluk);
+            sonBolumBosluk.prefHeightProperty().bind(gerekenBosluk);
+            sonBolumBosluk.maxHeightProperty().bind(gerekenBosluk);
+            sonBolumBosluk.setMouseTransparent(true);
+            icerik.getChildren().add(sonBolumBosluk);
+        }
 
         profilAlani.getChildren().addAll(
                 profilUst,
@@ -1275,51 +1335,62 @@ public class PersonelPaneli extends VBox {
             Button b = profilMenuButonlari.get(i);
             b.getStyleClass().remove("personel-profile-tab-active");
             if (i == aktif) b.getStyleClass().add("personel-profile-tab-active");
+            if (b.getGraphic() instanceof Label simge) {
+                simge.setTextFill(javafx.scene.paint.Color.web(i == aktif ? "#FFFFFF" : "#39718F"));
+            }
         }
     }
 
-    // Kaydırma konumuna göre menüde ilgili bölüm mavi vurgulanır.
+    // İçerik koordinatları kaydırmadan bağımsızdır; viewport minY kullanılmaz.
+    private double profilKaydirmaAraligi() {
+        return Math.max(0, sayfa.getLayoutBounds().getHeight()
+                - scroll.getViewportBounds().getHeight());
+    }
+
+    private double profilBolumY(Node bolum) {
+        return sayfa.sceneToLocal(bolum.localToScene(0, 0)).getY();
+    }
+
+    // Kaydırma, pencere boyutu ve içerik değişikliklerinde aktif sekmeyi hesapla.
     private void profilAktifBolumGuncelle() {
         if (!profilAcik || aktifProfilBolumleri.length == 0
-                || profilMenuButonlari.isEmpty()) return;
+                || profilMenuButonlari.isEmpty() || profilKaydirmaGuncelleBekliyor) return;
+        profilKaydirmaGuncelleBekliyor = true;
         javafx.application.Platform.runLater(() -> {
-            if (!profilAcik || scroll.getScene() == null) return;
-            double esik = scroll.getViewportBounds().getMinY()
-                    + scroll.localToScene(0, 0).getY() + 105;
+            profilKaydirmaGuncelleBekliyor = false;
+            if (!profilAcik || scroll.getScene() == null
+                    || !scroll.isVisible() || aktifProfilBolumleri.length == 0) return;
+
+            double aralik = profilKaydirmaAraligi();
+            double degerAraligi = scroll.getVmax() - scroll.getVmin();
+            double oran = degerAraligi <= 0 ? 0
+                    : (scroll.getVvalue() - scroll.getVmin()) / degerAraligi;
+            oran = Math.max(0, Math.min(1, oran));
+            double ust = aralik * oran;
+            double esik = ust + Math.min(70, scroll.getViewportBounds().getHeight() * 0.12);
             int aktif = 0;
-            for (int i = 0; i < aktifProfilBolumleri.length; i++) {
-                Node bolum = aktifProfilBolumleri[i];
-                if (bolum.getScene() != null
-                        && bolum.localToScene(0, 0).getY() <= esik) aktif = i;
+            if (aralik > 1 && oran > 0.0001) {
+                for (int i = 0; i < aktifProfilBolumleri.length; i++) {
+                    Node bolum = aktifProfilBolumleri[i];
+                    if (bolum.getScene() != null && bolum.getLayoutBounds().getHeight() > 0
+                            && (profilBolumY(bolum) <= esik || oran >= 0.9999)) aktif = i;
+                }
             }
             profilMenuAktifYap(aktif);
         });
     }
 
-    // SEKMELERE GÖRE KAYDIRMA
+    // Sekme tıklaması ve elle kaydırma aynı içerik koordinatlarını kullanır.
     private void profilBolumuneGit(Node hedef) {
         javafx.application.Platform.runLater(() -> {
+            if (!profilAcik || hedef.getScene() == null || sayfa.getScene() == null) return;
             scroll.applyCss();
             scroll.layout();
-
-            double icerikYuksekligi =
-                    sayfa.getBoundsInLocal().getHeight();
-
-            double gorunenYukseklik =
-                    scroll.getViewportBounds().getHeight();
-
-            double maksimum =
-                    icerikYuksekligi - gorunenYukseklik;
-
-            if (maksimum <= 0) return;
-
-            double hedefY =
-                    hedef.localToScene(0, 0).getY()
-                            - sayfa.localToScene(0, 0).getY();
-
-            scroll.setVvalue(
-                    Math.max(0, Math.min(1, hedefY / maksimum))
-            );
+            double aralik = profilKaydirmaAraligi();
+            double hedefY = hedef == aktifProfilBolumleri[0] ? 0 : profilBolumY(hedef);
+            double oran = aralik <= 0 ? 0 : Math.max(0, Math.min(1, hedefY / aralik));
+            scroll.setVvalue(scroll.getVmin() + oran * (scroll.getVmax() - scroll.getVmin()));
+            profilAktifBolumGuncelle();
         });
     }
 
@@ -1665,6 +1736,10 @@ public class PersonelPaneli extends VBox {
                 if (doktor && !eposta.getText().isBlank()
                         && !eposta.getText().strip().matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))
                     throw new IllegalArgumentException("Geçerli bir e-posta adresi girin.");
+                if (eski instanceof Doktor && acilServis != null
+                        && acilServis.doktorKaydiVar(eski.getPersonelNo())
+                        && !eski.getPersonelNo().equals(no.getText().strip()))
+                    throw new IllegalArgumentException("Acil kaydı bulunan doktorun sicili değiştirilemez.");
                 if (eski == null) {
                     Personel yeni = doktor ? new Doktor(ad.getText().strip(), soyad.getText().strip(), tc.getText(),
                             telefon.getText(), no.getText().strip(), dep.getText().strip(), vardiya.getValue(), m,
@@ -1711,8 +1786,8 @@ public class PersonelPaneli extends VBox {
 
     private void sil(Personel p) {
         if (!yazmaIzniniKontrolEt()) return;
-        if (p instanceof Doktor d && d.isMuayeneDevamEdiyor()) {
-            mesaj("Muayenesi devam eden doktor silinemez."); return;
+        if (p instanceof Doktor d && (d.isMuayeneDevamEdiyor() || d.isAcilAtamasiVar())) {
+            mesaj("Aktif muayenesi veya acil ataması bulunan doktor silinemez."); return;
         }
         Alert onay = new Alert(Alert.AlertType.CONFIRMATION, p.getAdSoyad(), ButtonType.OK, ButtonType.CANCEL);
         onay.setHeaderText("Personel kaydı silinsin mi?");
@@ -1737,7 +1812,7 @@ public class PersonelPaneli extends VBox {
             boolean atanmis = kayitlar.stream().filter(p -> p instanceof Doktor)
                     .map(p -> ((Doktor)p).getAktifHasta())
                     .anyMatch(a -> a != null && (a == h || Objects.equals(a.getHastaNo(), h.getHastaNo())));
-            if (!atanmis) secim.getItems().add(h);
+            if (!atanmis && (acilServis == null || !acilServis.hastaAcilAtamasiVar(h.getHastaNo()))) secim.getItems().add(h);
         }
         if (secim.getItems().isEmpty()) { mesaj("Atanabilecek hasta bulunmuyor."); return; }
         secim.setConverter(new StringConverter<Hasta>() {
@@ -1755,6 +1830,9 @@ public class PersonelPaneli extends VBox {
         dialog.getDialogPane().lookupButton(onay).disableProperty().bind(secim.valueProperty().isNull());
         dialog.setResultConverter(b -> b == onay ? secim.getValue() : null);
         dialog.showAndWait().ifPresent(h -> {
+            if (acilServis != null && acilServis.hastaAcilAtamasiVar(h.getHastaNo())) {
+                mesaj("Hasta acil serviste başka bir doktora atanmış."); return;
+            }
             if (d.muayeneBaslat(h)) mesaj(h.getAdSoyad() + " için muayene başlatıldı.");
             else mesaj("Muayene başlatılamadı.");
             yenile();
@@ -1763,16 +1841,19 @@ public class PersonelPaneli extends VBox {
 
     private void muayeneTamamla(Doktor d) {
         if (!yazmaIzniniKontrolEt()) return;
+        if (d.isAcilAtamasiVar()) { mesaj("Acil tedavisi yalnızca Acil Servis ekranından yönetilebilir."); return; }
         if (!d.isMuayeneDevamEdiyor()) { mesaj("Aktif muayene bulunmuyor."); return; }
         d.muayeneBitir(); kaliciKaydet("Muayene tamamlandı, sayaç kaydedildi."); yenile();
     }
 
     private void muayeneIptalEt(Doktor d) {
         if (!yazmaIzniniKontrolEt()) return;
+        if (d.isAcilAtamasiVar()) { mesaj("Acil tedavisi yalnızca Acil Servis ekranından yönetilebilir."); return; }
         if (!d.isMuayeneDevamEdiyor()) { mesaj("Aktif muayene bulunmuyor."); return; }
         Alert a = new Alert(Alert.AlertType.CONFIRMATION);
         a.setHeaderText("Muayene iptal edilsin mi?");
         if (a.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
+            if (d.isAcilAtamasiVar()) { mesaj("Acil kaydı personel ekranından iptal edilemez."); return; }
             d.muayeneIptalEt(); kaliciKaydet("Muayene iptal edildi."); yenile();
         }
     }
@@ -1796,10 +1877,6 @@ public class PersonelPaneli extends VBox {
         String renk = deger == doktorSayisi ? "#168BBF" :
                 deger == personelSayisi ? "#7463C7" :
                         deger == musaitSayisi ? "#249D79" : "#17A9AD";
-        String tema = deger == doktorSayisi ? "stat-blue" :
-                deger == personelSayisi ? "stat-purple" :
-                        deger == musaitSayisi ? "stat-green" : "stat-teal";
-
         deger.getStyleClass().add("personel-stat-value");
         Label ad = etiket(s, "personel-stat-label");
         ad.setWrapText(true);
@@ -1832,11 +1909,10 @@ public class PersonelPaneli extends VBox {
         istatistikOranlari.put(deger, oran);
         istatistikAlt.put(deger, alt);
 
-        VBox metin = new VBox(3, ad, deger, alt);
+        VBox metin = new VBox(4, deger, ad, alt);
         metin.setMinWidth(0);
         HBox.setHgrow(metin, Priority.ALWAYS);
-        HBox satir = new HBox(7, metin);
-        if (deger == doktorSayisi || deger == musaitSayisi) satir.getChildren().add(grafik);
+        HBox satir = new HBox(8, metin, vitrinIstatistikIkonu(deger));
         if (deger != musaitSayisi) {
             Pane mini = new Pane();
             mini.setMinSize(42, 35);
@@ -1846,15 +1922,57 @@ public class PersonelPaneli extends VBox {
             Tooltip.install(mini, ipucu);
             miniGrafikler.put(deger, mini);
             grafikIpucu.put(deger, ipucu);
-            satir.getChildren().add(mini);
+            // Grafik verisi ve hesapları korunur; sade kartta simge kullanılır.
         }
         satir.setAlignment(Pos.CENTER_LEFT);
         VBox k = new VBox(satir);
         k.setMinWidth(0);
         k.setPrefWidth(190);
         k.setMaxWidth(Double.MAX_VALUE);
-        k.getStyleClass().addAll("personel-stat-card", tema);
+        String vitrinTema = deger == doktorSayisi ? "dc-kpi-blue" :
+                deger == personelSayisi ? "dc-kpi-gold" :
+                        deger == musaitSayisi ? "dc-kpi-teal" : "dc-kpi-green";
+        k.getStyleClass().addAll("dc-personel-kpi", vitrinTema);
+        Tooltip detayIpucu = grafikIpucu.get(deger);
+        if (detayIpucu == null) {
+            detayIpucu = new Tooltip();
+            detayIpucu.textProperty().bind(alt.textProperty().concat(" • ").concat(oran.textProperty()));
+        }
+        Tooltip.install(k, detayIpucu);
         return k;
+    }
+
+    private StackPane vitrinIstatistikIkonu(Label deger) {
+        // Font bağımlılığı olmayan küçük çizgi ikonları.
+        String yol;
+        String renk;
+        String zemin;
+        if (deger == doktorSayisi) {
+            yol = "M3 3 V9 A5 5 0 0 0 13 9 V3 M2 3 H4 M12 3 H14 M8 14 V16 A5 5 0 0 0 18 16 V13 M18 9 A2 2 0 1 0 18 13 A2 2 0 1 0 18 9";
+            renk = "#078DB8"; zemin = "#E0F4FA";
+        } else if (deger == personelSayisi) {
+            yol = "M9 3 A3 3 0 1 0 9 9 A3 3 0 1 0 9 3 M2 19 V16 A7 6 0 0 1 16 16 V19 M17 4 A3 3 0 0 1 17 10 M18 13 Q23 14 23 19";
+            renk = "#C58A13"; zemin = "#FFF4D9";
+        } else if (deger == musaitSayisi) {
+            yol = "M3 4 H21 V21 H3 Z M7 2 V7 M17 2 V7 M3 10 H21 M7 15 L10 18 L16 13";
+            renk = "#008B88"; zemin = "#DCF6F2";
+        } else {
+            yol = "M3 3 H16 L21 8 V21 H3 Z M16 3 V8 H21 M7 14 L10 17 L16 11";
+            renk = "#148C60"; zemin = "#DCF5E9";
+        }
+        javafx.scene.shape.SVGPath simge = new javafx.scene.shape.SVGPath();
+        simge.setContent(yol);
+        simge.setFill(javafx.scene.paint.Color.TRANSPARENT);
+        simge.setStroke(javafx.scene.paint.Color.web(renk));
+        simge.setStrokeWidth(1.7);
+        simge.setStrokeLineCap(javafx.scene.shape.StrokeLineCap.ROUND);
+        simge.setStrokeLineJoin(javafx.scene.shape.StrokeLineJoin.ROUND);
+        StackPane ikon = new StackPane(simge);
+        ikon.setMinSize(42, 42);
+        ikon.setPrefSize(42, 42);
+        ikon.setMaxSize(42, 42);
+        ikon.setStyle("-fx-background-color: " + zemin + "; -fx-background-radius: 50;");
+        return ikon;
     }
 
     private void istatistikGuncelle(Label deger, long sayi, long toplam, String alt) {

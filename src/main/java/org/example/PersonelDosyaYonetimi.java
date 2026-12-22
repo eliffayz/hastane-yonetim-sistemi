@@ -102,7 +102,7 @@ public final class PersonelDosyaYonetimi {
             yaz(veri, k + "maas", p.getMaas());
             // Aktif muayenenin hasta ilişkisi ayrı modüle aittir.
             // Geçici muayene kilidi yeniden başlatmada kalıcı meşguliyete dönüşmez.
-            boolean musait = p.isMusait() || (p instanceof Doktor d && d.isMuayeneDevamEdiyor());
+            boolean musait = p instanceof Doktor d ? d.kayitliMusaitlik() : p.isMusait();
             yaz(veri, k + "musait", musait);
             yaz(veri, k + "fotograf", kayit.fotograf());
             if (p instanceof Doktor d) {
@@ -114,7 +114,7 @@ public final class PersonelDosyaYonetimi {
                 yaz(veri, k + "poliklinik", d.getPoliklinik());
                 yaz(veri, k + "oda", d.getOda());
                 yaz(veri, k + "ornekProfilNo", d.getOrnekProfilNo());
-                yaz(veri, k + "muayene", d.getBakilanHastaSayisi());
+                yaz(veri, k + "muayene", d.getYerelMuayeneSayisi());
             }
         }
         Files.createDirectories(dizin);

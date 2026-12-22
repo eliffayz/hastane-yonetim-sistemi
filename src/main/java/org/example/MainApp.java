@@ -209,11 +209,26 @@ public class MainApp extends Application {
         sayfaKaydet("Doktor ve Personel", this::personelPaneliniAl);
 
         // Acil servis, hasta yönetimi ve raporlar aynı veri kaynağını kullanır.
-        sayfaKaydet("Acil Servis",
-                () -> new AcilServisView(
-                        ortakAcilServis,
-                        ortakHastane::getHastalar,
-                        this::ortakHastaEkleKaydet));
+        sayfaKaydet("Acil Servis", () -> {
+            PersonelPaneli panel = personelPaneliniAl();
+
+            AcilServisView ekran = new AcilServisView(
+                    ortakAcilServis,
+                    ortakHastane::getHastalar,
+                    this::ortakHastaEkleKaydet);
+
+            ekran.setDoktorKaynagi(() -> panel.getKayitlar().stream()
+                    .filter(Doktor.class::isInstance)
+                    .map(Doktor.class::cast)
+                    .map(d -> new AcilServisView.DoktorBilgisi(
+                            d.getPersonelNo(),
+                            d.getAdSoyad(),
+                            d.getUzmanlikAlani(),
+                            d.isMusait()))
+                    .toList());
+
+            return ekran;
+        });
 
         sayfaKaydet("Hastane ve Raporlar", () -> {
 
@@ -284,12 +299,17 @@ public class MainApp extends Application {
     private PersonelPaneli personelPaneliniAl() {
         if (personelPaneli == null) {
             personelPaneli = new PersonelPaneli();
+            personelPaneli.setAcilServis(ortakAcilServis);
+            ortakAcilServis.setDoktorBulucu(no -> personelPaneli.getKayitlar().stream()
+                    .filter(Doktor.class::isInstance).map(Doktor.class::cast)
+                    .filter(d -> d.getPersonelNo().equalsIgnoreCase(no)).findFirst().orElse(null));
         }
 
         // Doktor paneli her açıldığında en güncel hastane hastalarını alır.
         // Kopya liste, ortak Hasta nesnelerini kullanır; yeni demo hasta oluşturmaz.
         personelPaneli.setHastaKaynak(
                 FXCollections.observableArrayList(ortakHastane.getHastalar()));
+        personelPaneli.ortakDoktorDurumunuYenile();
         return personelPaneli;
     }
 

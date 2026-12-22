@@ -9,6 +9,28 @@ public class Doktor extends Personel {
 
     private Hasta aktifHasta;
     private boolean muayeneDevamEdiyor;
+    private AcilServis acilServis;
+
+    // Acil servis kayıtları tek doğruluk kaynağıdır; ayrı bir geçici sayaç tutulmaz.
+    void setAcilServis(AcilServis servis) { this.acilServis = servis; }
+    private AcilKayit acilAtamasi() {
+        return acilServis == null ? null : acilServis.aktifDoktorKaydi(getPersonelNo());
+    }
+    public boolean isAcilAtamasiVar() { return acilAtamasi() != null; }
+    public boolean isAcilMuayenesi() {
+        AcilKayit k = acilAtamasi();
+        return k != null && k.getDurum() == AcilKayit.Durum.TEDAVIDE;
+    }
+    boolean acilTedaviyeHazir() { return super.isMusait() && !muayeneDevamEdiyor; }
+    boolean kayitliMusaitlik() { return super.isMusait() || muayeneDevamEdiyor; }
+    int getYerelMuayeneSayisi() { return bakilanHastaSayisi; }
+    @Override public boolean isMusait() {
+        return super.isMusait() && !muayeneDevamEdiyor && !isAcilAtamasiVar();
+    }
+    @Override public String getMusaitlikDurumu() { return isMusait() ? "Musait" : "Mesgul"; }
+    void acilTedaviSonlandi() {
+        if (!muayeneDevamEdiyor) super.setMusait(true);
+    }
 
     // Unvan ve düzenlenebilir profil bilgileri
     private String unvan = "Dr.";
@@ -64,15 +86,20 @@ public class Doktor extends Personel {
     int getOrnekProfilNo() { return ornekProfilNo; }
     void setOrnekProfilNo(int no) { ornekProfilNo = no; }
 
-    public int getBakilanHastaSayisi() { return bakilanHastaSayisi; }
+    public int getBakilanHastaSayisi() {
+        return bakilanHastaSayisi + (acilServis == null ? 0 : acilServis.tamamlananDoktorMuayeneleri(getPersonelNo()));
+    }
 
     // Yerel kayıt yüklenirken kullanılır; muayene akışını başlatmaz.
     void kayitliMuayeneSayisiniYukle(int sayi) {
         if (sayi < 0) throw new IllegalArgumentException("Muayene sayısı negatif olamaz.");
         bakilanHastaSayisi = sayi;
     }
-    public Hasta getAktifHasta() { return aktifHasta; }
-    public boolean isMuayeneDevamEdiyor() { return muayeneDevamEdiyor; }
+    public Hasta getAktifHasta() {
+        AcilKayit k = acilAtamasi();
+        return k != null && k.getDurum() == AcilKayit.Durum.TEDAVIDE ? k.getHasta() : aktifHasta;
+    }
+    public boolean isMuayeneDevamEdiyor() { return muayeneDevamEdiyor || isAcilMuayenesi(); }
 
     public boolean muayeneBaslat() {
         if (!isMusait() || muayeneDevamEdiyor) {
@@ -88,6 +115,7 @@ public class Doktor extends Personel {
         if (hasta == null) {
             throw new IllegalArgumentException("Hasta bos olamaz.");
         }
+        if (acilServis != null && acilServis.hastaAcilAtamasiVar(hasta.getHastaNo())) return false;
         if (!muayeneBaslat()) {
             return false;
         }
@@ -96,6 +124,7 @@ public class Doktor extends Personel {
     }
 
     public void muayeneBitir() {
+        if (isAcilAtamasiVar()) throw new IllegalStateException("Acil kaydı yalnızca Acil Servis ekranından yönetilebilir.");
         if (!muayeneDevamEdiyor) return;
         bakilanHastaSayisi++;
         aktifHasta = null;
@@ -104,6 +133,7 @@ public class Doktor extends Personel {
     }
 
     public void muayeneIptalEt() {
+        if (isAcilAtamasiVar()) throw new IllegalStateException("Acil kaydı yalnızca Acil Servis ekranından yönetilebilir.");
         if (!muayeneDevamEdiyor) return;
         aktifHasta = null;
         muayeneDevamEdiyor = false;
@@ -112,6 +142,9 @@ public class Doktor extends Personel {
 
     @Override
     public void setMusait(boolean musait) {
+        if (isAcilAtamasiVar()) {
+            throw new IllegalStateException("Doktorun aktif acil ataması var.");
+        }
         if (musait && muayeneDevamEdiyor) {
             throw new IllegalStateException("Muayene devam ediyor.");
         }
@@ -128,7 +161,8 @@ public class Doktor extends Personel {
     }
 
     public String getAktifHastaAdi() {
-        return aktifHasta == null ? "Hasta bulunmuyor" : aktifHasta.getAdSoyad();
+        Hasta h = getAktifHasta();
+        return h == null ? "Hasta bulunmuyor" : h.getAdSoyad();
     }
 
     // Overriding
@@ -139,7 +173,7 @@ public class Doktor extends Personel {
         System.out.println("Uzmanlik: " + uzmanlikAlani);
         System.out.println("Diploma No: " + diplomaNo);
         System.out.println("Deneyim Yili: " + deneyimYili);
-        System.out.println("Bakilan Hasta Sayisi: " + bakilanHastaSayisi);
+        System.out.println("Bakilan Hasta Sayisi: " + getBakilanHastaSayisi());
         System.out.println("Aktif Hasta: " + getAktifHastaAdi());
     }
 }

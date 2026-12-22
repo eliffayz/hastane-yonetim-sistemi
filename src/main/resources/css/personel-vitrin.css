@@ -1,0 +1,82 @@
+/* DC MEDICA: liste ekranı vitrini; profil ve genel uygulama teması aynen korunur. */
+.personel-paneli .dc-personel-hero {
+    -fx-background-color: #083047;
+    -fx-background-radius: 13;
+}
+.personel-paneli .dc-personel-hero-copy {
+    -fx-background-color: linear-gradient(to bottom right, #083047, #103653);
+    -fx-padding: 20 22 20 24;
+    -fx-spacing: 11;
+}
+.personel-paneli .dc-personel-hero-brand {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #9DE1DF;
+}
+.personel-paneli .dc-personel-hero-title {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 30px;
+    -fx-font-weight: normal;
+    -fx-text-fill: white;
+}
+.personel-paneli .dc-personel-hero-subtitle {
+    -fx-font-size: 15px;
+    -fx-text-fill: #DCECF1;
+}
+.personel-paneli .dc-personel-hero-primary,
+.personel-paneli .dc-personel-hero-secondary {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 11 14;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-cursor: hand;
+}
+.personel-paneli .dc-personel-hero-primary {
+    -fx-background-color: #008B90;
+    -fx-text-fill: white;
+    -fx-border-color: transparent;
+}
+.personel-paneli .dc-personel-hero-primary:hover { -fx-background-color: #007779; }
+.personel-paneli .dc-personel-hero-secondary {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #103653;
+    -fx-border-color: #CBE4EA;
+}
+.personel-paneli .dc-personel-hero-secondary:hover {
+    -fx-background-color: #E1F5F5;
+}
+.personel-paneli .dc-personel-hero-photo {
+    -fx-background-color: #C6D9DC;
+    -fx-background-image: url("../images/dc-personel-vitrin.png");
+    -fx-background-position: center top;
+    -fx-background-repeat: no-repeat;
+    -fx-background-size: cover;
+}
+.personel-paneli .dc-personel-kpi {
+    -fx-background-color: white;
+    -fx-background-radius: 11;
+    -fx-border-radius: 11;
+    -fx-border-width: 3 1 1 1;
+    -fx-padding: 12 14;
+    -fx-effect: dropshadow(gaussian, rgba(16,54,83,0.12), 9, 0.10, 0, 3);
+}
+.personel-paneli .dc-kpi-blue { -fx-border-color: #14A4D5 #E2E9ED #E2E9ED #E2E9ED; }
+.personel-paneli .dc-kpi-gold { -fx-border-color: #E8AD2B #E2E9ED #E2E9ED #E2E9ED; }
+.personel-paneli .dc-kpi-teal { -fx-border-color: #009698 #E2E9ED #E2E9ED #E2E9ED; }
+.personel-paneli .dc-kpi-green { -fx-border-color: #179563 #E2E9ED #E2E9ED #E2E9ED; }
+.personel-paneli .dc-personel-kpi .personel-stat-value {
+    -fx-font-size: 31px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #103653;
+}
+.personel-paneli .dc-personel-kpi .personel-stat-label {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #31566C;
+}
+.personel-paneli .dc-personel-kpi .personel-stat-caption {
+    -fx-font-size: 11px;
+    -fx-text-fill: #617B8D;
+}
