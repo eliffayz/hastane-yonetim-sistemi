@@ -156,37 +156,11 @@ public class AcilServisView extends VBox {
 
         VBox form = kayitPaneliOlustur();
         VBox liste = tabloPaneliOlustur();
-        form.setPrefWidth(370);
+        // Tablo artık form nedeniyle daralmaz. Dar ekranda kendi yatay çubuğu kullanılır.
         form.setMaxWidth(Double.MAX_VALUE);
         liste.setMinWidth(0);
-
-        // Geniş pencerede tablo solda, kayıt formu sağda; dar pencerede alt alta.
-        HBox yatay = new HBox(18);
-        yatay.setAlignment(Pos.TOP_LEFT);
-        yatay.setFillHeight(false);
-        VBox dikey = new VBox(18);
-        StackPane yerlesim = new StackPane();
-        Runnable boyutlandir = () -> {
-            boolean dar = yerlesim.getWidth() > 0 && yerlesim.getWidth() < 1080;
-            if (dar && yerlesim.getChildren().contains(dikey)) return;
-            if (!dar && yerlesim.getChildren().contains(yatay)) return;
-            yatay.getChildren().clear();
-            dikey.getChildren().clear();
-            if (dar) {
-                dikey.getChildren().setAll(liste, form);
-                yerlesim.getChildren().setAll(dikey);
-            } else {
-                HBox.setHgrow(liste, Priority.ALWAYS);
-                form.setPrefWidth(370);
-                form.setMinWidth(340);
-                form.setMaxWidth(400);
-                yatay.getChildren().setAll(liste, form);
-                yerlesim.getChildren().setAll(yatay);
-            }
-            if (dar) { form.setMinWidth(0); form.setMaxWidth(Double.MAX_VALUE); }
-        };
-        yerlesim.widthProperty().addListener((obs, eski, yeni) -> boyutlandir.run());
-        boyutlandir.run();
+        VBox yerlesim = new VBox(18, liste, form);
+        yerlesim.setFillWidth(true);
 
         sayfaIcerik.getChildren().addAll(ustPanelOlustur(), bolumBasligi("Acil Hasta Kayıtları"),
                 istatistikler, doktorUyariPaneli(), triajPaneliOlustur(), yerlesim,
@@ -897,7 +871,7 @@ public class AcilServisView extends VBox {
             @Override
             public String toString(Hasta hasta) {
                 return hasta == null ? "" :
-                        hasta.getHastaNo() + " · " + hasta.getAdSoyad();
+                        hastaNoGoster(hasta) + " · " + hasta.getAdSoyad();
             }
             @Override
             public Hasta fromString(String metin) { return null; }
@@ -982,22 +956,90 @@ public class AcilServisView extends VBox {
         VBox hastaBolumu = new VBox(9, alanBasligi("Kayıtlı hasta"), hastaSecimi,
                 yeniHasta, secimNotu, uygunHastaBilgisi);
         hastaBolumu.getStyleClass().add("acil-v53-form-grup");
-        VBox sikayetBolumu = new VBox(9, alanBasligi("Hasta şikâyeti"), sikayetAlani);
+        VBox sikayetBolumu = new VBox(9, alanBasligi("Hasta şikâyeti"), sikayetAlani, turkceKlavye(sikayetAlani));
         sikayetBolumu.getStyleClass().add("acil-v53-form-grup");
         VBox oncelikBolumu = new VBox(9, alanBasligi("Öncelik seviyesi"), oncelikler, aciklama);
         oncelikBolumu.getStyleClass().add("acil-v53-form-grup");
         HBox islemler = new HBox(10, temizle, kaydet);
+        islemler.setMaxWidth(500);
         HBox.setHgrow(kaydet, Priority.ALWAYS);
         temizle.setText("Temizle");
         kaydet.setMinWidth(0);
         temizle.setMinWidth(75);
+        // Geniş sayfada form alanları üç sütuna yayılır; dar sayfada alt alta.
+        FlowPane formAlanlari = new FlowPane(12, 12, hastaBolumu, sikayetBolumu, oncelikBolumu);
+        for (VBox grupKutusu : List.of(hastaBolumu, sikayetBolumu, oncelikBolumu)) {
+            grupKutusu.setMinWidth(0);
+            grupKutusu.prefWidthProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(
+                    () -> formAlanlari.getWidth() >= 1050
+                            ? (formAlanlari.getWidth() - 26) / 3
+                            : Math.max(260, formAlanlari.getWidth() - 2), formAlanlari.widthProperty()));
+        }
         VBox panel = new VBox(16,
                 panelBasligi("Yeni Acil Hasta Kaydı", "fas-user-plus"),
-                hastaBolumu, sikayetBolumu, oncelikBolumu, islemler, formBildirim);
+                formAlanlari, islemler, formBildirim);
         panel.setMinWidth(0);
         panel.getStyleClass().add("acil-v5-form");
         panel.getStyleClass().addAll("card", "acil-panel");
         return panel;
+    }
+
+    private String hastaNoGoster(Hasta hasta) {
+        String no = hasta.getHastaNo();
+        // Ortak anahtar değiştirilmez: ödeme/yatış/randevu bağlantıları aynı kalır.
+        return no != null && no.matches("DEMO-H00[1-9]|DEMO-H01[0-2]")
+                ? "H-ESKI-" + no.substring(6) : no;
+    }
+
+    private VBox turkceKlavye(TextInputControl... alanlar) {
+        var hedef = new javafx.beans.property.SimpleObjectProperty<TextInputControl>(alanlar[0]);
+        for (TextInputControl alan : alanlar) {
+            alan.focusedProperty().addListener((o, eski, odak) -> {
+                if (odak) hedef.set(alan);
+            });
+        }
+        ToggleButton ac = new ToggleButton("Türkçe Q klavye");
+        ac.getStyleClass().add("acil-secondary");
+        ac.setFocusTraversable(false);
+        VBox tuslar = new VBox(4);
+        tuslar.visibleProperty().bind(ac.selectedProperty());
+        tuslar.managedProperty().bind(ac.selectedProperty());
+        ToggleButton buyuk = new ToggleButton("⇧");
+        buyuk.setFocusTraversable(false);
+        Locale tr = Locale.forLanguageTag("tr-TR");
+        for (String satir : List.of("q w e r t y u ı o p ğ ü", "a s d f g h j k l ş i", "z x c v b n m ö ç")) {
+            HBox sira = new HBox(3);
+            for (String harf : satir.split(" ")) {
+                Button tus = new Button(harf);
+                tus.getStyleClass().add("acil-klavye-tus");
+                tus.setFocusTraversable(false);
+                tus.setMinWidth(0);
+                tus.setMaxWidth(Double.MAX_VALUE);
+                HBox.setHgrow(tus, Priority.ALWAYS);
+                tus.textProperty().bind(javafx.beans.binding.Bindings.createStringBinding(
+                        () -> buyuk.isSelected() ? harf.toUpperCase(tr) : harf, buyuk.selectedProperty()));
+                tus.setOnAction(e -> hedef.get().replaceSelection(tus.getText()));
+                sira.getChildren().add(tus);
+            }
+            tuslar.getChildren().add(sira);
+        }
+        Button bosluk = new Button("Boşluk");
+        Button sil = new Button("⌫");
+        for (Button tus : List.of(bosluk, sil)) {
+            tus.setFocusTraversable(false);
+            tus.getStyleClass().add("acil-klavye-tus");
+        }
+        buyuk.getStyleClass().add("acil-klavye-tus");
+        bosluk.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(bosluk, Priority.ALWAYS);
+        bosluk.setOnAction(e -> hedef.get().replaceSelection(" "));
+        sil.setOnAction(e -> {
+            TextInputControl alan = hedef.get();
+            if (alan.getSelection().getLength() > 0) alan.replaceSelection("");
+            else alan.deletePreviousChar();
+        });
+        tuslar.getChildren().add(new HBox(4, buyuk, bosluk, sil));
+        return new VBox(5, ac, tuslar);
     }
 
     private Label alanBasligi(String metin) {
@@ -1025,12 +1067,12 @@ public class AcilServisView extends VBox {
         durumFiltresi.valueProperty().addListener((o, e, y) -> tabloGuncelle());
         oncelikFiltresi.valueProperty().addListener((o, e, y) -> tabloGuncelle());
 
-        tablo.getColumns().add(sutunOlustur("Kayıt No", AcilKayit::getKayitNo, 90));
-        tablo.getColumns().add(sutunOlustur("Hasta", k -> k.getHasta().getAdSoyad(), 145));
+        tablo.getColumns().add(sutunOlustur("Kayıt No", AcilKayit::getKayitNo, 110));
+        tablo.getColumns().add(sutunOlustur("Hasta", k -> k.getHasta().getAdSoyad(), 165));
         tablo.getColumns().add(sutunOlustur("Kabul", k ->
-                k.getKayitZamani().format(DateTimeFormatter.ofPattern("HH:mm")), 65));
-        tablo.getColumns().add(sutunOlustur("Şikâyet", AcilKayit::getSikayet, 160));
-        TableColumn<AcilKayit,String> bekleme = sutunOlustur("Bekleme", this::beklemeMetni, 80);
+                k.getKayitZamani().format(DateTimeFormatter.ofPattern("dd.MM HH:mm")), 112));
+        tablo.getColumns().add(sutunOlustur("Şikâyet", AcilKayit::getSikayet, 200));
+        TableColumn<AcilKayit,String> bekleme = sutunOlustur("Bekleme", this::beklemeMetni, 108);
         bekleme.setSortable(false);
         bekleme.setCellFactory(c -> new TableCell<>() {
             @Override protected void updateItem(String metin, boolean bos) {
@@ -1043,7 +1085,7 @@ public class AcilServisView extends VBox {
         tablo.getColumns().add(bekleme);
 
         TableColumn<AcilKayit, String> oncelik = sutunOlustur(
-                "Öncelik", k -> oncelikMetni(k.getOncelik()), 95);
+                "Öncelik", k -> oncelikMetni(k.getOncelik()), 110);
         oncelik.setCellFactory(c -> new TableCell<>() {
             @Override
             protected void updateItem(String metin, boolean bos) {
@@ -1064,9 +1106,9 @@ public class AcilServisView extends VBox {
 
         tablo.getColumns().add(sutunOlustur("Doktor",
 
-                k -> doktorIsmi(k.getDoktorNo()), 220));
+                k -> doktorIsmi(k.getDoktorNo()), 224));
         TableColumn<AcilKayit, String> durum = sutunOlustur(
-                "Durum", this::kayitDurumMetni, 118);
+                "Durum", this::kayitDurumMetni, 149);
         durum.setCellFactory(c -> new TableCell<>() {
             @Override
             protected void updateItem(String metin, boolean bos) {
@@ -1087,7 +1129,15 @@ public class AcilServisView extends VBox {
         });
         tablo.getColumns().add(durum);
 
-        tablo.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        tablo.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
+        // Geniş ekranda boş alanı hasta, şikâyet ve doktor sütunları paylaşır.
+        double toplamGenislik = tablo.getColumns().stream().mapToDouble(TableColumn::getMinWidth).sum();
+        tablo.widthProperty().addListener((obs, eski, yeni) -> {
+            double ek = Math.max(0, yeni.doubleValue() - toplamGenislik - 25);
+            tablo.getColumns().get(1).setPrefWidth(165 + ek * .25);
+            tablo.getColumns().get(3).setPrefWidth(200 + ek * .45);
+            tablo.getColumns().get(6).setPrefWidth(224 + ek * .30);
+        });
         tablo.setPrefHeight(520);
         tablo.setMinHeight(460);
         tablo.setMinWidth(0);
@@ -1129,6 +1179,7 @@ public class AcilServisView extends VBox {
     private Label rozet(String metin, String renk) {
         Label etiket = new Label(metin);
         etiket.getStyleClass().addAll("acil-rozet", "acil-rozet-" + renk);
+        etiket.setMinWidth(Region.USE_PREF_SIZE);
         return etiket;
     }
 
@@ -1158,7 +1209,16 @@ public class AcilServisView extends VBox {
     private TableColumn<AcilKayit, String> sutunOlustur(
             String baslik, Function<AcilKayit, String> deger, int genislik) {
         TableColumn<AcilKayit, String> sutun = new TableColumn<>(baslik);
+        sutun.setMinWidth(genislik);
         sutun.setPrefWidth(genislik);
+        sutun.setCellFactory(c -> new TableCell<>() {
+            @Override protected void updateItem(String metin, boolean bos) {
+                super.updateItem(metin, bos);
+                setText(bos ? null : metin);
+                setWrapText(true);
+                setTooltip(bos || metin == null ? null : new Tooltip(metin));
+            }
+        });
         sutun.setCellValueFactory(v ->
                 new SimpleStringProperty(deger.apply(v.getValue())));
         return sutun;
@@ -1182,6 +1242,12 @@ public class AcilServisView extends VBox {
         doktorKaynagi = Objects.requireNonNull(kaynak);
         ortakDoktorKaynagi = true;
         doktorIcinSeciliKayit = null;
+        // Ortak hasta ve doktor kaynakları bağlandıktan sonra eski örnekleri bir kez tamamla.
+        var doktorlar = doktorlariGetir();
+        if (!doktorlar.isEmpty() && servis.getToplamKayitSayisi() == 0 && hastaKaynagi.get().isEmpty()) {
+            AcilServisBaslangicVerileri.tamamla(hastaKaynagi, hastaKaydedici, servis,
+                    doktorlar.stream().map(DoktorBilgisi::no).collect(Collectors.toSet()));
+        }
         ekranGuncelle();
     }
 
@@ -1501,7 +1567,7 @@ public class AcilServisView extends VBox {
         Label ad = new Label(h.getAdSoyad());
         ad.getStyleClass().add("acil-v53-detay-ad");
         ad.setWrapText(true);
-        Label no = new Label(k.getKayitNo() + "  ·  Hasta no: " + h.getHastaNo());
+        Label no = new Label(k.getKayitNo() + "  ·  Hasta no: " + hastaNoGoster(h));
         no.getStyleClass().add("acil-v53-detay-no");
         HBox rozetler = new HBox(8, rozet(oncelikMetni(k.getOncelik()),
                 k.getOncelik().name().toLowerCase(Locale.ROOT)),
@@ -1526,7 +1592,7 @@ public class AcilServisView extends VBox {
                 h.getKanGrubu()), 1, 0);
 
         bilgiler.add(detayKutusu("Hasta numarası",
-                h.getHastaNo()), 0, 1);
+                hastaNoGoster(h)), 0, 1);
 
         bilgiler.add(detayKutusu("Telefon numarası",
                 h.getTelefon()), 1, 1);
@@ -1655,7 +1721,7 @@ public class AcilServisView extends VBox {
         bilgi.setWrapText(true);
 
         VBox alan = new VBox(10, islemBasligi(k, "Hasta Kaydını Güncelle", "#B91C1C"), alanBasligi("Hasta şikâyeti"), sikayet,
-                alanBasligi("Öncelik seviyesi"), oncelik, bilgi, hata);
+                turkceKlavye(sikayet), alanBasligi("Öncelik seviyesi"), oncelik, bilgi, hata);
         alan.setPadding(new Insets(14));
         alan.setPrefWidth(440);
         pencere.getDialogPane().setContent(alan);
@@ -1737,7 +1803,7 @@ public class AcilServisView extends VBox {
         klinik.setPromptText("Klinik seçiniz"); klinik.setMaxWidth(Double.MAX_VALUE);
         TextField kurum = new TextField(); kurum.setPromptText("Hastane veya kurum adını giriniz");
         VBox icAlan = new VBox(7, alanBasligi("Sevk edilecek klinik"), klinik);
-        VBox disAlan = new VBox(7, alanBasligi("Sevk edilecek kurum"), kurum);
+        VBox disAlan = new VBox(7, alanBasligi("Sevk edilecek kurum"), kurum, turkceKlavye(kurum));
         icAlan.visibleProperty().bind(ic.selectedProperty()); icAlan.managedProperty().bind(icAlan.visibleProperty());
         disAlan.visibleProperty().bind(dis.selectedProperty()); disAlan.managedProperty().bind(disAlan.visibleProperty());
         VBox alan = new VBox(14, islemBasligi(k, "Hasta Sevk İşlemi", "#B91C1C"), alanBasligi("Sevk türü"), ic, dis, icAlan, disAlan);
@@ -1890,7 +1956,7 @@ public class AcilServisView extends VBox {
 
         VBox govde = new VBox(17,
                 triajYazi("Hasta bilgileri", 17, "#103653", true),
-                alanlar);
+                alanlar, turkceKlavye(ad, soyad));
 
         govde.setPadding(new Insets(20));
         govde.setStyle("-fx-background-color:white;"
@@ -2129,10 +2195,7 @@ public class AcilServisView extends VBox {
     // Stream ile arama ve filtreleme yapar; durum, öncelik ve kayıt zamanı ile sıralar.
     private void tabloGuncelle() {
         AcilKayit eskiSecim = tablo.getSelectionModel().getSelectedItem();
-        Locale turkce = Locale.forLanguageTag("tr-TR");
-
-        String arama = aramaAlani.getText()
-                .trim().toLowerCase(turkce);
+        String arama = sadeMetin(aramaAlani.getText().trim());
         String filtre = durumFiltresi.getValue();
         String oncelikF = oncelikFiltresi.getValue();
 
@@ -2141,10 +2204,12 @@ public class AcilServisView extends VBox {
                         || kayitDurumMetni(k).equals(filtre))
                 .filter(k -> oncelikF == null || oncelikF.equals("Tüm öncelikler")
                         || oncelikMetni(k.getOncelik()).equals(oncelikF))
-                .filter(k -> k.getKayitNo().toLowerCase(turkce).contains(arama)
-                        || k.getHasta().getHastaNo().toLowerCase(turkce).contains(arama)
-                        || k.getHasta().getAdSoyad().toLowerCase(turkce).contains(arama)
-                        || k.getSikayet().toLowerCase(turkce).contains(arama))
+                .filter(k -> sadeMetin(k.getKayitNo()).contains(arama)
+                        || sadeMetin(k.getHasta().getHastaNo()).contains(arama)
+                        || sadeMetin(hastaNoGoster(k.getHasta())).contains(arama)
+                        || sadeMetin(k.getHasta().getAdSoyad()).contains(arama)
+                        || sadeMetin(k.getSikayet()).contains(arama)
+                        || sadeMetin(doktorIsmi(k.getDoktorNo())).contains(arama))
                 .sorted(Comparator.comparing(AcilKayit::getDurum)
                         .thenComparing(AcilKayit::getOncelik)
                         .thenComparing(AcilKayit::getKayitZamani))
@@ -2258,7 +2323,7 @@ public class AcilServisView extends VBox {
         surecGuncelle(k);
         secimBilgisi.setText(k == null ? "İşlem yapmak için tablodan bir kayıt seçin."
                 : k.getKayitNo() + " · " + k.getHasta().getAdSoyad()
-                + " · Hasta no: " + k.getHasta().getHastaNo()
+                + " · Hasta no: " + hastaNoGoster(k.getHasta())
                 + " · " + kayitDurumMetni(k)
                 + " · " + k.getKayitZamani().format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")));
     }

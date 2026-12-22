@@ -621,15 +621,23 @@ public class MainApp extends Application {
                 ortakAcilServis.getToplamKayitSayisi() + " acil kayıt; "
                         + ortakHastane.getYatakKapasitesi() + " yatak kapasitesi.",
                 "Hastane ve Raporlar", "fas-chart-bar"));
-        if (personelPaneli != null) {
-            long toplam = personelPaneli.getKayitlar().stream()
-                    .filter(Doktor.class::isInstance).count();
-            long musait = personelPaneli.getKayitlar().stream()
-                    .filter(Doktor.class::isInstance).filter(Personel::isMusait).count();
-            liste.add(new SistemBildirimi("Doktor kadrosu",
-                    toplam + " doktor, " + musait + " panelde müsait.",
-                    "Doktor ve Personel", "fas-user-md"));
-        }
+        PersonelPaneli panel = personelPaneliniAl();
+
+        long toplam = panel.getKayitlar().stream()
+                .filter(Doktor.class::isInstance)
+                .count();
+
+        long musait = panel.getKayitlar().stream()
+                .filter(Doktor.class::isInstance)
+                .filter(Personel::isMusait)
+                .count();
+
+        liste.add(new SistemBildirimi(
+                "Doktor kadrosu",
+                toplam + " doktor, " + musait + " panelde müsait.",
+                "Doktor ve Personel",
+                "fas-user-md"
+        ));
         return liste;
     }
 

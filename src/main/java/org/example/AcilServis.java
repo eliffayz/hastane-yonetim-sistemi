@@ -12,6 +12,38 @@ public class AcilServis {
     private final ArrayList<AcilKayit> kayitlar;
     private java.util.function.Function<String, Doktor> doktorBulucu;
 
+    public void aktifTedavileriBagla() {
+        for (AcilKayit k : kayitlar) {
+            if (k.getDurum() == AcilKayit.Durum.BEKLIYOR
+                    || k.getDurum() == AcilKayit.Durum.TEDAVIDE) {
+                doktorBul(k.getDoktorNo());
+            }
+        }
+    }
+
+    boolean ornekDoktorUygun(String doktorNo) {
+        if (doktorNo == null || doktorNo.isBlank()) return false;
+        if (aktifDoktorKaydi(doktorNo) != null) return false;
+
+        if (doktorBulucu == null) return true;
+
+        Doktor d = doktorBul(doktorNo);
+        return d != null && d.acilTedaviyeHazir();
+    }
+
+    void eskiOrnekKaydiDonustur(
+            AcilKayit k, String yeniNo,
+            String yeniSikayet, String yeniDoktor) {
+        if (kayitlar.stream().anyMatch(a ->
+                yeniNo.equals(a.getKayitNo()))) {
+            throw new IllegalArgumentException(
+                    "Kayit numarasi zaten kullaniliyor.");
+        }
+
+        k.eskiOrnekKaydiDonustur(
+                yeniNo, yeniSikayet, yeniDoktor);
+    }
+
     public void setDoktorBulucu(java.util.function.Function<String, Doktor> doktorBulucu) {
         this.doktorBulucu = java.util.Objects.requireNonNull(doktorBulucu);
     }
