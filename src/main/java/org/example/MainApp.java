@@ -1536,7 +1536,6 @@ public class MainApp extends Application {
                 kurulusHikayesiOlustur(),
                 tibbiBirimlerOlustur(),
                 saglikTeknolojileriOlustur(),
-                iletisimAlaniOlustur(),
                 footerOlustur()
         );
 
