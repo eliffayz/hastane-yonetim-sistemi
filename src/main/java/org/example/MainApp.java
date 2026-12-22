@@ -211,7 +211,9 @@ public class MainApp extends Application {
         // Acil servis, hasta yönetimi ve raporlar aynı veri kaynağını kullanır.
         sayfaKaydet("Acil Servis",
                 () -> new AcilServisView(
-                        ortakAcilServis, ortakHastane::getHastalar, this::ortakHastaEkleKaydet));
+                        ortakAcilServis,
+                        ortakHastane::getHastalar,
+                        this::ortakHastaEkleKaydet));
 
         sayfaKaydet("Hastane ve Raporlar", () -> {
 

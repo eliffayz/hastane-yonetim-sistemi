@@ -1,10 +1,22 @@
 package org.example;
 
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.geometry.Side;
+import javafx.print.PrinterJob;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.transform.Scale;
 import javafx.scene.chart.*;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.FileChooser;
+import java.io.FileInputStream;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.pdmodel.font.PDType0Font;
 
 import java.io.File;
 import java.io.IOException;
@@ -15,7 +27,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.time.LocalDate;
-import java.time.LocalTime;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.TreeMap;
 import java.time.DayOfWeek;
 import java.time.temporal.TemporalAdjusters;
 
@@ -31,11 +46,59 @@ public class RaporView extends VBox {
     private final Label iptalKayitSayisi = new Label();
 
     private final PieChart acilDurumGrafigi = new PieChart();
+    private final VBox kanAciklama = new VBox(8);
+    private final VBox acilAciklama = new VBox(8);
+    private final FlowPane yatakAciklama = new FlowPane(18, 10);
+    private final Label finansTahsilat = new Label("—");
+    private final Label finansBugun = new Label("—");
+    private final Label finansBekleyen = new Label("—");
+    private final Label finansIslemSayisi = new Label("—");
+
+    private final CategoryAxis finansTarihEkseni =
+            new CategoryAxis();
+
+    private final NumberAxis finansTutarEkseni =
+            new NumberAxis();
+
+    private final LineChart<String, Number> finansTrendGrafigi =
+            new LineChart<>(finansTarihEkseni, finansTutarEkseni);
+
+    private final PieChart finansYontemGrafigi =
+            new PieChart();
+
 
     private final Label hastaSayisi = new Label();
     private final Label yatakSayisi = new Label();
+    private final Label doluYatak = new Label();
+    private final Label bosYatak = new Label();
+    private final Label yatakDoluluk = new Label();
+    private final Label yatakHizmetDisi = new Label();
+
+    private final NumberAxis yatakSayiEkseni = new NumberAxis();
+    private final CategoryAxis yatakBirimEkseni = new CategoryAxis();
+
+    private final StackedBarChart<Number, String> yatakGrafigi =
+            new StackedBarChart<>(yatakSayiEkseni, yatakBirimEkseni);
     private final Label ortalamaYas = new Label();
     private final Label durum = new Label();
+    private final Label donemBilgisi = new Label();
+    private final Label bugunkuKayit = new Label();
+    private final Label enYogunAy = new Label();
+    private final VBox yasYuzdeAlani = new VBox(10);
+    private final Label tamamlanmaOrani = new Label();
+    private final CheckBox detayliCsv = new CheckBox("Acil kayıt detaylarını CSV’ye ekle");
+    private final CategoryAxis trendEkseni = new CategoryAxis();
+    private final NumberAxis trendSayiEkseni = new NumberAxis();
+    private final LineChart<String, Number> trendGrafigi =
+            new LineChart<>(trendEkseni, trendSayiEkseni);
+    private final CategoryAxis oncelikEkseni = new CategoryAxis();
+    private final NumberAxis oncelikSayiEkseni = new NumberAxis();
+    private final BarChart<String, Number> oncelikGrafigi =
+            new BarChart<>(oncelikEkseni, oncelikSayiEkseni);
+    private Map<String, Integer> trendVerileri = new LinkedHashMap<>();
+    private List<AcilKayit> aktifAcilKayitlar = List.of();
+    private static final String NAVY = "#103653";
+    private static final String GOLD = "#B18B45";
 
     private final CategoryAxis yasEkseni = new CategoryAxis();
     private final NumberAxis sayiEkseni = new NumberAxis();
@@ -60,8 +123,9 @@ public class RaporView extends VBox {
         this.hastane = hastane;
         this.acilServis = acilServis;
 
-        setSpacing(22);
-        setPadding(new Insets(24));
+        setSpacing(14);
+        setPadding(new Insets(16));
+        setMinWidth(0);
         setStyle("-fx-background-color: #F2F7FA;");
 
         ekranOlustur();
@@ -69,125 +133,569 @@ public class RaporView extends VBox {
     }
 
     private void ekranOlustur() {
-
-        Label baslik = etiket(
-                "Raporlar ve İstatistikler", "page-title");
-
-        Label aciklama = etiket(
-                "Hastane kayıtlarına dayalı istatistiksel analizler.",
-                "subtitle");
-
-        VBox baslikAlani = new VBox(6, baslik, aciklama);
-
-        Button yenile = buton("Raporu Yenile");
-
-        yenile.setOnAction(e -> {
-            yenile();
-            durum.setText("Rapor güncellendi.");
-        });
-
-        Button disaAktar = buton("CSV Dışa Aktar");
-
-        disaAktar.setOnAction(e -> raporDisaAktar());
-
-        HBox butonlar = new HBox(12, yenile, disaAktar);
-
-        HBox kartlar = new HBox(16);
-
-        kartlar.getChildren().addAll(
-                istatistikKarti("Toplam Hasta", hastaSayisi),
-                istatistikKarti("Yatak Kapasitesi", yatakSayisi),
-                istatistikKarti("Ortalama Yaş", ortalamaYas)
+        Label marka = new Label("DC MEDICA");
+        marka.setStyle(
+                "-fx-font-size: 15px; -fx-font-weight: bold;"
+                + "-fx-text-fill: #C1E0EE;"
         );
 
+        Label baslik = new Label("Raporlar ve İstatistikler");
+
+        baslik.setStyle(
+                "-fx-font-size: 34px; -fx-font-weight: bold;"
+                + "-fx-text-fill: white;"
+        );
+
+        Label altBaslik = new Label(
+                "Hasta, yatak kapasitesi ve acil servis analizleri"
+        );
+
+        altBaslik.setStyle(
+                "-fx-font-size: 15px;"
+                + "-fx-text-fill: #D6EBF4;"
+        );
+
+        VBox baslikAlani = new VBox(
+                9, marka, baslik, altBaslik
+        );
+
+        baslikAlani.setPadding(new Insets(25, 30, 25, 30));
+        baslikAlani.setStyle(
+                "-fx-background-color: linear-gradient(to right,"
+                + "#082F48, #166B93);"
+                + "-fx-background-radius: 15;"
+        );
+
+        VBox filtreKarti = filtreAlaniOlustur();
+        GridPane kartlar = kartIzgarasi(4,
+                istatistikKarti("Seçili Dönem Hasta", hastaSayisi,
+                        "Kayıt tarihine göre", "#0076A8"),
+
+                istatistikKarti("Ortalama Yaş", ortalamaYas,
+                        "Seçili hasta kayıtları", GOLD),
+
+                istatistikKarti("Bugünkü Kayıt", bugunkuKayit,
+                        "Tüm hastane, bugün", "#16805D"),
+
+                istatistikKarti("En Yoğun Ay", enYogunAy,
+                        "Seçili dönemde en fazla kayıt", "#087FA5")
+        );
         yasEkseni.setLabel("Yaş Grubu");
-        sayiEkseni.setLabel("Hasta Sayısı");
+        sayiEkseni.setLabel("Hasta sayısı");
+        cubukAyarla(yasGrafigi, sayiEkseni);
+        pastaAyarla(kanGrafigi);
 
-        yasGrafigi.setLegendVisible(false);
-        yasGrafigi.setAnimated(false);
-        yasGrafigi.setPrefHeight(320);
-        yasGrafigi.setMinWidth(0);
+        trendGrafigi.setLegendVisible(false);
+        trendGrafigi.setAnimated(false);
+        trendGrafigi.setCreateSymbols(true);
+        trendGrafigi.setPrefHeight(235);
+        trendGrafigi.setMinWidth(0);
+        trendSayiEkseni.setForceZeroInRange(true);
+        trendSayiEkseni.setMinorTickVisible(false);
+        trendSayiEkseni.setTickUnit(1);
+        trendSayiEkseni.setLabel("Hasta kaydı");
+        VBox trendKart = grafikKarti("Hasta Kayıt Trendi", "Kayıt tarihine göre hasta sayısındaki değişim", trendGrafigi);
 
-        kanGrafigi.setAnimated(false);
-        kanGrafigi.setPrefHeight(360);
-        kanGrafigi.setLabelsVisible(false);
-        kanGrafigi.setLegendVisible(true);
-        kanGrafigi.setLegendSide(javafx.geometry.Side.BOTTOM);
-        kanGrafigi.setMinWidth(0);
+        GridPane grafikler = kartIzgarasi(2,
+                grafikKarti("Hasta Yaş Dağılımı",
+                        "Yaş gruplarına göre hasta sayısı", yasGrafigi),
+                grafikKarti("Kan Grubu Dağılımı",
+                        "Kayıtlı kan grupları", kanGrafigi));
 
-        VBox yasKarti = new VBox(
-                12,
-                kartBasligi("Hasta Yaş Dağılımı"),
-                yasGrafigi
+
+        // ACİL SERVİS KARTLARI
+        HBox acilBaslik =
+                raporBolumBasligi("Acil Servis İstatistikleri");
+
+        GridPane acilKartlar = kartIzgarasi(3,
+                istatistikKarti("Toplam Acil Kayıt", acilKayitSayisi, "Seçili dönem", NAVY),
+                istatistikKarti("Bekleyen", bekleyenHastaSayisi, "Bekleyen kayıtlar", GOLD),
+                istatistikKarti("Tedavide", tedavidekiHastaSayisi, "Aktif tedavide", "#0076A8"),
+                istatistikKarti("Tamamlanan", tamamlananHastaSayisi, "Tedavi tamamlandı", "#16805D"),
+                istatistikKarti("İptal Edilen", iptalKayitSayisi, "İptal kayıtları", "#60788B"),
+                istatistikKarti("Tamamlanma Oranı", tamamlanmaOrani, "Tamamlanan / tüm acil kayıtlar", "#16805D")
         );
 
-        yasKarti.getStyleClass().add("card");
-        yasKarti.setMinWidth(0);
-        yasKarti.setMaxWidth(Double.MAX_VALUE);
+        pastaAyarla(acilDurumGrafigi);
 
-        VBox kanKarti = new VBox(
-                12,
-                kartBasligi("Kan Grubu Dağılımı"),
-                kanGrafigi
+        oncelikEkseni.setLabel("Öncelik");
+        oncelikSayiEkseni.setLabel("Kayıt sayısı");
+        cubukAyarla(oncelikGrafigi, oncelikSayiEkseni);
+
+        GridPane acilGrafikler = kartIzgarasi(2,
+                grafikKarti("Acil Servis Öncelik Dağılımı",
+                        "Kayıtların triyaj öncelikleri", oncelikGrafigi),
+                grafikKarti("Acil Servis Durum Dağılımı",
+                        "Mevcut kayıt durumları", acilDurumGrafigi)
         );
 
-        kanKarti.getStyleClass().add("card");
-        kanKarti.setMinWidth(0);
-        kanKarti.setMaxWidth(Double.MAX_VALUE);
-
-        HBox grafikler = new HBox(18, yasKarti, kanKarti);
-
-        HBox.setHgrow(yasKarti, Priority.ALWAYS);
-        HBox.setHgrow(kanKarti, Priority.ALWAYS);
-
-        Label acilBaslik = etiket(
-                "Acil Servis İstatistikleri", "page-title");
-
-        HBox acilKartlar1 = new HBox(16,
-                istatistikKarti("Toplam Acil Kayıt", acilKayitSayisi),
-                istatistikKarti("Bekleyen Hasta", bekleyenHastaSayisi),
-                istatistikKarti("Tedavideki Hasta", tedavidekiHastaSayisi)
+        // YATAK KAPASİTESİ KARTLARI
+        GridPane yatakKartlar = kartIzgarasi(4,
+                istatistikKarti("Dolu Yatak", doluYatak,
+                        "Güncel yatak durumu", NAVY),
+                istatistikKarti("Boş Yatak", bosYatak,
+                        "Atanabilir yataklar", "#16805D"),
+                istatistikKarti("Doluluk Oranı", yatakDoluluk,
+                        "Güncel kapasite kullanımı", GOLD),
+                istatistikKarti("Hizmet Dışı", yatakHizmetDisi,
+                        "Temizlik ve bakım", "#60788B")
         );
 
-        HBox acilKartlar2 = new HBox(16,
-                istatistikKarti("Tamamlanan Tedavi", tamamlananHastaSayisi),
-                istatistikKarti("İptal Edilen Kayıt", iptalKayitSayisi)
+        yatakGrafigi.setAnimated(false);
+        yatakGrafigi.setMinWidth(0);
+        yatakGrafigi.setLegendVisible(true);
+        yatakSayiEkseni.setLabel("Yatak sayısı");
+        yatakSayiEkseni.setForceZeroInRange(true);
+        yatakSayiEkseni.setMinorTickVisible(false);
+
+        VBox yatakAnalizi = grafikKarti(
+                "Birim Bazlı Yatak Kapasitesi",
+                "Güncel dolu ve boş yataklar — tarih filtresinden bağımsızdır.",
+                yatakGrafigi
         );
 
-        acilDurumGrafigi.setAnimated(false);
-        acilDurumGrafigi.setPrefHeight(340);
-        acilDurumGrafigi.setLegendVisible(true);
-
-        VBox acilGrafikKarti = new VBox(
-                12,
-                kartBasligi("Acil Servis Durum Dağılımı"),
-                acilDurumGrafigi
-        );
-
-        acilGrafikKarti.getStyleClass().add("card");
-
+        // BOŞ VERİ VE DURUM MESAJLARI
         bosVeri.setWrapText(true);
         bosVeri.getStyleClass().add("subtitle");
+        bosVeri.managedProperty().bind(bosVeri.visibleProperty());
+        bosVeri.visibleProperty().bind(
+                bosVeri.textProperty().isNotEmpty()
+        );
 
         durum.setWrapText(true);
+        durum.setStyle("-fx-text-fill: #103653; -fx-font-weight: bold;");
+        durum.setPadding(new Insets(6));
 
-        getChildren().addAll(
-                baslikAlani,
-                butonlar,
-                filtreAlaniOlustur(),
+        // 1. HASTA ANALİZLERİ
+
+        VBox yasYuzdeKarti = new VBox(
+                14,
+                kartBasligi("Yaş Grubu Oranları"),
+                yasYuzdeAlani
+        );
+
+        kartTasarimi(yasYuzdeKarti);
+
+        VBox hastaBolumu = new VBox(14,
+                raporBolumBasligi("Hasta İstatistikleri"),
                 kartlar,
                 bosVeri,
+                trendKart,
                 grafikler,
-                new Separator(),
+                yasYuzdeKarti
+        );
+
+
+        // 2. YATAK KAPASİTESİ
+        VBox yatakBolumu = new VBox(14,
+                raporBolumBasligi("Yatak ve Birim Kapasitesi"),
+                yatakKartlar,
+                yatakAnalizi
+        );
+
+        // 3. ACİL SERVİS
+        VBox acilBolumu = new VBox(14,
                 acilBaslik,
-                acilKartlar1,
-                acilKartlar2,
-                acilGrafikKarti,
+                acilKartlar,
+                acilGrafikler
+        );
+
+        // ANALİZ İÇERİĞİ
+        VBox analizIcerik = new VBox(14);
+        analizIcerik.setFillWidth(true);
+        analizIcerik.getChildren().setAll(hastaBolumu);
+
+        // SEKME BUTONLARI
+        Button hastaButon = new Button("Hasta Analizleri");
+        Button yatakButon = new Button("Yatak Kapasitesi");
+        Button acilButon = new Button("Acil Servis");
+        Button finansButon = new Button("Finans ve Gelirler");
+        VBox finansBolumu = finansBolumuOlustur();
+
+        List<Button> sekmeler = List.of(
+                hastaButon, yatakButon, acilButon, finansButon
+        );
+
+        for (Button b : sekmeler) {
+            b.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(b, Priority.ALWAYS);
+            sekmeStili(b, b == hastaButon);
+        }
+
+        HBox analizMenusu = new HBox(
+                10, hastaButon, yatakButon,
+                acilButon, finansButon
+        );
+
+        analizMenusu.setAlignment(Pos.CENTER);
+        analizMenusu.setPadding(new Insets(10));
+        analizMenusu.setStyle(
+                "-fx-background-color: white;" +
+                        "-fx-background-radius: 12;" +
+                        "-fx-border-color: #DCE7EE;" +
+                        "-fx-border-radius: 12;"
+        );
+
+        // SEKME GEÇİŞLERİ
+        hastaButon.setOnAction(e -> {
+            analizIcerik.getChildren().setAll(hastaBolumu);
+            sekmeleriGuncelle(sekmeler, hastaButon);
+        });
+
+        yatakButon.setOnAction(e -> {
+            analizIcerik.getChildren().setAll(yatakBolumu);
+            sekmeleriGuncelle(sekmeler, yatakButon);
+        });
+
+        finansButon.setOnAction(e -> {
+            analizIcerik.getChildren().setAll(finansBolumu);
+            sekmeleriGuncelle(sekmeler, finansButon);
+        });
+
+        // ANA EKRAN
+        getChildren().setAll(
+                baslikAlani,
+                filtreKarti,
+                analizMenusu,
+                analizIcerik,
                 durum
+        );
+
+    }
+
+    private VBox finansBolumuOlustur() {
+
+        GridPane finansKartlar = kartIzgarasi(4,
+
+                istatistikKarti(
+                        "Toplam Tahsilat",
+                        finansTahsilat,
+                        "Seçili dönemdeki demo ödemeler",
+                        NAVY
+                ),
+
+                istatistikKarti(
+                        "Bugünkü Gelir",
+                        finansBugun,
+                        "Bugünkü demo tahsilatlar",
+                        "#16805D"
+                ),
+
+                istatistikKarti(
+                        "Bekleyen Ödemeler",
+                        finansBekleyen,
+                        "Güncel hasta borçları",
+                        GOLD
+                ),
+
+                istatistikKarti(
+                        "Ödeme İşlemi",
+                        finansIslemSayisi,
+                        "Seçili dönemdeki işlem sayısı",
+                        "#087FA5"
+                )
+        );
+
+        finansTrendGrafigi.setAnimated(false);
+        finansTrendGrafigi.setLegendVisible(false);
+        finansTrendGrafigi.setCreateSymbols(true);
+
+        finansTarihEkseni.setLabel("Tarih");
+        finansTutarEkseni.setLabel("Tutar (TL)");
+        finansTutarEkseni.setForceZeroInRange(true);
+
+        finansTrendGrafigi.setTitle(
+                "Veri bağlantısı bekleniyor"
+        );
+
+        pastaAyarla(finansYontemGrafigi);
+
+        finansYontemGrafigi.setTitle(
+                "Veri bağlantısı bekleniyor"
+        );
+
+        GridPane finansGrafikler = kartIzgarasi(2,
+
+                grafikKarti(
+                        "Gelir Trendi",
+                        "Tarihe göre tahsil edilen tutarlar",
+                        finansTrendGrafigi
+                ),
+
+                grafikKarti(
+                        "Ödeme Yöntemleri",
+                        "Nakit, POS ve test kartı dağılımı",
+                        finansYontemGrafigi
+                )
+        );
+
+        Label bilgi = new Label(
+                "Vezne sistemiyle veri entegrasyonu bekleniyor."
+        );
+
+        bilgi.setWrapText(true);
+        bilgi.setMaxWidth(Double.MAX_VALUE);
+        bilgi.setPadding(new Insets(14));
+
+        bilgi.setStyle(
+                "-fx-background-color: #E1F1F7;" +
+                        "-fx-background-radius: 10;" +
+                        "-fx-text-fill: #103653;" +
+                        "-fx-font-weight: bold;"
+        );
+        Button finansCsv = ikincilButon("Finans CSV Raporu");
+        Button finansPdf = ikincilButon("Finans PDF / Yazdır");
+        System.out.println("Finans PDF butonuna basıldı!");
+        finansCsv.setOnAction(e -> finansCsvSablonuDisaAktar());
+        finansPdf.setOnAction(e -> finansRaporSablonuYazdir());
+
+        FlowPane finansIslemleri = new FlowPane(
+                10, 10, finansCsv, finansPdf
+        );
+
+        finansIslemleri.setAlignment(Pos.CENTER_LEFT);
+
+        return new VBox(
+                14,
+                raporBolumBasligi("Finans ve Gelir Analizleri"),
+                bilgi,
+                finansKartlar,
+                finansGrafikler,
+                finansIslemleri
         );
     }
 
-    private HBox filtreAlaniOlustur() {
+    private void sekmeStili(Button buton, boolean secili) {
+
+        if (secili) {
+            buton.setStyle(
+                    "-fx-background-color: #087FA5;" +
+                            "-fx-text-fill: white;" +
+                            "-fx-font-weight: bold;" +
+                            "-fx-background-radius: 10;" +
+                            "-fx-padding: 12 18;" +
+                            "-fx-cursor: hand;"
+            );
+        } else {
+            buton.setStyle(
+                    "-fx-background-color: #F2F7FA;" +
+                            "-fx-text-fill: #31566D;" +
+                            "-fx-font-weight: bold;" +
+                            "-fx-background-radius: 10;" +
+                            "-fx-padding: 12 18;" +
+                            "-fx-cursor: hand;"
+            );
+        }
+    }
+
+    private void sekmeleriGuncelle(
+            List<Button> sekmeler, Button secilen) {
+
+        for (Button buton : sekmeler) {
+            sekmeStili(buton, buton == secilen);
+        }
+    }
+
+    private HBox raporBolumBasligi(String metin) {
+
+        Region vurgu = new Region();
+
+        vurgu.setMinSize(5, 25);
+        vurgu.setMaxSize(5, 25);
+        vurgu.setPrefSize(5, 25);
+
+        vurgu.setStyle(
+                "-fx-background-color: #00A5B5;"
+                + "-fx-background-radius: 4;"
+        );
+
+        Label baslik = new Label(metin);
+
+        baslik.setStyle(
+                "-fx-font-size: 23px; -fx-font-weight: bold;"
+                + "-fx-text-fill: #103653;"
+        );
+
+        HBox alan = new HBox(12, vurgu, baslik);
+
+        alan.setAlignment(Pos.CENTER_LEFT);
+
+        return alan;
+    }
+
+    private GridPane kartIzgarasi(int sutunSayisi, Region... kartlar) {
+        GridPane alan = new GridPane();
+        alan.setHgap(14);
+        alan.setVgap(14);
+        Runnable genislikGuncelle = () -> {
+            int sutun = getWidth() > 0 && getWidth() < 760
+                    ? Math.min(sutunSayisi, getWidth() < 560 ? 1 : 2)
+                    : sutunSayisi;
+            if (alan.getColumnConstraints().size() == sutun && !alan.getChildren().isEmpty()) return;
+            alan.getChildren().clear();
+            alan.getColumnConstraints().clear();
+            for (int i=0; i<sutun; i++) {
+                ColumnConstraints c = new ColumnConstraints();
+                c.setPercentWidth(100.0 / sutun);
+                c.setMinWidth(0);
+                c.setHgrow(Priority.ALWAYS);
+                alan.getColumnConstraints().add(c);
+            }
+            for (int i=0; i<kartlar.length; i++) alan.add(kartlar[i], i%sutun, i/sutun);
+        };
+        genislikGuncelle.run();
+        widthProperty().addListener((obs, eski, yeni) -> genislikGuncelle.run());
+        return alan;
+    }
+
+
+
+
+    private VBox grafikKarti(
+            String baslik, String aciklama, Chart grafik) {
+
+        Label baslikEtiketi = kartBasligi(baslik);
+        Label alt = etiket(aciklama, "subtitle");
+
+        alt.setWrapText(true);
+
+        grafik.setPrefHeight(285);
+        grafik.setMinHeight(250);
+        grafik.setMinWidth(0);
+        grafik.setStyle("-fx-background-color: transparent;");
+
+        VBox kart = new VBox(10, baslikEtiketi, alt);
+
+        if (grafik == kanGrafigi || grafik == acilDurumGrafigi) {
+
+            grafik.setLegendVisible(false);
+
+            VBox aciklamaAlani = grafik == kanGrafigi
+                    ? kanAciklama : acilAciklama;
+
+            aciklamaAlani.setAlignment(Pos.CENTER_LEFT);
+            aciklamaAlani.setPrefWidth(150);
+            aciklamaAlani.setMinWidth(135);
+
+            grafik.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(grafik, Priority.ALWAYS);
+
+            HBox grafikAlani = new HBox(
+                    12, grafik, aciklamaAlani
+            );
+
+            grafikAlani.setAlignment(Pos.CENTER_LEFT);
+
+            kart.getChildren().add(grafikAlani);
+
+
+        } else if (grafik == yatakGrafigi) {
+
+            yatakGrafigi.setLegendVisible(false);
+
+            yatakAciklama.setAlignment(Pos.CENTER);
+            yatakAciklama.setPadding(new Insets(12));
+
+            yatakAciklama.setStyle(
+                    "-fx-background-color: #F2F7FA;" +
+                            "-fx-background-radius: 10;"
+            );
+
+            kart.getChildren().addAll(
+                    grafik, yatakAciklama
+            );
+
+            VBox.setVgrow(grafik, Priority.ALWAYS);
+
+        } else {
+
+            kart.getChildren().add(grafik);
+            VBox.setVgrow(grafik, Priority.ALWAYS);
+        }
+
+
+        kartTasarimi(kart);
+
+        return kart;
+    }
+
+
+
+
+
+    private void sutunDegeriEkle(
+            XYChart.Data<String, Number> veri, int sayi) {
+
+        java.util.function.Consumer<Node> etiketEkle = node -> {
+
+            if (node instanceof StackPane sutun) {
+
+                Label deger = new Label(String.valueOf(sayi));
+
+                deger.setStyle(
+                        "-fx-font-size: 12px;" +
+                                "-fx-font-weight: bold;" +
+                                "-fx-text-fill: #103653;"
+                );
+
+                deger.setMouseTransparent(true);
+
+                StackPane.setAlignment(deger, Pos.TOP_CENTER);
+                deger.setTranslateY(-20);
+
+                sutun.getChildren().add(deger);
+            }
+        };
+
+        veri.nodeProperty().addListener((obs, eski, yeni) -> {
+            if (yeni != null) {
+                etiketEkle.accept(yeni);
+            }
+        });
+
+        if (veri.getNode() != null) {
+            etiketEkle.accept(veri.getNode());
+        }
+    }
+
+    private void cubukAyarla(
+            BarChart<String, Number> grafik, NumberAxis eksen) {
+
+        grafik.setLegendVisible(false);
+        grafik.setAnimated(false);
+        grafik.setPrefHeight(285);
+        grafik.setMinHeight(250);
+        grafik.setMinWidth(0);
+        grafik.setCategoryGap(28);
+        grafik.setBarGap(8);
+        grafik.setStyle("-fx-background-color: transparent;");
+
+        eksen.setForceZeroInRange(true);
+        eksen.setMinorTickVisible(false);
+        eksen.setTickLabelFont(
+                javafx.scene.text.Font.font("Arial", 11)
+        );
+    }
+
+
+
+    private void pastaAyarla(PieChart grafik) {
+
+        grafik.setAnimated(false);
+        grafik.setPrefHeight(285);
+        grafik.setMinHeight(250);
+        grafik.setMinWidth(0);
+
+        grafik.setLegendVisible(true);
+        grafik.setLegendSide(Side.RIGHT);
+        grafik.setLabelsVisible(false);
+
+        grafik.setStyle("-fx-background-color: transparent;");
+    }
+
+
+
+    private VBox filtreAlaniOlustur() {
 
         donemSecimi.getItems().addAll(
                 "Tüm Zamanlar",
@@ -200,53 +708,132 @@ public class RaporView extends VBox {
 
         donemSecimi.setValue("Tüm Zamanlar");
         donemSecimi.setPrefWidth(190);
+        donemSecimi.setStyle(
+                "-fx-background-radius: 9;" +
+                        "-fx-border-radius: 9;" +
+                        "-fx-border-color: #DCE7EE;" +
+                        "-fx-background-color: #F8FBFD;"
+        );
 
         baslangicTarihi.setPromptText("Başlangıç tarihi");
         bitisTarihi.setPromptText("Bitiş tarihi");
 
-        baslangicTarihi.setPrefWidth(155);
-        bitisTarihi.setPrefWidth(155);
+        baslangicTarihi.setPrefWidth(165);
+        bitisTarihi.setPrefWidth(165);
+
         baslangicTarihi.setEditable(false);
         bitisTarihi.setEditable(false);
 
-        Button uygula = buton("Filtreyi Uygula");
+        String alanStili =
+                "-fx-background-radius: 9;" +
+                        "-fx-border-radius: 9;" +
+                        "-fx-border-color: #DCE7EE;" +
+                        "-fx-background-color: #F8FBFD;";
 
-        uygula.setOnAction(e -> {
-            try {
-                yenile();
-                durum.setText("Seçilen tarih aralığı uygulandı.");
-            } catch (IllegalArgumentException hata) {
-                new Alert(
-                        Alert.AlertType.WARNING,
-                        hata.getMessage()
-                ).showAndWait();
-            }
+        baslangicTarihi.setStyle(alanStili);
+        bitisTarihi.setStyle(alanStili);
+
+        Button uygula = buton("Filtreyi Uygula");
+        uygula.setOnAction(e -> filtreUygula());
+
+        Button temizle = ikincilButon("Temizle");
+        temizle.setOnAction(e -> {
+            donemSecimi.setValue("Tüm Zamanlar");
+            filtreUygula();
         });
 
+        Button yenile = ikincilButon("Raporu Yenile");
+        yenile.setOnAction(e -> {
+            yenile();
+            durum.setText("Uygulanan dönemin raporu güncellendi.");
+        });
+
+        Button csv = ikincilButon("CSV Dışa Aktar");
+        csv.setOnAction(e -> raporDisaAktar());
+
+        Button yazdir = ikincilButon("PDF / Yazdır");
+        yazdir.setOnAction(e -> raporYazdir());
+
         donemSecimi.valueProperty().addListener(
-                (observable, eskiDeger, yeniDeger) ->
-                        tarihSecicileriGuncelle()
+                (o, a, b) -> tarihSecicileriGuncelle()
         );
 
         tarihSecicileriGuncelle();
 
-        HBox alan = new HBox(
-                12,
-                new Label("Rapor Dönemi:"),
+        Label filtreBaslik = kartBasligi("Rapor Dönemi");
+
+        Label filtreAciklama = new Label(
+                "Raporlamak istediğiniz tarih aralığını seçerek verileri filtreleyin."
+        );
+
+        filtreAciklama.setWrapText(true);
+        filtreAciklama.setStyle(
+                "-fx-text-fill: #718797;" +
+                        "-fx-font-size: 12px;"
+        );
+
+        FlowPane secimler = new FlowPane(
+                10, 10,
                 donemSecimi,
                 baslangicTarihi,
                 bitisTarihi,
-                uygula
+                uygula,
+                temizle
         );
 
-        alan.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        alan.setPadding(new Insets(12));
-        alan.setStyle(
-                "-fx-background-color: white;"
-                + "-fx-background-radius: 12;"
+        secimler.setAlignment(Pos.CENTER_LEFT);
+
+        FlowPane islemler = new FlowPane(
+                10, 10,
+                yenile,
+                csv,
+                yazdir,
+                detayliCsv
         );
+
+        islemler.setAlignment(Pos.CENTER_LEFT);
+
+        donemBilgisi.setStyle(
+                "-fx-text-fill: #087FA5;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-font-size: 12px;"
+        );
+
+        donemBilgisi.setWrapText(true);
+        detayliCsv.setWrapText(true);
+
+        Label islemBaslik = new Label("Rapor İşlemleri");
+
+        islemBaslik.setStyle(
+                "-fx-text-fill: #103653;" +
+                        "-fx-font-size: 13px;" +
+                        "-fx-font-weight: bold;"
+        );
+
+        VBox alan = new VBox(
+                12,
+                filtreBaslik,
+                filtreAciklama,
+                secimler,
+                donemBilgisi,
+                new Separator(),
+                islemBaslik,
+                islemler
+        );
+
+        kartTasarimi(alan);
 
         return alan;
+    }
+
+    private void filtreUygula() {
+        try {
+            tarihAraliginiBelirle();
+            yenile();
+            durum.setText("Seçilen tarih aralığı uygulandı.");
+        } catch (IllegalArgumentException e) {
+            new Alert(Alert.AlertType.WARNING, e.getMessage()).showAndWait();
+        }
     }
 
     private void tarihSecicileriGuncelle() {
@@ -269,48 +856,50 @@ public class RaporView extends VBox {
         LocalDate bugun = LocalDate.now();
         String secim = donemSecimi.getValue();
 
-        filtreBaslangic = null;
-        filtreBitis = null;
+        LocalDate baslangic = null;
+        LocalDate bitis = null;
 
         if ("Günlük".equals(secim)) {
-            filtreBaslangic = bugun;
-            filtreBitis = bugun;
+            baslangic = bugun;
+            bitis = bugun;
 
         } else if ("Haftalık".equals(secim)) {
-            filtreBaslangic =
+            baslangic =
                     bugun.with(DayOfWeek.MONDAY);
-            filtreBitis =
+            bitis =
                     bugun.with(DayOfWeek.SUNDAY);
 
         } else if ("Aylık".equals(secim)) {
-            filtreBaslangic =
+            baslangic =
                     bugun.withDayOfMonth(1);
-            filtreBitis =
+            bitis =
                     bugun.with(TemporalAdjusters.lastDayOfMonth());
 
         } else if ("Yıllık".equals(secim)) {
-            filtreBaslangic =
+            baslangic =
                     bugun.withDayOfYear(1);
-            filtreBitis =
+            bitis =
                     bugun.with(TemporalAdjusters.lastDayOfYear());
 
         } else if ("Özel Tarih Aralığı".equals(secim)) {
 
-            filtreBaslangic = baslangicTarihi.getValue();
-            filtreBitis = bitisTarihi.getValue();
+            baslangic = baslangicTarihi.getValue();
+            bitis = bitisTarihi.getValue();
 
-            if (filtreBaslangic == null || filtreBitis == null) {
+            if (baslangic == null || bitis == null) {
                 throw new IllegalArgumentException(
                         "Başlangıç ve bitiş tarihlerini seçmelisiniz."
                 );
             }
 
-            if (filtreBaslangic.isAfter(filtreBitis)) {
+            if (baslangic.isAfter(bitis)) {
                 throw new IllegalArgumentException(
                         "Başlangıç tarihi bitiş tarihinden sonra olamaz."
                 );
             }
         }
+        filtreBaslangic = baslangic;
+        filtreBitis = bitis;
     }
 
     private boolean tarihAraliginda(LocalDate tarih) {
@@ -326,21 +915,24 @@ public class RaporView extends VBox {
     private List<AcilKayit> filtreliAcilKayitlar() {
 
         return acilServis.getKayitlar().stream()
-                .filter(kayit -> tarihAraliginda(
+                .filter(kayit -> kayit.getKayitZamani() != null && tarihAraliginda(
                         kayit.getKayitZamani().toLocalDate()))
                 .toList();
     }
 
     public void yenile() {
 
-        tarihAraliginiBelirle();
-
         filtreliHastalar = hastane.getHastalar().stream()
-                .filter(hasta -> tarihAraliginda(
+                .filter(hasta -> hasta.getKayitTarihi() != null && tarihAraliginda(
                         hasta.getKayitTarihi().toLocalDate()))
                 .toList();
 
         List<Hasta> hastalar = filtreliHastalar;
+        aktifAcilKayitlar = filtreliAcilKayitlar();
+        donemBilgisi.setText("Uygulanan dönem: " + secilenDonem());
+        bugunkuKayit.setText(String.valueOf(hastane.getHastalar().stream()
+                .filter(h -> h.getKayitTarihi() != null &&
+                        h.getKayitTarihi().toLocalDate().equals(LocalDate.now())).count()));
 
         hastaSayisi.setText(
                 String.valueOf(hastalar.size()));
@@ -360,7 +952,7 @@ public class RaporView extends VBox {
         );
 
         bosVeri.setText(hastalar.isEmpty()
-                ? "Henüz kayıtlı hasta bulunmuyor."
+                ? "Seçili dönemde hasta kaydı bulunamadı."
                 : "");
 
         yasGrafigi.getData().clear();
@@ -377,33 +969,304 @@ public class RaporView extends VBox {
                     (obs, eski, yeni) -> {
                         if (yeni != null) {
                             yeni.setStyle(
-                                    "-fx-bar-fill: #0076A8;");
+                                    "-fx-bar-fill: linear-gradient(to bottom, #20B6C5, #087FA5);"
+                            );
                         }
                     }
             );
-
+            sutunDegeriEkle(veri, sayi);
             seri.getData().add(veri);
         });
 
         yasGrafigi.getData().add(seri);
 
-        kanGrafigi.getData().clear();
 
-        kanDagilimi().forEach((grup, sayi) ->
-                kanGrafigi.getData().add(
-                        new PieChart.Data(grup, sayi)
-                )
+        kanGrafigi.getData().clear();
+        kanAciklama.getChildren().clear();
+
+        String[] kanRenkleri = {
+                "#087FA5",
+                "#20B6C5",
+                "#103653",
+                "#63A6C1",
+                "#B18B45",
+                "#7C91A3",
+                "#A9C7D5",
+                "#527D91"
+        };
+
+        int renkSirasi = 0;
+
+        for (Map.Entry<String, Integer> kayit
+                : kanDagilimi().entrySet()) {
+
+            String grup = kayit.getKey();
+            int sayi = kayit.getValue();
+
+            String renk = kanRenkleri[
+                    renkSirasi % kanRenkleri.length
+                    ];
+
+            renkSirasi++;
+
+            double yuzde = filtreliHastalar.isEmpty()
+                    ? 0
+                    : 100.0 * sayi / filtreliHastalar.size();
+
+            PieChart.Data veri = new PieChart.Data(grup, sayi);
+
+            veri.nodeProperty().addListener((obs, eski, yeni) -> {
+                if (yeni != null) {
+                    yeni.setStyle("-fx-pie-color: " + renk + ";");
+                }
+            });
+
+            kanGrafigi.getData().add(veri);
+
+            if (veri.getNode() != null) {
+                veri.getNode().setStyle(
+                        "-fx-pie-color: " + renk + ";"
+                );
+            }
+
+            Region renkKutusu = new Region();
+
+            renkKutusu.setMinSize(11, 11);
+            renkKutusu.setMaxSize(11, 11);
+
+            renkKutusu.setStyle(
+                    "-fx-background-color: " + renk + ";" +
+                            "-fx-background-radius: 3;"
+            );
+
+            Label bilgi = new Label(String.format(
+                    Locale.forLanguageTag("tr-TR"),
+                    "%s: %d hasta (%%%.1f)",
+                    grup, sayi, yuzde
+            ));
+
+            bilgi.setWrapText(true);
+
+            bilgi.setStyle(
+                    "-fx-font-size: 12px;" +
+                            "-fx-text-fill: #103653;"
+            );
+
+            HBox satir = new HBox(7, renkKutusu, bilgi);
+            satir.setAlignment(Pos.CENTER_LEFT);
+
+            kanAciklama.getChildren().add(satir);
+        }
+
+        kanGrafigi.setTitle(
+                filtreliHastalar.isEmpty()
+                        ? "Kayıt bulunamadı" : ""
         );
 
-        kanGrafigi.setVisible(!hastalar.isEmpty());
-        kanGrafigi.setManaged(!hastalar.isEmpty());
 
+        pastaAracIpuclari(kanGrafigi);
+
+        trendYenile();
+        enYogunAyiHesapla();
+        yasYuzdeleriniGuncelle();
+        yatakAnaliziniYenile();
         acilIstatistikleriniYenile();
+
+    }
+
+    private Map<String, int[]> birimYatakVerileri() {
+
+        Map<String, int[]> veriler = new LinkedHashMap<>();
+
+        int kapasite = hastane.getYatakKapasitesi();
+        int katSayisi = kapasite == 0 ? 0 : (kapasite - 1) / 50 + 1;
+
+        for (int kat = 1; kat <= katSayisi; kat++) {
+
+            String birim = switch (kat) {
+                case 1 -> "Genel Servis";
+                case 2 -> "Dahiliye";
+                case 3 -> "Cerrahi";
+                case 4 -> "Özel Odalar";
+                default -> "Ek Servis";
+            };
+
+            int bas = (kat - 1) * 50 + 1;
+            int bit = Math.min(kat * 50, kapasite);
+
+            int dolu = 0;
+            int temizlik = 0;
+            int bakim = 0;
+
+            for (int i = bas; i <= bit; i++) {
+                switch (hastane.getYatakDurumu(i)) {
+                    case DOLU -> dolu++;
+                    case TEMIZLIKTE -> temizlik++;
+                    case BAKIMDA -> bakim++;
+                    default -> {}
+                }
+            }
+
+            int bos = bit - bas + 1 - dolu - temizlik - bakim;
+
+            veriler.put(
+                    kat + ". Kat - " + birim,
+                    new int[]{dolu, bos, temizlik, bakim}
+            );
+        }
+
+        return veriler;
+    }
+
+    private void seriRenginiAyarla(
+            XYChart.Series<Number, String> seri,
+            String renk) {
+
+        for (XYChart.Data<Number, String> veri : seri.getData()) {
+
+            veri.nodeProperty().addListener((obs, eski, yeni) -> {
+                if (yeni != null) {
+                    yeni.setStyle("-fx-bar-fill: " + renk + ";");
+                }
+            });
+
+            if (veri.getNode() != null) {
+                veri.getNode().setStyle(
+                        "-fx-bar-fill: " + renk + ";"
+                );
+            }
+        }
+    }
+
+    private void yatakAnaliziniYenile() {
+
+        doluYatak.setText(
+                String.valueOf(hastane.getDoluYatakSayisi())
+        );
+
+        bosYatak.setText(
+                String.valueOf(hastane.getBosYatakSayisi())
+        );
+
+        yatakDoluluk.setText(String.format(
+                Locale.forLanguageTag("tr-TR"),
+                "%%%.1f",
+                hastane.getYatakDolulukOrani()
+        ));
+
+        yatakHizmetDisi.setText(String.valueOf(
+                hastane.getTemizlikYatakSayisi()
+                + hastane.getBakimYatakSayisi()
+        ));
+
+        yatakGrafigi.getData().clear();
+
+        XYChart.Series<Number, String> doluSeri = new XYChart.Series<>();
+        XYChart.Series<Number, String> bosSeri = new XYChart.Series<>();
+
+        doluSeri.setName("Dolu yatak");
+        bosSeri.setName("Boş yatak");
+
+        XYChart.Series<Number, String> temizlikSeri = new XYChart.Series<>();
+        XYChart.Series<Number, String> bakimSeri = new XYChart.Series<>();
+
+        temizlikSeri.setName("Temizlikte");
+        bakimSeri.setName("Bakımda");
+
+        Map<String, int[]> veriler = birimYatakVerileri();
+
+        veriler.forEach((birim, sayilar) -> {
+
+            doluSeri.getData().add(
+                    new XYChart.Data<>(sayilar[0], birim)
+            );
+
+            bosSeri.getData().add(
+                    new XYChart.Data<>(sayilar[1], birim)
+            );
+
+            temizlikSeri.getData().add(
+                    new XYChart.Data<>(sayilar[2], birim)
+            );
+
+            bakimSeri.getData().add(
+                    new XYChart.Data<>(sayilar[3], birim)
+            );
+        });
+
+        yatakGrafigi.setPrefHeight(
+                Math.max(300, veriler.size() * 65 + 80)
+        );
+        yatakGrafigi.setMinHeight(280);
+
+        yatakGrafigi.getData().addAll(doluSeri, bosSeri, temizlikSeri, bakimSeri);
+
+        seriRenginiAyarla(doluSeri, "#103653");
+        seriRenginiAyarla(bosSeri, "#20B6C5");
+        seriRenginiAyarla(temizlikSeri, "#B18B45");
+        seriRenginiAyarla(bakimSeri, "#8294A3");
+
+        yatakAciklama.getChildren().clear();
+
+        String[] yatakAdlari = {
+                "Dolu Yatak",
+                "Boş Yatak",
+                "Temizlikte",
+                "Bakımda"
+        };
+
+        String[] yatakRenkleri = {
+                "#103653",
+                "#20B6C5",
+                "#B18B45",
+                "#8294A3"
+        };
+
+        int[] yatakSayilari = {
+                hastane.getDoluYatakSayisi(),
+                hastane.getBosYatakSayisi(),
+                hastane.getTemizlikYatakSayisi(),
+                hastane.getBakimYatakSayisi()
+        };
+
+        for (int i = 0; i < yatakAdlari.length; i++) {
+
+            Region renkKutusu = new Region();
+
+            renkKutusu.setMinSize(13, 13);
+            renkKutusu.setMaxSize(13, 13);
+
+            renkKutusu.setStyle(
+                    "-fx-background-color: " + yatakRenkleri[i] + ";" +
+                            "-fx-background-radius: 3;"
+            );
+
+            Label bilgi = new Label(
+                    yatakAdlari[i] + ": " + yatakSayilari[i]
+            );
+
+            bilgi.setStyle(
+                    "-fx-font-size: 13px;" +
+                            "-fx-font-weight: bold;" +
+                            "-fx-text-fill: #103653;"
+            );
+
+            HBox satir = new HBox(8, renkKutusu, bilgi);
+            satir.setAlignment(Pos.CENTER_LEFT);
+
+            yatakAciklama.getChildren().add(satir);
+        }
+
+
+
+        yatakGrafigi.setTitle(
+                veriler.isEmpty() ? "Tanımlı yatak bulunamadı" : ""
+        );
     }
 
     private void acilIstatistikleriniYenile() {
 
-        List<AcilKayit> kayitlar = filtreliAcilKayitlar();
+        List<AcilKayit> kayitlar = aktifAcilKayitlar;
 
         int toplam = kayitlar.size();
         int bekleyen = (int) kayitlar.stream()
@@ -425,21 +1288,280 @@ public class RaporView extends VBox {
         tamamlananHastaSayisi.setText(String.valueOf(tamamlanan));
         iptalKayitSayisi.setText(String.valueOf(iptal));
 
-        acilDurumGrafigi.getData().clear();
+        tamamlanmaOrani.setText(toplam == 0 ? "—" : String.format(
+                Locale.forLanguageTag("tr-TR"), "%%%.1f", 100.0 * tamamlanan / toplam));
+        oncelikGrafigi.getData().clear();
+        XYChart.Series<String, Number> oncelikSeri = new XYChart.Series<>();
+        oncelikDagilimi().forEach((grup, sayi) -> {
+            XYChart.Data<String, Number> veri = new XYChart.Data<>(grup, sayi);
+            String renk = switch (grup) {
+                case "Kırmızı" -> "#D64550";
+                case "Sarı" -> "#E3B341";
+                case "Yeşil" -> "#239B78";
+                default -> "#60788B";
+            };
+            veri.nodeProperty().addListener((o,a,b) -> {
+                if (b != null) {
+                    b.setStyle("-fx-bar-fill: " + renk + ";");
+                    Tooltip.install(b, new Tooltip(grup + ": " + sayi));
+                }
+            });
+            sutunDegeriEkle(veri, sayi);
+            oncelikSeri.getData().add(veri);
+            oncelikSeri.getData().add(veri);
+        });
+        oncelikGrafigi.getData().add(oncelikSeri);
 
-        if (toplam == 0) {
-            acilDurumGrafigi.setTitle("Henüz acil servis kaydı yok");
-            return;
+        acilDurumGrafigi.getData().clear();
+        acilAciklama.getChildren().clear();
+
+        String[] durumAdlari = {
+                "Bekleyen",
+                "Tedavide",
+                "Tamamlanan",
+                "İptal Edilen"
+        };
+
+        int[] durumSayilari = {
+                bekleyen, tedavide, tamamlanan, iptal
+        };
+
+        String[] durumRenkleri = {
+                "#B18B45",
+                "#087FA5",
+                "#16805D",
+                "#8294A3"
+        };
+
+        acilDurumGrafigi.setTitle(
+                toplam == 0 ? "Henüz acil servis kaydı yok" : ""
+        );
+
+        for (int i = 0; i < durumAdlari.length; i++) {
+
+            String ad = durumAdlari[i];
+            int sayi = durumSayilari[i];
+            String renk = durumRenkleri[i];
+
+            double yuzde = toplam == 0
+                    ? 0 : 100.0 * sayi / toplam;
+
+            if (toplam > 0) {
+
+                PieChart.Data veri = new PieChart.Data(ad, sayi);
+
+                veri.nodeProperty().addListener((obs, eski, yeni) -> {
+                    if (yeni != null) {
+                        yeni.setStyle("-fx-pie-color: " + renk + ";");
+                    }
+                });
+
+                acilDurumGrafigi.getData().add(veri);
+
+                if (veri.getNode() != null) {
+                    veri.getNode().setStyle(
+                            "-fx-pie-color: " + renk + ";"
+                    );
+                }
+            }
+
+            Region renkKutusu = new Region();
+
+            renkKutusu.setMinSize(11, 11);
+            renkKutusu.setMaxSize(11, 11);
+
+            renkKutusu.setStyle(
+                    "-fx-background-color: " + renk + ";" +
+                            "-fx-background-radius: 3;"
+            );
+
+            Label bilgi = new Label(String.format(
+                    Locale.forLanguageTag("tr-TR"),
+                    "%s\n%d kayıt (%%%.1f)",
+                    ad, sayi, yuzde
+            ));
+
+            bilgi.setWrapText(true);
+            bilgi.setStyle(
+                    "-fx-font-size: 12px;" +
+                            "-fx-text-fill: #103653;"
+            );
+
+            HBox satir = new HBox(8, renkKutusu, bilgi);
+            satir.setAlignment(Pos.CENTER_LEFT);
+
+            acilAciklama.getChildren().add(satir);
         }
 
-        acilDurumGrafigi.setTitle("");
+        pastaAracIpuclari(acilDurumGrafigi);
 
-        acilDurumGrafigi.getData().addAll(
-                new PieChart.Data("Bekleyen", bekleyen),
-                new PieChart.Data("Tedavide", tedavide),
-                new PieChart.Data("Tamamlanan", tamamlanan),
-                new PieChart.Data("İptal Edilen", iptal)
+
+    }
+
+    private String secilenDonem() {
+        DateTimeFormatter f = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+        return filtreBaslangic == null ? "Tüm Zamanlar"
+                : filtreBaslangic.format(f) + " – " + filtreBitis.format(f);
+    }
+
+    private Map<String, Integer> oncelikDagilimi() {
+        Map<String, Integer> map = new LinkedHashMap<>();
+        map.put("Kırmızı", 0);
+        map.put("Sarı", 0);
+        map.put("Yeşil", 0);
+        for (AcilKayit k : aktifAcilKayitlar) {
+            String oncelik = k.getOncelik() == null ? "" : k.getOncelik().name();
+            String ad = switch (oncelik) {
+                case "KIRMIZI" -> "Kırmızı";
+                case "SARI" -> "Sarı";
+                case "YESIL" -> "Yeşil";
+                default -> "Belirtilmedi";
+            };
+            map.merge(ad, 1, Integer::sum);
+        }
+        return map;
+    }
+
+    private void yasYuzdeleriniGuncelle() {
+
+        yasYuzdeAlani.getChildren().clear();
+
+        int toplam = filtreliHastalar.size();
+
+        yasDagilimi().forEach((grup, sayi) -> {
+
+            double oran = toplam == 0
+                    ? 0 : (double) sayi / toplam;
+
+            Label grupAdi = new Label(grup + " yaş");
+
+            Label yuzde = new Label(
+                    String.format(
+                            Locale.forLanguageTag("tr-TR"),
+                            "%%%.1f", oran * 100
+                    )
+            );
+
+            grupAdi.setStyle(
+                    "-fx-text-fill: #526B7C;"
+            );
+
+            yuzde.setStyle(
+                    "-fx-text-fill: #103653;" +
+                            "-fx-font-weight: bold;"
+            );
+
+            Region bosluk = new Region();
+            HBox.setHgrow(bosluk, Priority.ALWAYS);
+
+            HBox satir = new HBox(10, grupAdi, bosluk, yuzde);
+            satir.setAlignment(Pos.CENTER_LEFT);
+
+            ProgressBar cubuk = new ProgressBar(oran);
+
+            cubuk.setMaxWidth(Double.MAX_VALUE);
+            cubuk.setPrefHeight(10);
+
+            cubuk.setStyle(
+                    "-fx-accent: #087FA5;"
+            );
+
+            yasYuzdeAlani.getChildren().addAll(
+                    satir, cubuk
+            );
+        });
+    }
+
+    private void enYogunAyiHesapla() {
+
+        Map<YearMonth, Integer> aylikKayitlar = new TreeMap<>();
+
+        for (Hasta hasta : filtreliHastalar) {
+
+            YearMonth ay = YearMonth.from(
+                    hasta.getKayitTarihi()
+            );
+
+            aylikKayitlar.merge(ay, 1, Integer::sum);
+        }
+
+        DateTimeFormatter format = DateTimeFormatter.ofPattern(
+                "MMMM yyyy", Locale.forLanguageTag("tr-TR")
         );
+
+        enYogunAy.setText(
+                aylikKayitlar.entrySet().stream()
+                        .max(Map.Entry.comparingByValue())
+                        .map(e -> e.getKey().format(format)
+                                + "\n" + e.getValue() + " hasta")
+                        .orElse("—")
+        );
+    }
+
+    private void trendYenile() {
+        trendVerileri = new LinkedHashMap<>();
+        trendGrafigi.getData().clear();
+        if (filtreliHastalar.isEmpty()) {
+            trendGrafigi.setTitle("Kayıt bulunamadı");
+            return;
+        }
+        trendGrafigi.setTitle("");
+        LocalDate bas = filtreBaslangic != null ? filtreBaslangic
+                : filtreliHastalar.stream().map(h -> h.getKayitTarihi().toLocalDate())
+                .min(LocalDate::compareTo).orElse(LocalDate.now());
+        LocalDate bit = filtreBitis != null ? filtreBitis
+                : filtreliHastalar.stream().map(h -> h.getKayitTarihi().toLocalDate())
+                .max(LocalDate::compareTo).orElse(bas);
+        long gun = ChronoUnit.DAYS.between(bas, bit);
+        boolean gunluk = gun <= 31;
+        boolean aylik = !gunluk && ChronoUnit.MONTHS.between(YearMonth.from(bas), YearMonth.from(bit)) <= 23;
+        DateTimeFormatter f = DateTimeFormatter.ofPattern(gunluk ? "dd.MM.yyyy" : aylik ? "MM.yyyy" : "yyyy");
+        Map<LocalDate, Integer> gruplar = new TreeMap<>();
+        for (Hasta h : filtreliHastalar) {
+            LocalDate d = h.getKayitTarihi().toLocalDate();
+            LocalDate anahtar = gunluk ? d : aylik ? d.withDayOfMonth(1) : d.withDayOfYear(1);
+            gruplar.merge(anahtar, 1, Integer::sum);
+        }
+        // Makul aralıklar için kayıt olmayan gün/ayları da sıfır olarak göster.
+        if (gunluk) {
+            for (LocalDate d=bas; !d.isAfter(bit); d=d.plusDays(1)) gruplar.putIfAbsent(d, 0);
+        } else if (aylik) {
+            for (LocalDate d=bas.withDayOfMonth(1); !d.isAfter(bit); d=d.plusMonths(1)) gruplar.putIfAbsent(d, 0);
+        } else if (bit.getYear() - bas.getYear() <= 30) {
+            for (LocalDate d=bas.withDayOfYear(1); !d.isAfter(bit); d=d.plusYears(1)) gruplar.putIfAbsent(d, 0);
+        }
+        trendEkseni.setLabel(gunluk ? "Gün" : aylik ? "Ay" : "Yıl");
+        trendEkseni.setTickLabelRotation(gruplar.size() > 10 ? -45 : 0);
+        XYChart.Series<String, Number> seri = new XYChart.Series<>();
+        gruplar.forEach((d,n) -> {
+            String tarih = d.format(f);
+            trendVerileri.put(tarih,n);
+            XYChart.Data<String, Number> veri = new XYChart.Data<>(tarih,n);
+            veri.nodeProperty().addListener((o,a,b) -> {
+                if (b != null) {
+                    b.setStyle("-fx-background-color: #0076A8, white;");
+                    Tooltip.install(b,new Tooltip(tarih + ": " + n));
+                }
+            });
+            seri.getData().add(veri);
+        });
+        seri.nodeProperty().addListener((o,a,b) -> {
+            if (b != null) b.setStyle("-fx-stroke: #0076A8; -fx-stroke-width: 3px;");
+        });
+        trendGrafigi.getData().add(seri);
+    }
+
+    private void pastaAracIpuclari(PieChart chart) {
+        for (int i=0; i<chart.getData().size(); i++) {
+            PieChart.Data veri = chart.getData().get(i);
+            // JavaFX'in legend rengiyle dilim renginin aynı kalması için varsayılan palet
+            // korunur; dilimler üzerine değer bilgisini ekle.
+            veri.nodeProperty().addListener((o,a,b) -> {
+                if (b != null) Tooltip.install(b,new Tooltip(veri.getName() + ": " + (int)veri.getPieValue()));
+            });
+            if (veri.getNode() != null)
+                Tooltip.install(veri.getNode(),new Tooltip(veri.getName() + ": " + (int)veri.getPieValue()));
+        }
     }
 
     private Map<String, Integer> yasDagilimi() {
@@ -494,7 +1616,7 @@ public class RaporView extends VBox {
     }
 
     private void raporDisaAktar() {
-
+        yenile();
         FileChooser secici = new FileChooser();
 
         secici.setTitle("Raporu Kaydet");
@@ -541,6 +1663,23 @@ public class RaporView extends VBox {
                 .append(hastane.getYatakKapasitesi())
                 .append("\n");
 
+        rapor.append("\nGüncel Yatak Durumu\n");
+        rapor.append("Dolu Yatak;").append(doluYatak.getText()).append("\n");
+        rapor.append("Boş Yatak;").append(bosYatak.getText()).append("\n");
+        rapor.append("Doluluk Oranı;").append(yatakDoluluk.getText()).append("\n");
+
+        rapor.append("Temizlikte;").append(hastane.getTemizlikYatakSayisi()).append("\n");
+        rapor.append("Bakımda;").append(hastane.getBakimYatakSayisi()).append("\n");
+        rapor.append("\nBirim;Dolu Yatak;Boş Yatak;Temizlikte;Bakımda\n");
+
+        birimYatakVerileri().forEach((birim, sayilar) ->
+                rapor.append(csvAlan(birim)).append(";")
+                        .append(sayilar[0]).append(";")
+                        .append(sayilar[1]).append(";")
+                        .append(sayilar[2]).append(";")
+                        .append(sayilar[3]).append("\n")
+        );
+
         double ortalamaYasDegeri = filtreliHastalar
                 .stream()
                 .mapToInt(Hasta::getYas)
@@ -564,12 +1703,15 @@ public class RaporView extends VBox {
         rapor.append("\nKan Grubu;Hasta Sayısı\n");
 
         kanDagilimi().forEach((grup, sayi) ->
-                rapor.append("\"")
-                        .append(grup.replace("\"", "\"\""))
-                        .append("\";")
+                rapor.append(csvAlan(grup))
+                        .append(";")
                         .append(sayi)
                         .append("\n"));
 
+        rapor.append("\nHasta Kayıt Trendi;Sayı\n");
+        trendVerileri.forEach((t,n) -> rapor.append(t).append(";").append(n).append("\n"));
+        rapor.append("\nAcil Servis Öncelik Dağılımı;Sayı\n");
+        oncelikDagilimi().forEach((t,n) -> rapor.append(t).append(";").append(n).append("\n"));
         rapor.append("\nAcil Servis İstatistikleri;Sayı\n");
 
         rapor.append("Toplam Acil Kayıt;")
@@ -594,26 +1736,29 @@ public class RaporView extends VBox {
                         .count())
                 .append("\n");
 
-        rapor.append("\\nAcil Servis Kayıt Detayları\\n");
+        rapor.append("Tamamlanma Oranı;").append(tamamlanmaOrani.getText()).append("\n");
+        if (detayliCsv.isSelected()) {
+        rapor.append("\nAcil Servis Kayıt Detayları\n");
         rapor.append("Kayıt No;Hasta No;Hasta Adı Soyadı;")
-                .append("Şikayet;Öncelik;Durum;Kayıt Tarihi\\n");
+                .append("Şikayet;Öncelik;Durum;Kayıt Tarihi\n");
 
         java.time.format.DateTimeFormatter tarihFormat =
                 java.time.format.DateTimeFormatter
                         .ofPattern("dd.MM.yyyy HH:mm");
 
-        for (AcilKayit kayit : filtreliAcilKayitlar()) {
+        for (AcilKayit kayit : aktifAcilKayitlar) {
 
             Hasta hasta = kayit.getHasta();
 
             rapor.append(csvAlan(kayit.getKayitNo())).append(";")
-                    .append(csvAlan(hasta.getHastaNo())).append(";")
-                    .append(csvAlan(hasta.getAdSoyad())).append(";")
+                    .append(csvAlan(hasta == null ? "" : hasta.getHastaNo())).append(";")
+                    .append(csvAlan(hasta == null ? "" : hasta.getAdSoyad())).append(";")
                     .append(csvAlan(kayit.getSikayet())).append(";")
                     .append(kayit.getOncelik()).append(";")
                     .append(kayit.getDurum()).append(";")
                     .append(kayit.getKayitZamani().format(tarihFormat))
-                    .append("\\n");
+                    .append("\n");
+        }
         }
 
         try {
@@ -631,29 +1776,247 @@ public class RaporView extends VBox {
             durum.setText("Rapor kaydedilemedi: " + e.getMessage());
         }
     }
+    private void finansCsvSablonuDisaAktar() {
+        // CSV kodumuz
+    }
 
+    private void finansRaporSablonuYazdir() {
+
+        FileChooser secici = new FileChooser();
+        secici.setTitle("Finans Raporunu PDF Olarak Kaydet");
+        secici.setInitialFileName("DC_MEDICA_Finans_Raporu.pdf");
+
+        secici.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("PDF Dosyası", "*.pdf")
+        );
+
+        File dosya = secici.showSaveDialog(getScene().getWindow());
+
+        if (dosya == null) return;
+
+        try (PDDocument document = new PDDocument()) {
+
+            PDPage sayfa = new PDPage(PDRectangle.A4);
+            document.addPage(sayfa);
+
+            // Mac Türkçe karakter destekli yazı tipi
+            PDType0Font font = PDType0Font.load(
+                    document,
+                    new FileInputStream(
+                            "/System/Library/Fonts/Supplemental/Arial.ttf"
+                    )
+            );
+
+            try (PDPageContentStream icerik =
+                         new PDPageContentStream(document, sayfa)) {
+
+                float y = 780;
+
+                icerik.beginText();
+                icerik.setFont(font, 22);
+                icerik.newLineAtOffset(55, y);
+                icerik.showText("DC MEDICA");
+                icerik.endText();
+
+                y -= 35;
+
+                icerik.beginText();
+                icerik.setFont(font, 15);
+                icerik.newLineAtOffset(55, y);
+                icerik.showText("FINANS VE GELIR RAPORU");
+                icerik.endText();
+
+                y -= 35;
+
+                String[] satirlar = {
+                        "Rapor Tarihi: " + LocalDate.now(),
+                        "Rapor Donemi: " + secilenDonem(),
+                        "",
+                        "TOPLAM TAHSILAT: Veri bekleniyor",
+                        "BUGUNKU GELIR: Veri bekleniyor",
+                        "BEKLEYEN ODEMELER: Veri bekleniyor",
+                        "ODEME ISLEMI: Veri bekleniyor",
+                        "",
+                        "GELIR TRENDI",
+                        "Odeme verisi entegrasyonu bekleniyor.",
+                        "",
+                        "ODEME YONTEMLERI",
+                        "Nakit / POS / Kart verileri bekleniyor.",
+                        "",
+                        "Bu belge finans raporu taslagidir."
+                };
+
+                for (String satir : satirlar) {
+
+                    icerik.beginText();
+                    icerik.setFont(font, 11);
+                    icerik.newLineAtOffset(55, y);
+                    icerik.showText(satir);
+                    icerik.endText();
+
+                    y -= 23;
+                }
+            }
+
+            document.save(dosya);
+
+            durum.setText("Finans PDF raporu başarıyla oluşturuldu.");
+
+            new Alert(
+                    Alert.AlertType.INFORMATION,
+                    "Finans PDF raporu kaydedildi."
+            ).showAndWait();
+
+        } catch (Exception ex) {
+
+            durum.setText("PDF oluşturulamadı: " + ex.getMessage());
+
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    "PDF oluşturulamadı:\n" + ex.getMessage()
+            ).showAndWait();
+        }
+    }
     private String csvAlan(String deger) {
         if (deger == null) {
             return "\"\"";
         }
 
+        if (deger.stripLeading().matches("(?s)^[=+@-].*")) deger = "'" + deger;
         return "\"" + deger.replace("\"", "\"\"") + "\"";
     }
 
-    private VBox istatistikKarti(String baslik, Label deger) {
+    // Yazdırma penceresinde işletim sisteminin PDF olarak kaydet seçeneği kullanılabilir.
+    private void raporYazdir() {
+        yenile();
+        PrinterJob job = PrinterJob.createPrinterJob();
+        if (job == null) {
+            new Alert(
+                    Alert.AlertType.ERROR,
+                    "Yazdırma hizmeti bulunamadı. Mac yazıcı ayarlarını kontrol edin."
+            ).showAndWait();
+            return;
+        }
+        if (job == null) {
+            durum.setText("Yazdırma hizmeti bulunamadı.");
+            return;
+        }
+        if (!job.showPrintDialog(getScene().getWindow())) {
+            job.cancelJob();
+            return;
+        }
+        Label baslik = new Label("DC MEDICA  |  Hastane Raporu");
+        baslik.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #103653;");
+        VBox sayfa = new VBox(9, baslik, new Separator(),
+                new Label("Rapor tarihi: " + LocalDate.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))),
+                new Label("Dönem: " + secilenDonem()),
+                new Label("Hasta sayısı: " + hastaSayisi.getText() + "     Yatak kapasitesi: " + yatakSayisi.getText()),
+                new Label("Ortalama yaş: " + ortalamaYas.getText()),
+                new Label("GÜNCEL YATAK DURUMU"),
+                new Label("Dolu: " + doluYatak.getText()
+                        + "  Boş: " + bosYatak.getText()
+                        + "  Doluluk: " + yatakDoluluk.getText()),
+                new Label("Temizlikte: " + hastane.getTemizlikYatakSayisi()
+                        + "  Bakımda: " + hastane.getBakimYatakSayisi()),
+                new Label("YAŞ DAĞILIMI"), new Label(ozetSatiri(yasDagilimi())),
+                new Label("KAN GRUBU DAĞILIMI"), new Label(ozetSatiri(kanDagilimi())),
+                new Label("ACİL SERVİS"), new Label("Toplam: " + acilKayitSayisi.getText()
+                        + "   Bekleyen: " + bekleyenHastaSayisi.getText()
+                        + "   Tedavide: " + tedavidekiHastaSayisi.getText()),
+                new Label("Tamamlanan: " + tamamlananHastaSayisi.getText() + "   İptal: " + iptalKayitSayisi.getText()),
+                new Label("Tamamlanma oranı: " + tamamlanmaOrani.getText()),
+                new Label("Öncelik: " + ozetSatiri(oncelikDagilimi())));
+        sayfa.setPadding(new Insets(22));
+        sayfa.setStyle("-fx-background-color: white; -fx-font-size: 12px;");
+        double w = job.getJobSettings().getPageLayout().getPrintableWidth();
+        double h = job.getJobSettings().getPageLayout().getPrintableHeight();
+        sayfa.setPrefWidth(w);
+        sayfa.setPrefHeight(Region.USE_COMPUTED_SIZE);
+        for (Node n : sayfa.getChildren()) if (n instanceof Label l) l.setWrapText(true);
+        new Scene(sayfa);
+        sayfa.applyCss();
+        sayfa.autosize();
+        sayfa.layout();
+        double oran = Math.min(1, h / Math.max(1,sayfa.getHeight()));
+        sayfa.getTransforms().add(new Scale(oran, oran));
+        if (job.printPage(sayfa)) {
+            job.endJob();
+            durum.setText("Rapor yazdırma hizmetine gönderildi.");
+        } else {
+            job.cancelJob();
+            durum.setText("Rapor yazdırılamadı.");
+        }
+    }
 
-        deger.getStyleClass().add("card-value");
+    private String ozetSatiri(Map<String,Integer> map) {
+        return map.entrySet().stream().map(e -> e.getKey() + ": " + e.getValue())
+                .collect(java.util.stream.Collectors.joining("   |   "));
+    }
 
-        VBox kart = new VBox(
-                12, etiket(baslik, "card-title"), deger);
 
-        kart.getStyleClass().add("card");
+    private VBox istatistikKarti(
+            String baslik, Label deger, String aciklama, String renk) {
+
+        Label etiket = new Label(baslik);
+        etiket.setWrapText(true);
+        etiket.setStyle(
+                "-fx-font-size: 13px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: #526B7C;"
+        );
+
+        deger.setStyle(
+                "-fx-font-size: 31px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: #103653;"
+        );
+        deger.setWrapText(true);
+
+        Label alt = new Label(aciklama);
+        alt.setWrapText(true);
+        alt.setStyle(
+                "-fx-font-size: 11px;" +
+                        "-fx-text-fill: #78909F;"
+        );
+
+        VBox kart = new VBox(9, etiket, deger, alt);
+
         kart.setMinWidth(0);
         kart.setMaxWidth(Double.MAX_VALUE);
+        kart.setMinHeight(120);
 
-        HBox.setHgrow(kart, Priority.ALWAYS);
+        kart.setStyle(
+                "-fx-background-color: white;" +
+                        "-fx-background-radius: 16;" +
+                        "-fx-border-color: " + renk + ";" +
+                        "-fx-border-width: 0 0 0 4;" +
+                        "-fx-border-radius: 16;" +
+                        "-fx-padding: 18;" +
+                        "-fx-effect: dropshadow(gaussian, " +
+                        "rgba(16,54,83,0.09), 12, 0, 0, 3);"
+        );
 
         return kart;
+    }
+
+
+
+    private void kartTasarimi(VBox kart) {
+
+        kart.getStyleClass().add("card");
+
+        kart.setStyle(
+                "-fx-background-color: white;" +
+                        "-fx-background-radius: 17;" +
+                        "-fx-border-color: #E0EAF0;" +
+                        "-fx-border-radius: 17;" +
+                        "-fx-padding: 20;" +
+                        "-fx-effect: dropshadow(gaussian, " +
+                        "rgba(16,54,83,0.07), 12, 0, 0, 3);"
+        );
+
+        kart.setMinWidth(0);
+        kart.setMaxWidth(Double.MAX_VALUE);
     }
 
     private Label kartBasligi(String metin) {
@@ -680,7 +2043,16 @@ public class RaporView extends VBox {
 
         Button button = new Button(metin);
         button.getStyleClass().add("primary-button");
-
+        button.setStyle("-fx-background-color: #103653; -fx-text-fill: white;"
+                + "-fx-font-weight: bold; -fx-background-radius: 9; -fx-padding: 10 14;"
+                + "-fx-cursor: hand;");
         return button;
+    }
+    private Button ikincilButon(String metin) {
+        Button b = buton(metin);
+        b.setStyle("-fx-background-color: white; -fx-border-color: #B18B45;"
+                + "-fx-border-radius: 9; -fx-background-radius: 9; -fx-text-fill: #79591C;"
+                + "-fx-padding: 9 13; -fx-font-weight: bold; -fx-cursor: hand;");
+        return b;
     }
 }
