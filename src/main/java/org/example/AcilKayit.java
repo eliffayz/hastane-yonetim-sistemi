@@ -63,10 +63,12 @@ public class AcilKayit {
         setOncelik(oncelik);
 
         this.durum = Durum.BEKLIYOR;
-        this.kayitZamani = java.util.Objects.requireNonNull(kayitZamani, "Kabul zamanı zorunludur.");
-        if (kayitZamani.isAfter(java.time.LocalDateTime.now()))
+        this.kayitZamani = java.util.Objects.requireNonNull(
+                kayitZamani, "Kabul zamanı zorunludur.");
+
+        if (kayitZamani.isAfter(LocalDateTime.now()))
             throw new IllegalArgumentException("Kabul zamanı gelecekte olamaz.");
-        islemGecmisi.add(kayitZamani.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss"))
+        islemGecmisi.add(kayitZamani.format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss"))
                 + " · Acil kayıt oluşturuldu.");
     }
 
@@ -232,8 +234,8 @@ public class AcilKayit {
     public String getSevkHedefi() { return sevkHedefi; }
 
     private void gecmiseEkle(String islem) {
-        islemGecmisi.add(java.time.LocalDateTime.now().format(
-                java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss"))
+        islemGecmisi.add(LocalDateTime.now().format(
+                DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss"))
                 + " · " + islem);
     }
 

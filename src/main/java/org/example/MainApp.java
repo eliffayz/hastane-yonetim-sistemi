@@ -309,8 +309,51 @@ public class MainApp extends Application {
         // Kopya liste, ortak Hasta nesnelerini kullanır; yeni demo hasta oluşturmaz.
         personelPaneli.setHastaKaynak(
                 FXCollections.observableArrayList(ortakHastane.getHastalar()));
+        personelPaneli.setRandevuKaynak(this::doktorRandevulariniGetir);
         personelPaneli.ortakDoktorDurumunuYenile();
         return personelPaneli;
+    }
+
+    // Her takvim sorgusunda güncel ortak hasta kayıtlarını salt okunur kullan.
+    private java.util.List<PersonelPaneli.TakvimRandevusu> doktorRandevulariniGetir(
+            Doktor doktor, java.time.LocalDate tarih) {
+        java.util.List<PersonelPaneli.TakvimRandevusu> sonuc = new java.util.ArrayList<>();
+        if (doktor == null || tarih == null) return sonuc;
+
+        String adSoyad = doktor.getAdSoyad().strip();
+        String sabitDoktorAdi = "Dr. " + adSoyad;
+        String numaraliAd = sabitDoktorAdi + " (" + doktor.getPersonelNo() + ")";
+        // Hasta Yönetimi aynı adlı doktorları personel numarasıyla ayırır.
+        long ayniAdSayisi = personelPaneli.getKayitlar().stream()
+                .filter(Doktor.class::isInstance)
+                .map(Doktor.class::cast)
+                .filter(d -> adSoyad.equalsIgnoreCase(d.getAdSoyad().strip()))
+                .count();
+
+        for (Hasta hasta : ortakHastane.getHastalar()) {
+            java.util.Map<String, String> bilgiler = hasta.getHastaYonetimBilgileri();
+            String kayitliDoktor = java.util.Objects.toString(bilgiler.get("doktor"), "").strip();
+            boolean ayniDoktor = numaraliAd.equalsIgnoreCase(kayitliDoktor)
+                    || (ayniAdSayisi == 1 && (sabitDoktorAdi.equalsIgnoreCase(kayitliDoktor)
+                    || adSoyad.equalsIgnoreCase(kayitliDoktor)
+                    || doktor.getDoktorUnvani().strip().equalsIgnoreCase(kayitliDoktor)));
+
+            String randevuTarihi = java.util.Objects.toString(bilgiler.get("randevuTarihi"), "");
+            String randevuSaati = java.util.Objects.toString(bilgiler.get("randevuSaati"), "").strip();
+            if (!ayniDoktor || !tarih.toString().equals(randevuTarihi)
+                    || randevuSaati.isBlank()) continue;
+
+            try {
+                java.time.LocalTime saat = java.time.LocalTime.parse(randevuSaati);
+                String sikayet = java.util.Objects.toString(hasta.getHastalikBilgisi(), "").strip();
+                sonuc.add(new PersonelPaneli.TakvimRandevusu(saat, hasta.getAdSoyad(),
+                        sikayet.isBlank() ? "Şikâyet belirtilmemiş." : sikayet));
+            } catch (java.time.format.DateTimeParseException e) {
+                System.err.println("Geçersiz randevu saati: " + hasta.getHastaNo());
+            }
+        }
+        sonuc.sort(java.util.Comparator.comparing(PersonelPaneli.TakvimRandevusu::saat));
+        return sonuc;
     }
 
     private void ortakHastaEkleKaydet(Hasta hasta) {
