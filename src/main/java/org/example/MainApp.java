@@ -283,11 +283,8 @@ public class MainApp extends Application {
 
                 // Sekme değişmese bile menüye geri dönünce ortak verileri yeniden oku.
                 hastaneSayfasiYenile = () -> {
-                    if (raporTab.isSelected()) {
-                        raporEkrani.yenile();
-                    } else {
-                        hastaneEkrani.bilgileriYenile();
-                    }
+                    hastaneEkrani.bilgileriYenile();
+                    raporEkrani.yenile();
                 };
             }
 
