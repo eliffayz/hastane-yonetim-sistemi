@@ -366,6 +366,15 @@ public class AcilServis {
     }
 
     // Sevk hedefiyle birlikte kayıt üzerinde sevk işlemi yapar.
+    public void sevkEt(String kayitNo, String hedef, String doktorNo) {
+        Doktor hedefDoktor = doktorBul(doktorNo);
+        if (hedefDoktor == null || !hedef.equalsIgnoreCase(hedefDoktor.getUzmanlikAlani()))
+            throw new IllegalArgumentException("Sevk için geçerli bir klinik doktoru seçiniz.");
+        AcilKayit kayit = cikisKaydiBul(kayitNo);
+        sevkEt(kayitNo, hedef);
+        kayit.sevkDoktorunuKaydet(doktorNo, hedefDoktor.getAdSoyad());
+    }
+
     public void sevkEt(String kayitNo, String hedef) {
         AcilKayit k = cikisKaydiBul(kayitNo);
 

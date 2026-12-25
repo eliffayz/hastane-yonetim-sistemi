@@ -61,6 +61,12 @@ public class HastaYonetimTasarimi extends ScrollPane {
     private final Hastane ortakHastane;
     private final DosyaYonetimi ortakDosya;
     private final java.util.function.Predicate<String> acilKaydiVar;
+    private AcilServis ortakAcilServis;
+    public HastaYonetimTasarimi sevkKaynagi(AcilServis servis) {
+        ortakAcilServis = servis;
+        listeyiYenile();
+        return this;
+    }
 
     private final VBox anaAlan = new VBox(28);
     private final VBox hastaListesi = new VBox(7);
@@ -367,6 +373,7 @@ public class HastaYonetimTasarimi extends ScrollPane {
                         "acil-v5-gecmis.jpg", () -> kaynagaGit(HastaKaynagi.ACIL)),
                 new IslemKarti("Yatan Hastalar (" + yatanHastaSayisi() + ")",
                         "hasta-tedavi.jpg", () -> kaynagaGit(HastaKaynagi.YATAN)),
+                new IslemKarti("Sevk İşlemleri", "acil-v5-gecmis.jpg", this::sevkIslemleri),
                 new IslemKarti("Randevu Yönetimi", "hasta-randevu.jpg", this::randevuYonetimi),
                 new IslemKarti("Hasta Geçmişi", "hasta-gecmis.jpg", () -> {
                     if (seciliHasta != null && gecmisPaneli != null) {
@@ -502,12 +509,58 @@ public class HastaYonetimTasarimi extends ScrollPane {
         Platform.runLater(() -> alanaKaydir(hastalarBolumu));
     }
 
+    // En son iptal edilmemiş acil başvurunun gerçek triaj bilgisi.
+    private AcilKayit.Oncelik acilAlan(HastaKart hasta) {
+        if (ortakAcilServis == null) return null;
+        return ortakAcilServis.getKayitlar().stream()
+                .filter(k -> hasta.hastaNo.equalsIgnoreCase(k.getHasta().getHastaNo()))
+                .filter(k -> k.getDurum() != AcilKayit.Durum.IPTAL)
+                .max(java.util.Comparator.comparing(AcilKayit::getKayitZamani))
+                .map(AcilKayit::getOncelik).orElse(null);
+    }
+
+    private String gorunenDoktor(HastaKart hasta) {
+        if (!acilHastaMi(hasta) || ortakAcilServis == null || ortakPersonel == null) return hasta.doktor;
+        return ortakAcilServis.getKayitlar().stream()
+                .filter(k -> hasta.hastaNo.equalsIgnoreCase(k.getHasta().getHastaNo()))
+                .filter(k -> k.getDurum() != AcilKayit.Durum.IPTAL)
+                .max(java.util.Comparator.comparing(AcilKayit::getKayitZamani))
+                .map(k -> ortakPersonel.getKayitlar().stream()
+                        .filter(Doktor.class::isInstance).map(Doktor.class::cast)
+                        .filter(d -> d.getPersonelNo().equalsIgnoreCase(k.getDoktorNo()))
+                        .map(Doktor::getAdSoyad).findFirst().orElse("Atanmamış"))
+                .orElse(hasta.doktor);
+    }
+
+    private String gorunenBolum(HastaKart hasta) {
+        if (!acilHastaMi(hasta)) return hasta.bolum;
+        AcilKayit.Oncelik alan = acilAlan(hasta);
+        if (alan == null) return "Acil Servis";
+        return "Acil Servis – " + switch (alan) {
+            case KIRMIZI -> "Kırmızı Alan";
+            case SARI -> "Sarı Alan";
+            case YESIL -> "Yeşil Alan";
+        };
+    }
+
     private Label kaynakEtiketi(HastaKart hasta) {
         boolean acil = acilHastaMi(hasta);
-        Label etiket = new Label(acil ? "Acil Servis Kaydı" : "Poliklinik");
+        AcilKayit.Oncelik alan = acil ? acilAlan(hasta) : null;
+        Label etiket = new Label(acil ? gorunenBolum(hasta) : "Poliklinik");
         String renk = acil ? "#B62E45" : "#076F72";
-        etiket.setGraphic(ikon(acil ? "ambulance" : "stethoscope", 13, renk));
-        etiket.setStyle("-fx-background-color:" + (acil ? "#FCE8EB" : "#E5F2F1")
+        String arka = acil ? "#FCE8EB" : "#E5F2F1";
+        if (alan != null) {
+            switch (alan) {
+                case KIRMIZI -> { renk = "#B91C1C"; arka = "#FEE2E2"; }
+                case SARI -> { renk = "#854D0E"; arka = "#FEF3C7"; }
+                case YESIL -> { renk = "#166534"; arka = "#DCFCE7"; }
+            }
+            etiket.setGraphic(new javafx.scene.shape.Circle(4.5, javafx.scene.paint.Color.web(renk)));
+        } else {
+            etiket.setGraphic(ikon(acil ? "ambulance" : "stethoscope", 13, renk));
+        }
+        etiket.setWrapText(true);
+        etiket.setStyle("-fx-background-color:" + arka
                 + ";-fx-text-fill:" + renk
                 + ";-fx-background-radius:16;-fx-padding:5 9;-fx-font-size:11px;-fx-font-weight:bold;");
         return etiket;
@@ -534,7 +587,7 @@ public class HastaYonetimTasarimi extends ScrollPane {
         String durum = filtre.getValue();
         List<HastaKart> sonuc = hastalar.stream().filter(hasta -> {
             boolean aramaUygun = (hasta.adSoyad + " " + hasta.hastaNo + " " + hastaNoGoster(hasta.hastaNo)
-                    + " " + hasta.bolum).toLowerCase(TR).contains(metin);
+                    + " " + hasta.bolum + " " + gorunenBolum(hasta)).toLowerCase(TR).contains(metin);
             boolean filtreUygun = TUMU.equals(durum)
                     || (BUGUN.equals(durum) && hasta.bugunRandevusuVar())
                     || hasta.durum.equals(durum);
@@ -546,6 +599,23 @@ public class HastaYonetimTasarimi extends ScrollPane {
             };
             return aramaUygun && filtreUygun && kaynakUygun;
         }).toList();
+
+        // Tüm hastalarda iki kaynağı dengeli dağıt; kayıt sırası ve dosya değişmez.
+        if (hastaKaynagi == HastaKaynagi.TUM) {
+            List<HastaKart> acil = sonuc.stream().filter(this::acilHastaMi).toList();
+            List<HastaKart> diger = sonuc.stream().filter(h -> !acilHastaMi(h)).toList();
+            List<HastaKart> karisik = new ArrayList<>();
+            int a = 0, d = 0;
+            for (int i = 0; i < sonuc.size(); i++) {
+                if (a < acil.size() && (d >= diger.size()
+                        || (long) (i + 1) * acil.size() > (long) a * sonuc.size())) {
+                    karisik.add(acil.get(a++));
+                } else {
+                    karisik.add(diger.get(d++));
+                }
+            }
+            sonuc = karisik;
+        }
 
         hastaListesi.getChildren().clear();
         if (sonuc.isEmpty()) {
@@ -576,7 +646,7 @@ public class HastaYonetimTasarimi extends ScrollPane {
         Label isim = new Label(hasta.adSoyad);
         isim.setWrapText(true);
         isim.setStyle("-fx-font-size:17px;-fx-font-weight:bold;-fx-text-fill:" + NAVY + ";");
-        Label alt = new Label(hastaNoGoster(hasta.hastaNo) + "  •  " + hasta.bolum);
+        Label alt = new Label(hastaNoGoster(hasta.hastaNo) + "  •  " + gorunenBolum(hasta));
         alt.setWrapText(true);
         alt.setStyle("-fx-text-fill:#61747F;-fx-font-size:13px;");
         VBox bilgiler = new VBox(7, isim, alt);
@@ -605,7 +675,9 @@ public class HastaYonetimTasarimi extends ScrollPane {
         HBox.setHgrow(bosluk, Priority.ALWAYS);
         HBox detayIsareti = new HBox(4, new Label("Detay"), ikon("right", 14, NAVY));
         detayIsareti.setAlignment(Pos.CENTER_RIGHT);
-        VBox sag = new VBox(6, kaynakEtiketi(hasta), durumEtiketi(hasta.durum), detayIsareti);
+        VBox sag = new VBox(6, kaynakEtiketi(hasta));
+        if (!acilHastaMi(hasta)) sag.getChildren().add(durumEtiketi(hasta.durum));
+        sag.getChildren().add(detayIsareti);
         sag.setAlignment(Pos.CENTER_RIGHT);
         HBox satir = new HBox(14, avatar(hasta.adSoyad, 48),
                 bilgiler, bosluk, sag);
@@ -668,7 +740,8 @@ public class HastaYonetimTasarimi extends ScrollPane {
         Label numara = new Label("Hasta No: " + hastaNoGoster(hasta.hastaNo));
         numara.setStyle("-fx-text-fill:#D3E7EA;");
         isim.setStyle("-fx-text-fill:white;-fx-font-weight:bold;");
-        FlowPane etiketler = new FlowPane(8, 6, durumEtiketi(hasta.durum), kaynakEtiketi(hasta));
+        FlowPane etiketler = new FlowPane(8, 6, kaynakEtiketi(hasta));
+        if (!acilHastaMi(hasta)) etiketler.getChildren().add(durumEtiketi(hasta.durum));
         Integer mevcutYatak = hastaYatakNo(hasta.hastaNo);
         if (mevcutYatak != null) etiketler.getChildren().add(yatisRozeti("Yatak " + mevcutYatak, true));
         VBox kimlik = new VBox(8, isim, numara, etiketler);
@@ -688,8 +761,8 @@ public class HastaYonetimTasarimi extends ScrollPane {
         kisisel.add(ikonluBilgi("user", "Cinsiyet", hasta.cinsiyet), 1, 0);
         kisisel.add(ikonluBilgi("phone", "Telefon", hasta.telefon), 0, 1);
         kisisel.add(ikonluBilgi("drop", "Kan Grubu", hasta.kanGrubu), 1, 1);
-        kisisel.add(ikonluBilgi("layers", "Bölüm", hasta.bolum), 0, 2);
-        kisisel.add(ikonluBilgi("stethoscope", "Sorumlu Doktor", hasta.doktor), 1, 2);
+        kisisel.add(ikonluBilgi("layers", "Bölüm", gorunenBolum(hasta)), 0, 2);
+        kisisel.add(ikonluBilgi("stethoscope", "Sorumlu Doktor", gorunenDoktor(hasta)), 1, 2);
 
         GridPane sigortaRandevu = ikiSutun(50, 50, 14);
         sigortaRandevu.add(ikonluBilgi("shield", "Sigorta", hasta.sigorta), 0, 0);
@@ -783,7 +856,13 @@ public class HastaYonetimTasarimi extends ScrollPane {
         alan.setPadding(new Insets(14));
         alan.setStyle("-fx-background-color:#FAFAF8;-fx-border-color:#E0E5E3;"
                 + "-fx-border-radius:12;-fx-background-radius:12;");
-        List<Tedavi> liste = tedaviler.getOrDefault(hasta.hastaNo, List.of());
+        List<Tedavi> liste = new ArrayList<>(tedaviler.getOrDefault(hasta.hastaNo, List.of()));
+        if (ortakAcilServis != null) for (AcilKayit k : ortakAcilServis.getKayitlar()) {
+            if (!hasta.hastaNo.equalsIgnoreCase(k.getHasta().getHastaNo()) || !"SEVK".equals(k.getCikisSonucu())) continue;
+            liste.add(new Tedavi(k.getSevkZamani() == null ? k.getKayitZamani().toLocalDate() : k.getSevkZamani().toLocalDate(),
+                    "Acil servis sevki: " + k.getSevkHedefi(), java.util.Objects.toString(k.getSevkDoktorAdi(), "Kurum sevki")));
+        }
+        liste.sort(java.util.Comparator.comparing(Tedavi::tarih).reversed());
         if (liste.isEmpty()) alan.getChildren().add(new Label("Henüz tedavi kaydı yok."));
         for (Tedavi t : liste) {
             Label tarih = new Label(t.tarih.format(TARIH));
@@ -3197,6 +3276,52 @@ public class HastaYonetimTasarimi extends ScrollPane {
                 temaliPencereGovdesi(metin, null)));
         temaliPencereStili(dialog, tamam, renk);
         dialog.showAndWait();
+    }
+
+    private void sevkIslemleri() {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        if (getScene() != null && getScene().getWindow() != null) dialog.initOwner(getScene().getWindow());
+        dialog.setTitle("DC MEDICA | Sevk İşlemleri");
+        List<AcilKayit> kayitlar = ortakAcilServis == null ? List.of() : ortakAcilServis.getKayitlar().stream()
+                .filter(k -> "SEVK".equals(k.getCikisSonucu())).toList();
+        TextField ara = new TextField();
+        ara.setPromptText("Hasta adı, numarası, klinik veya doktor ara");
+        TableView<AcilKayit> tablo = new TableView<>();
+        sevkSutunu(tablo, "Hasta", k -> k.getHasta().getAdSoyad());
+        sevkSutunu(tablo, "Hasta No", k -> k.getHasta().getHastaNo());
+        sevkSutunu(tablo, "Klinik / Kurum", AcilKayit::getSevkHedefi);
+        sevkSutunu(tablo, "Doktor", AcilKayit::getSevkDoktorAdi);
+        sevkSutunu(tablo, "Sevk Tarihi", k -> k.getSevkZamani() == null ? "Bilinmiyor" : k.getSevkZamani().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")));
+        sevkSutunu(tablo, "Durum", k -> k.getSevkDoktorNo() == null ? "Sevk edildi" : "Muayene kaydı oluşturuldu");
+        tablo.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        tablo.setPrefSize(900, 360);
+        tablo.setPlaceholder(new Label("Sevk kaydı bulunamadı."));
+        Label detay = new Label("Ayrıntı için bir hasta seçiniz.");
+        detay.setWrapText(true);
+        tablo.getSelectionModel().selectedItemProperty().addListener((o, a, k) -> {
+            detay.setText(k == null ? "Ayrıntı için bir hasta seçiniz." : "Hasta: " + k.getHasta().getAdSoyad()
+                    + " | Acil başvuru şikayeti: " + k.getSikayet() + " | Kayıt: " + k.getKayitNo());
+        });
+        Runnable yenile = () -> {
+            String q = ara.getText().toLowerCase(TR).trim();
+            tablo.getItems().setAll(kayitlar.stream().filter(k -> (k.getHasta().getAdSoyad() + " " + k.getHasta().getHastaNo()
+                    + " " + k.getSevkHedefi() + " " + k.getSevkDoktorAdi()).toLowerCase(TR).contains(q)).toList());
+        };
+        ara.textProperty().addListener((o,a,b) -> yenile.run());
+        yenile.run();
+        ButtonType kapat = new ButtonType("Kapat", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().setAll(kapat);
+        dialog.getDialogPane().setContent(new VBox(12, temaliPencereBasligi("Sevk İşlemleri", "file", TEAL),
+                new Label("Toplam sevk: " + kayitlar.size()), ara, tablo, detay));
+        temaliPencereStili(dialog, kapat, TEAL);
+        dialog.getDialogPane().setPrefWidth(980);
+        dialog.showAndWait();
+    }
+
+    private void sevkSutunu(TableView<AcilKayit> tablo, String baslik, java.util.function.Function<AcilKayit,String> deger) {
+        TableColumn<AcilKayit,String> sutun = new TableColumn<>(baslik);
+        sutun.setCellValueFactory(c -> new javafx.beans.property.ReadOnlyStringWrapper(java.util.Objects.toString(deger.apply(c.getValue()), "—")));
+        tablo.getColumns().add(sutun);
     }
 
     private void randevuYonetimi() {
