@@ -22,6 +22,8 @@ import javafx.util.StringConverter;
 import java.io.File;
 import java.util.*;
 import java.util.function.Function;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
 
 public class PersonelPaneli extends VBox {
 
@@ -32,7 +34,6 @@ public class PersonelPaneli extends VBox {
     private final Map<Personel, String> fotografReferanslari = new IdentityHashMap<>();
     private final PersonelDosyaYonetimi personelDosyasi = new PersonelDosyaYonetimi();
     private boolean kayitYazilabilir = true;
-
     private final ScrollPane scroll = new ScrollPane();
     private final VBox sayfa = new VBox(8);
     private final VBox listeSayfasi = new VBox(10);
@@ -704,69 +705,678 @@ public class PersonelPaneli extends VBox {
         }
     }
 
+
+
+
     private void takvimAc(Personel p) {
+        if (p instanceof Doktor d) {
+
+            DoktorTakvimPenceresi pencere =
+                    new DoktorTakvimPenceresi(d, randevuKaynak);
+
+            pencere.goster(
+                    getScene() == null
+                            ? null : getScene().getWindow(),
+                    portre(d, 105),
+                    unvan(d),
+                    ornekVardiyaSaati(d)
+            );
+
+            return;
+        }
+
         Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.setTitle("Çalışma Takvimi");
-        dialog.setHeaderText(unvan(p));
-        if (getScene() != null && getScene().getWindow() != null)
+        dialog.setTitle("DC MEDICA | Çalışma Takvimi");
+
+        if (getScene() != null && getScene().getWindow() != null) {
             dialog.initOwner(getScene().getWindow());
-        dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        }
+
+        dialog.setResizable(true);
+
+        ButtonType kapat = new ButtonType(
+                "Kapat", ButtonBar.ButtonData.CANCEL_CLOSE);
+
+        dialog.getDialogPane().getButtonTypes().add(kapat);
 
         java.time.LocalDate bugun = java.time.LocalDate.now();
-        Label tarih = etiket(bugun.format(java.time.format.DateTimeFormatter.ofPattern(
-                "dd MMMM yyyy, EEEE", Locale.forLanguageTag("tr-TR"))), "personel-section");
-        VBox ozet = new VBox(9, tarih,
-                alanBilgisi("Departman", p.getDepartman()),
-                alanBilgisi("Vardiya", p.getVardiya()),
-                alanBilgisi("Müsaitlik", p.isMusait() ? "Müsait" : "Meşgul"));
-        if (p instanceof Doktor d) {
-            ozet.getChildren().addAll(alanBilgisi("Aktif Hasta", d.getAktifHastaAdi()),
-                    alanBilgisi("Tamamlanan Muayene", String.valueOf(d.getBakilanHastaSayisi())));
+
+        Locale tr = Locale.forLanguageTag("tr-TR");
+
+        var tarihFormat = java.time.format.DateTimeFormatter
+                .ofPattern("dd MMMM yyyy", tr);
+
+        var saatFormat = java.time.format.DateTimeFormatter
+                .ofPattern("HH:mm");
+
+        // DOKTOR PROFİL BAŞLIĞI
+
+        StackPane foto = portre(p, 105);
+        foto.setPrefWidth(90);
+        foto.setMinWidth(90);
+        foto.setMaxWidth(90);
+
+        Label isim = new Label(unvan(p));
+        isim.setStyle(
+                "-fx-font-size: 24px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: white;");
+
+        Label departman = new Label(
+                p.getDepartman() + "  |  " + p.getVardiya());
+
+        departman.setStyle(
+                "-fx-font-size: 14px;" +
+                        "-fx-text-fill: #DCECF4;");
+
+        Label musaitlik = new Label(
+                p.isMusait() ? "● Müsait" : "● Meşgul");
+
+        musaitlik.setStyle(
+                "-fx-font-weight: bold;" +
+                        "-fx-text-fill: " +
+                        (p.isMusait() ? "#A7F3D0;" : "#FECACA;"));
+
+        VBox profil = new VBox(9, isim, departman, musaitlik);
+        profil.setAlignment(Pos.CENTER_LEFT);
+
+        HBox baslik = new HBox(20, foto, profil);
+        baslik.setAlignment(Pos.CENTER_LEFT);
+        baslik.setPadding(new Insets(20));
+
+        baslik.setStyle(
+                "-fx-background-color: #103653;" +
+                        "-fx-background-radius: 16;");
+
+        // İSTATİSTİK KARTLARI
+
+        Label gunlukSayi = new Label("0");
+        Label haftalikSayi = new Label("0");
+        Label aylikSayi = new Label("0");
+
+        Label tamamlanan = new Label(
+                p instanceof Doktor d
+                        ? String.valueOf(d.getBakilanHastaSayisi())
+                        : "—");
+
+        HBox istatistikler = new HBox(12,
+                takvimIstatistikKarti(
+                        "Bugünkü Randevu", gunlukSayi, "#007DA5"),
+                takvimIstatistikKarti(
+                        "Bu Hafta", haftalikSayi, "#103653"),
+                takvimIstatistikKarti(
+                        "Bu Ay", aylikSayi, "#B18B45"),
+                takvimIstatistikKarti(
+                        "Tamamlanan Muayene", tamamlanan, "#16836B")
+        );
+
+        // TAKVİM KONTROLLERİ
+
+        DatePicker tarihSec = new DatePicker(bugun);
+        tarihSec.setEditable(false);
+
+        ToggleGroup gorunumGrubu = new ToggleGroup();
+
+        ToggleButton gunluk = new ToggleButton("Günlük");
+        ToggleButton haftalik = new ToggleButton("Haftalık");
+        ToggleButton aylik = new ToggleButton("Aylık");
+
+        gunluk.setToggleGroup(gorunumGrubu);
+        haftalik.setToggleGroup(gorunumGrubu);
+        aylik.setToggleGroup(gorunumGrubu);
+
+        haftalik.setSelected(true);
+
+        for (ToggleButton b : List.of(gunluk, haftalik, aylik)) {
+
+            Runnable stil = () -> b.setStyle(
+                    "-fx-background-radius: 8;" +
+                            "-fx-padding: 10 18;" +
+                            "-fx-font-weight: bold;" +
+                            "-fx-cursor: hand;" +
+                            (b.isSelected()
+                                    ? "-fx-background-color: #103653;" +
+                                    "-fx-text-fill: white;"
+                                    : "-fx-background-color: #EAF3F7;" +
+                                    "-fx-text-fill: #103653;"));
+
+            b.selectedProperty().addListener(
+                    (o, a, yeni) -> stil.run());
+
+            stil.run();
         }
-        VBox randevular = new VBox(8);
-        VBox icerik = new VBox(16, ozet, etiket("Randevular", "personel-section"));
-        if (p instanceof Doktor d && randevuKaynak != null) {
-            DatePicker gun = new DatePicker(bugun);
-            gun.setEditable(false);
-            Runnable goster = () -> {
-                randevular.getChildren().clear();
-                if (gun.getValue() == null) return;
-                try {
-                    List<TakvimRandevusu> veri = randevuKaynak.apply(d, gun.getValue());
-                    if (veri == null || veri.isEmpty()) {
-                        randevular.getChildren().add(new Label("Bu tarih için kayıtlı randevu yok."));
-                    } else {
-                        veri.stream().filter(Objects::nonNull)
-                                .sorted(Comparator.comparing(TakvimRandevusu::saat,
-                                        Comparator.nullsLast(Comparator.naturalOrder())))
-                                .forEach(r -> randevular.getChildren().add(alanBilgisi(
-                                        Objects.toString(r.saat(), "—"),
-                                        Objects.toString(r.hastaAdi(), "—") + "  " + Objects.toString(r.aciklama(), ""))));
-                    }
-                } catch (RuntimeException ex) {
-                    randevular.getChildren().add(new Label("Randevu bilgileri okunamadı."));
+
+        Button onceki = new Button("‹");
+        Button sonraki = new Button("›");
+        Button buguneDon = new Button("Bugün");
+
+        for (Button b : List.of(onceki, sonraki, buguneDon)) {
+            b.setStyle(
+                    "-fx-background-color: #EAF3F7;" +
+                            "-fx-text-fill: #103653;" +
+                            "-fx-background-radius: 8;" +
+                            "-fx-padding: 10 15;" +
+                            "-fx-font-weight: bold;" +
+                            "-fx-cursor: hand;");
+        }
+
+        Region bosluk = new Region();
+        HBox.setHgrow(bosluk, Priority.ALWAYS);
+
+        HBox kontroller = new HBox(8,
+                gunluk, haftalik, aylik, bosluk,
+                onceki, tarihSec, sonraki, buguneDon);
+
+        kontroller.setAlignment(Pos.CENTER_LEFT);
+
+        Label donemBasligi = new Label();
+        donemBasligi.setStyle(
+                "-fx-font-size: 20px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: #103653;");
+
+        javafx.scene.layout.GridPane takvim =
+                new javafx.scene.layout.GridPane();
+
+        takvim.setHgap(7);
+        takvim.setVgap(7);
+
+        VBox randevuListesi = new VBox(10);
+
+        Label listeBasligi = new Label();
+        listeBasligi.setStyle(
+                "-fx-font-size: 18px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: #103653;");
+
+        // ORTAK RANDEVU KAYNAĞI
+
+        java.util.function.Function<
+                java.time.LocalDate,
+                List<TakvimRandevusu>> getir = tarih -> {
+
+            if (!(p instanceof Doktor d) || randevuKaynak == null) {
+                return List.of();
+            }
+
+            List<TakvimRandevusu> veri =
+                    randevuKaynak.apply(d, tarih);
+
+            if (veri == null) {
+                throw new IllegalStateException(
+                        "Randevu bilgisi alınamadı.");
+            }
+
+            return veri.stream()
+                    .filter(Objects::nonNull)
+                    .sorted(Comparator.comparing(
+                            TakvimRandevusu::saat,
+                            Comparator.nullsLast(
+                                    Comparator.naturalOrder())))
+                    .toList();
+        };
+
+        // TAKVİMİ VE RANDEVULARI YENİLE
+
+        Runnable yenileTakvim = () -> {
+
+            java.time.LocalDate secili = tarihSec.getValue();
+
+            if (secili == null) return;
+
+            takvim.getChildren().clear();
+            takvim.getColumnConstraints().clear();
+            randevuListesi.getChildren().clear();
+
+            try {
+
+                gunlukSayi.setText(
+                        String.valueOf(getir.apply(bugun).size()));
+
+                java.time.LocalDate haftaBaslangic =
+                        bugun.with(java.time.temporal.TemporalAdjusters
+                                .previousOrSame(java.time.DayOfWeek.MONDAY));
+
+                int haftaToplam = 0;
+
+                for (int i = 0; i < 7; i++) {
+                    haftaToplam += getir.apply(
+                            haftaBaslangic.plusDays(i)).size();
                 }
-            };
-            gun.valueProperty().addListener((o, a, b) -> goster.run());
-            icerik.getChildren().add(gun);
-            goster.run();
-        } else {
-            Label bilgi = new Label(p instanceof Doktor
-                    ? "Hasta Yönetimi randevu kaynağı henüz bağlı değil. Vardiya ve mevcut muayene bilgileri yukarıda gösteriliyor."
-                    : "Bu personel için randevu bilgisi tutulmuyor.");
-            bilgi.setWrapText(true);
-            randevular.getChildren().add(bilgi);
+
+                haftalikSayi.setText(String.valueOf(haftaToplam));
+
+                int ayToplam = 0;
+
+                for (int i = 1; i <= bugun.lengthOfMonth(); i++) {
+                    ayToplam += getir.apply(
+                            bugun.withDayOfMonth(i)).size();
+                }
+
+                aylikSayi.setText(String.valueOf(ayToplam));
+
+                // GÜNLÜK GÖRÜNÜM
+
+                if (gunluk.isSelected()) {
+
+                    donemBasligi.setText(
+                            secili.format(tarihFormat));
+
+                } else {
+
+                    // HAFTALIK VE AYLIK GÖRÜNÜM
+
+                    String[] gunler = {
+                            "Pzt", "Sal", "Çar", "Per",
+                            "Cum", "Cmt", "Paz"
+                    };
+
+                    for (int i = 0; i < 7; i++) {
+
+                        javafx.scene.layout.ColumnConstraints sutun =
+                                new javafx.scene.layout.ColumnConstraints();
+
+                        sutun.setPercentWidth(100.0 / 7);
+                        takvim.getColumnConstraints().add(sutun);
+
+                        Label gunAdi = new Label(gunler[i]);
+                        gunAdi.setMaxWidth(Double.MAX_VALUE);
+                        gunAdi.setAlignment(Pos.CENTER);
+
+                        gunAdi.setStyle(
+                                "-fx-text-fill: #607D8B;" +
+                                        "-fx-font-weight: bold;");
+
+                        takvim.add(gunAdi, i, 0);
+                    }
+
+                    java.time.LocalDate baslangic;
+                    int gunSayisi;
+
+                    if (aylik.isSelected()) {
+
+                        donemBasligi.setText(secili.format(
+                                java.time.format.DateTimeFormatter
+                                        .ofPattern("MMMM yyyy", tr)));
+
+                        baslangic = secili.withDayOfMonth(1);
+                        gunSayisi = secili.lengthOfMonth();
+
+                    } else {
+
+                        baslangic = secili.with(
+                                java.time.temporal.TemporalAdjusters
+                                        .previousOrSame(
+                                                java.time.DayOfWeek.MONDAY));
+
+                        gunSayisi = 7;
+
+                        donemBasligi.setText(
+                                baslangic.format(tarihFormat)
+                                        + " — " +
+                                        baslangic.plusDays(6)
+                                                .format(tarihFormat));
+                    }
+
+                    int kaydirma =
+                            baslangic.getDayOfWeek().getValue() - 1;
+
+                    for (int i = 0; i < gunSayisi; i++) {
+
+                        java.time.LocalDate gun =
+                                baslangic.plusDays(i);
+
+                        int adet = getir.apply(gun).size();
+
+                        boolean secildi = gun.equals(secili);
+
+                        Label numara = new Label(
+                                String.valueOf(gun.getDayOfMonth()));
+
+                        numara.setStyle(
+                                "-fx-font-size: 20px;" +
+                                        "-fx-font-weight: bold;" +
+                                        "-fx-text-fill: " +
+                                        (secildi ? "white;" : "#103653;"));
+
+                        Label kayit = new Label(
+                                adet > 0
+                                        ? adet + " randevu"
+                                        : "—");
+
+                        kayit.setStyle(
+                                "-fx-font-size: 11px;" +
+                                        "-fx-text-fill: " +
+                                        (secildi ? "white;" : "#007DA5;"));
+
+                        VBox gunKarti = new VBox(5, numara, kayit);
+
+                        gunKarti.setAlignment(Pos.CENTER);
+                        gunKarti.setMinHeight(68);
+                        gunKarti.setPadding(new Insets(8));
+
+                        gunKarti.setStyle(
+                                "-fx-background-radius: 10;" +
+                                        "-fx-border-radius: 10;" +
+                                        "-fx-cursor: hand;" +
+                                        "-fx-background-color: " +
+                                        (secildi ? "#103653;"
+                                                : adet > 0 ? "#E0F3F5;"
+                                                : "#FFFFFF;") +
+                                        "-fx-border-color: " +
+                                        (gun.equals(bugun)
+                                                ? "#B18B45;" : "#DCE6EC;"));
+
+                        gunKarti.setOnMouseClicked(
+                                e -> tarihSec.setValue(gun));
+
+                        int konum = i + kaydirma;
+
+                        takvim.add(gunKarti,
+                                konum % 7,
+                                konum / 7 + 1);
+                    }
+                }
+
+                // SEÇİLİ GÜNÜN RANDEVULARI
+
+                List<TakvimRandevusu> veri = getir.apply(secili);
+
+                listeBasligi.setText(
+                        secili.format(tarihFormat) +
+                                " | " + veri.size() + " randevu");
+
+                if (veri.isEmpty()) {
+
+                    Label bos = new Label(
+                            "Bu tarihte planlanmış randevu bulunmuyor.");
+
+                    bos.setStyle(
+                            "-fx-text-fill: #607D8B;" +
+                                    "-fx-padding: 20;");
+
+                    randevuListesi.getChildren().add(bos);
+
+                } else {
+
+                    for (TakvimRandevusu r : veri) {
+
+                        randevuListesi.getChildren().add(
+                                takvimRandevuKarti(r, secili, saatFormat));
+                    }
+                }
+
+                // YAKLAŞAN RANDEVULAR
+
+                Label yaklasanBaslik = new Label(
+                        "Yaklaşan Randevular | Önümüzdeki 30 Gün");
+
+                yaklasanBaslik.setStyle(
+                        "-fx-font-size: 18px;" +
+                                "-fx-font-weight: bold;" +
+                                "-fx-text-fill: #103653;" +
+                                "-fx-padding: 15 0 5 0;");
+
+                randevuListesi.getChildren().add(yaklasanBaslik);
+
+                int gosterilen = 0;
+
+                for (int i = 0; i < 30 && gosterilen < 8; i++) {
+
+                    java.time.LocalDate gun = bugun.plusDays(i);
+
+                    for (TakvimRandevusu r : getir.apply(gun)) {
+
+                        if (gun.equals(bugun) && r.saat() != null
+                                && r.saat().isBefore(
+                                java.time.LocalTime.now())) {
+                            continue;
+                        }
+
+                        randevuListesi.getChildren().add(
+                                takvimRandevuKarti(r, gun, saatFormat));
+
+                        gosterilen++;
+
+                        if (gosterilen >= 8) break;
+                    }
+                }
+
+                if (gosterilen == 0) {
+                    randevuListesi.getChildren().add(
+                            new Label("Yaklaşan randevu bulunmuyor."));
+                }
+
+                if (!(p instanceof Doktor)) {
+                    listeBasligi.setText(
+                            "Bu personel için randevu tutulmuyor.");
+                } else if (randevuKaynak == null) {
+                    listeBasligi.setText(
+                            "Randevu kaynağı henüz bağlı değil.");
+                }
+
+            } catch (RuntimeException ex) {
+
+                gunlukSayi.setText("—");
+                haftalikSayi.setText("—");
+                aylikSayi.setText("—");
+
+                randevuListesi.getChildren().clear();
+
+                randevuListesi.getChildren().add(
+                        new Label("Randevu bilgileri okunamadı."));
+
+                ex.printStackTrace();
+            }
+
+        };
+
+        // BUTON İŞLEMLERİ
+
+        onceki.setOnAction(e -> {
+
+            java.time.LocalDate t = tarihSec.getValue();
+
+            if (aylik.isSelected()) {
+                tarihSec.setValue(t.minusMonths(1));
+            } else if (haftalik.isSelected()) {
+                tarihSec.setValue(t.minusWeeks(1));
+            } else {
+                tarihSec.setValue(t.minusDays(1));
+            }
+        });
+
+        sonraki.setOnAction(e -> {
+
+            java.time.LocalDate t = tarihSec.getValue();
+
+            if (aylik.isSelected()) {
+                tarihSec.setValue(t.plusMonths(1));
+            } else if (haftalik.isSelected()) {
+                tarihSec.setValue(t.plusWeeks(1));
+            } else {
+                tarihSec.setValue(t.plusDays(1));
+            }
+        });
+
+        buguneDon.setOnAction(e -> tarihSec.setValue(bugun));
+
+        tarihSec.valueProperty().addListener(
+                (o, a, b) -> yenileTakvim.run());
+
+        gorunumGrubu.selectedToggleProperty().addListener(
+                (o, a, b) -> {
+                    if (b == null) {
+                        if (a != null) gorunumGrubu.selectToggle(a);
+                    } else {
+                        yenileTakvim.run();
+                    }
+                });
+
+        // AKTİF HASTA BİLGİSİ
+
+        VBox aktifBilgi = new VBox(8);
+
+        if (p instanceof Doktor d) {
+            aktifBilgi.getChildren().add(
+                    alanBilgisi("Aktif Hasta", d.getAktifHastaAdi()));
         }
-        icerik.getChildren().add(randevular);
-        icerik.setPadding(new Insets(18));
-        ScrollPane takvimScroll = new ScrollPane(icerik);
-        takvimScroll.setFitToWidth(true);
-        takvimScroll.setPrefViewportHeight(350);
-        takvimScroll.setPrefViewportWidth(470);
-        dialog.getDialogPane().setContent(takvimScroll);
+
+        aktifBilgi.getChildren().add(
+                alanBilgisi("Vardiya", p.getVardiya()));
+
+        aktifBilgi.setPadding(new Insets(12));
+        aktifBilgi.setStyle(
+                "-fx-background-color: white;" +
+                        "-fx-background-radius: 12;");
+
+        VBox icerik = new VBox(18,
+                baslik,
+                istatistikler,
+                aktifBilgi,
+                kontroller,
+                donemBasligi,
+                takvim,
+                listeBasligi,
+                randevuListesi);
+
+        icerik.setPadding(new Insets(20));
+        icerik.setStyle("-fx-background-color: #F0F6FA;");
+
+        ScrollPane scrollPane = new ScrollPane(icerik);
+
+        scrollPane.setFitToWidth(true);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+
+        scrollPane.setPrefViewportWidth(960);
+        scrollPane.setPrefViewportHeight(650);
+
+        scrollPane.setStyle(
+                "-fx-background-color: transparent;" +
+                        "-fx-border-color: transparent;");
+
+        dialog.getDialogPane().setContent(scrollPane);
+
         dialogStil(dialog.getDialogPane());
+
         dialog.getDialogPane().getStyleClass().add("personel-paneli");
+
+        dialog.getDialogPane().lookupButton(kapat).setStyle(
+                "-fx-background-color: #103653;" +
+                        "-fx-text-fill: white;" +
+                        "-fx-background-radius: 8;" +
+                        "-fx-padding: 10 25;" +
+                        "-fx-font-weight: bold;");
+
+        yenileTakvim.run();
+
         dialog.showAndWait();
+    }
+
+
+    private VBox takvimIstatistikKarti(
+            String baslik, Label deger, String renk) {
+
+        Label ad = new Label(baslik);
+        ad.setWrapText(true);
+
+        ad.setStyle(
+                "-fx-text-fill: #607D8B;" +
+                        "-fx-font-size: 12px;" +
+                        "-fx-font-weight: bold;");
+
+        deger.setStyle(
+                "-fx-font-size: 29px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: " + renk + ";");
+
+        VBox kart = new VBox(8, deger, ad);
+
+        kart.setPadding(new Insets(16));
+        kart.setMaxWidth(Double.MAX_VALUE);
+        kart.setPrefWidth(200);
+
+        HBox.setHgrow(kart, Priority.ALWAYS);
+
+        kart.setStyle(
+                "-fx-background-color: white;" +
+                        "-fx-background-radius: 12;" +
+                        "-fx-border-radius: 12;" +
+                        "-fx-border-color: " + renk + " #DCE6EC #DCE6EC #DCE6EC;" +
+                        "-fx-border-width: 3 1 1 1;");
+
+        return kart;
+    }
+
+
+    private HBox takvimRandevuKarti(
+            TakvimRandevusu r,
+            java.time.LocalDate tarih,
+            java.time.format.DateTimeFormatter saatFormat) {
+
+        Label saat = new Label(
+                r.saat() == null
+                        ? "—" : r.saat().format(saatFormat));
+
+        saat.setStyle(
+                "-fx-font-size: 21px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: #007DA5;");
+
+        Label gun = new Label(tarih.format(
+                java.time.format.DateTimeFormatter
+                        .ofPattern("dd MMM",
+                                Locale.forLanguageTag("tr-TR"))));
+
+        gun.setStyle("-fx-text-fill: #607D8B;");
+
+        VBox zaman = new VBox(4, saat, gun);
+        zaman.setMinWidth(90);
+
+        Region cizgi = new Region();
+        cizgi.setMinWidth(4);
+        cizgi.setStyle(
+                "-fx-background-color: #007DA5;" +
+                        "-fx-background-radius: 5;");
+
+        Label hasta = new Label(
+                Objects.toString(r.hastaAdi(), "Hasta belirtilmedi"));
+
+        hasta.setStyle(
+                "-fx-font-size: 16px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: #103653;");
+
+        Label aciklama = new Label(
+                Objects.toString(r.aciklama(), "Açıklama yok"));
+
+        aciklama.setWrapText(true);
+        aciklama.setStyle("-fx-text-fill: #607D8B;");
+
+        VBox detay = new VBox(6, hasta, aciklama);
+        HBox.setHgrow(detay, Priority.ALWAYS);
+
+        Label durum = new Label("Randevu");
+
+        durum.setStyle(
+                "-fx-background-color: #E0F3F5;" +
+                        "-fx-text-fill: #007DA5;" +
+                        "-fx-background-radius: 20;" +
+                        "-fx-padding: 7 12;" +
+                        "-fx-font-weight: bold;");
+
+        HBox kart = new HBox(15, zaman, cizgi, detay, durum);
+
+        kart.setAlignment(Pos.CENTER_LEFT);
+        kart.setPadding(new Insets(15));
+
+        kart.setStyle(
+                "-fx-background-color: white;" +
+                        "-fx-background-radius: 12;" +
+                        "-fx-border-color: #DCE6EC;" +
+                        "-fx-border-radius: 12;");
+
+        return kart;
     }
 
     private StackPane portre(Personel p, double h) {

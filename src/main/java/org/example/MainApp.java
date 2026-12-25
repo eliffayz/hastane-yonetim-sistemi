@@ -69,6 +69,7 @@ public class MainApp extends Application {
     private String asistanAramaModu = null;
     private Timeline saatZamanlayici;
     private MediaPlayer tanitimOynatici;
+    private MediaPlayer doktorMuzikOynatici;
     private Button bildirimButonu;
     private final Set<SistemBildirimi> okunanBildirimler = new LinkedHashSet<>();
 
@@ -388,6 +389,12 @@ public class MainApp extends Application {
             Node icerik = sayfa.get();
 
             anaDuzen.setCenter(icerik);
+
+            if ("Doktor ve Personel".equals(sayfaAdi)) {
+                doktorMuziginiBaslat();
+            } else {
+                doktorMuziginiDurdur();
+            }
 
             sayfaBasligi.setText(sayfaAdi);
             bildirimSayisiniGuncelle();
@@ -2151,6 +2158,41 @@ public class MainApp extends Application {
             eski.dispose();
         }
     }
+    private void doktorMuziginiBaslat() {
+        if (doktorMuzikOynatici != null) {
+            return;
+        }
+
+        try {
+            URL kaynak = getClass().getResource(
+                    "/audio/doktorlar-jenerik.mp3"
+            );
+
+            if (kaynak == null) {
+                System.err.println("Doktor jenerik müziği bulunamadı.");
+                return;
+            }
+
+            Media medya = new Media(kaynak.toExternalForm());
+
+            doktorMuzikOynatici = new MediaPlayer(medya);
+            doktorMuzikOynatici.setVolume(0.25);
+            doktorMuzikOynatici.setCycleCount(1);
+            doktorMuzikOynatici.play();
+
+        } catch (RuntimeException e) {
+            doktorMuziginiDurdur();
+            System.err.println("Müzik hatası: " + e.getMessage());
+        }
+    }
+
+    private void doktorMuziginiDurdur() {
+        if (doktorMuzikOynatici != null) {
+            doktorMuzikOynatici.stop();
+            doktorMuzikOynatici.dispose();
+            doktorMuzikOynatici = null;
+        }
+    }
 
     // =====================================
     // HIZLI ISLEM KARTLARI
@@ -3795,6 +3837,7 @@ public class MainApp extends Application {
     public void stop() {
 
         tanitimVideosunuKapat();
+        doktorMuziginiDurdur();
 
         if (saatZamanlayici != null) {
 
