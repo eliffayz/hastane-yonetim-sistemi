@@ -20,6 +20,10 @@ public class AcilKayit {
     private String sikayet;
     private Oncelik oncelik;
     private String doktorNo;
+    private String sorumluDoktorNo;
+
+    public String getSorumluDoktorNo() { return sorumluDoktorNo; }
+    void sorumluDoktorYukle(String no) { sorumluDoktorNo = no; }
     private Durum durum;
     private final LocalDateTime kayitZamani;
 
@@ -92,6 +96,7 @@ public class AcilKayit {
         if (yeniDoktor != null && doktorNo != null && doktorNo.startsWith("DR-DEMO-")) {
             String oncekiDoktor = doktorNo;
             doktorNo = yeniDoktor;
+            if (java.util.Objects.equals(sorumluDoktorNo, oncekiDoktor)) sorumluDoktorNo = yeniDoktor;
             islemGecmisi.replaceAll(satir -> satir.endsWith("Doktor atandı: " + oncekiDoktor)
                     ? satir.substring(0, satir.length() - oncekiDoktor.length()) + yeniDoktor : satir);
         }
@@ -168,6 +173,7 @@ public class AcilKayit {
         if (this.doktorNo != null && !this.doktorNo.isBlank())
             throw new IllegalStateException("Doktor zaten atanmış.");
         this.doktorNo = doktorNo;
+        if (sorumluDoktorNo == null) sorumluDoktorNo = doktorNo;
         gecmiseEkle("Doktor atandı: " + doktorNo);
     }
 

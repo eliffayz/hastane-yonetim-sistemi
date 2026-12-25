@@ -47,6 +47,7 @@ public class AcilServisDosyaYonetimi {
                     kayit.getDoktorNo() == null
                             ? "" : kayit.getDoktorNo());
 
+            veriler.setProperty(anahtar + "sorumluDoktorNo", java.util.Objects.toString(kayit.getSorumluDoktorNo(), ""));
             veriler.setProperty(anahtar + "cikisSonucu", java.util.Objects.toString(kayit.getCikisSonucu(), ""));
             veriler.setProperty(anahtar + "sevkHedefi", java.util.Objects.toString(kayit.getSevkHedefi(), ""));
             veriler.setProperty(anahtar + "sevkDoktorNo", java.util.Objects.toString(kayit.getSevkDoktorNo(), ""));
@@ -149,6 +150,8 @@ public class AcilServisDosyaYonetimi {
                         bosIseNull(veriler, anahtar + "sevkDoktorAdi"),
                         zaman.isBlank() ? null : java.time.LocalDateTime.parse(zaman),
                         gecmis.isBlank() ? List.of() : List.of(gecmis.split("\n")));
+                if (veriler.containsKey(anahtar + "sorumluDoktorNo"))
+                    kayit.sorumluDoktorYukle(bosIseNull(veriler, anahtar + "sorumluDoktorNo"));
                 yuklenen.add(kayit);
             }
             servis.kayitlariDosyadanEkle(yuklenen);

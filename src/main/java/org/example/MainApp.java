@@ -126,6 +126,9 @@ public class MainApp extends Application {
             System.err.println(
                     "Acil servis verileri yuklenemedi: "
                             + e.getMessage());
+            new Alert(Alert.AlertType.ERROR, "Acil servis verileri okunamadı. Veri dosyası korunuyor; uygulama kapatılacak.").showAndWait();
+            Platform.exit();
+            return;
         }
 
         // Demo verilerini yalnizca bir kez olustur
@@ -234,6 +237,14 @@ public class MainApp extends Application {
                     ortakHastane::getHastalar,
                     this::ortakHastaEkleKaydet);
 
+            ekran.setKaliciKaydet(() -> {
+                try {
+                    ortakDosyaYonetimi.kaydet(ortakHastane);
+                    acilDosyaYonetimi.kaydet(ortakAcilServis);
+                } catch (java.io.IOException ex) {
+                    throw new IllegalStateException("Acil işlem bellekte yapıldı ancak dosyaya kaydedilemedi: " + ex.getMessage(), ex);
+                }
+            });
             ekran.setDoktorKaynagi(() -> panel.getKayitlar().stream()
                     .filter(Doktor.class::isInstance)
                     .map(Doktor.class::cast)
@@ -317,6 +328,8 @@ public class MainApp extends Application {
         if (personelPaneli == null) {
             personelPaneli = new PersonelPaneli();
             personelPaneli.setAcilServis(ortakAcilServis);
+            ortakAcilServis.setOrtakDoktorlar(() -> personelPaneli.getKayitlar().stream()
+                    .filter(Doktor.class::isInstance).map(Doktor.class::cast).toList());
             ortakAcilServis.setDoktorBulucu(no -> personelPaneli.getKayitlar().stream()
                     .filter(Doktor.class::isInstance).map(Doktor.class::cast)
                     .filter(d -> d.getPersonelNo().equalsIgnoreCase(no)).findFirst().orElse(null));

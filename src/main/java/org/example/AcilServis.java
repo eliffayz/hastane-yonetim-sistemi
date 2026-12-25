@@ -17,6 +17,34 @@ public class AcilServis {
         kayitBul(kayitNo).doktorAtamasiniKaldir();
     }
     private java.util.function.Function<String, Doktor> doktorBulucu;
+    private java.util.function.Supplier<List<Doktor>> ortakDoktorlar = List::of;
+    public void setOrtakDoktorlar(java.util.function.Supplier<List<Doktor>> kaynak) {
+        ortakDoktorlar = java.util.Objects.requireNonNull(kaynak);
+    }
+    public List<Doktor> nobetciDoktorlar() {
+        return ortakDoktorlar.get().stream()
+                .filter(d -> "Acil Servis".equalsIgnoreCase(d.getDepartman()))
+                .filter(d -> "Nöbet".equalsIgnoreCase(d.getVardiya()))
+                .sorted(Comparator.comparing(Doktor::getPersonelNo)).toList();
+    }
+    public AcilKayit nobetciIleKayitEkle(String no, Hasta hasta, String sikayet, AcilKayit.Oncelik oncelik) {
+        AcilKayit k = kayitEkle(no, hasta, sikayet, oncelik);
+        for (Doktor d : nobetciDoktorlar().stream()
+                .sorted(Comparator.comparingLong((Doktor aday) -> bekleyenDoktorYuku(aday.getPersonelNo()))
+                        .thenComparing(Doktor::getPersonelNo)).toList()) {
+            if (d.isMusait() && !acilTedavideMi(d.getPersonelNo())) {
+                doktorAta(k.getKayitNo(), d.getPersonelNo());
+                break;
+            }
+        }
+        return k;
+    }
+
+    private long bekleyenDoktorYuku(String doktorNo) {
+        return kayitlar.stream().filter(k -> k.getDurum() == AcilKayit.Durum.BEKLIYOR
+                && (doktorNo.equalsIgnoreCase(k.getDoktorNo())
+                    || doktorNo.equalsIgnoreCase(k.getSorumluDoktorNo()))).count();
+    }
 
     public void aktifTedavileriBagla() {
         for (AcilKayit k : kayitlar) {
@@ -227,8 +255,7 @@ public class AcilServis {
         for (AcilKayit k : kayitlar) {
             if (k != secili
                     && doktorNo.equalsIgnoreCase(k.getDoktorNo())
-                    && (k.getDurum() == AcilKayit.Durum.BEKLIYOR
-                    || k.getDurum() == AcilKayit.Durum.TEDAVIDE)) {
+                    && k.getDurum() == AcilKayit.Durum.TEDAVIDE) {
 
                 throw new IllegalStateException(
                         "Doktor başka bir aktif hastaya atanmış.");

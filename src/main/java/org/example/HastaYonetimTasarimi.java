@@ -527,7 +527,7 @@ public class HastaYonetimTasarimi extends ScrollPane {
                 .max(java.util.Comparator.comparing(AcilKayit::getKayitZamani))
                 .map(k -> ortakPersonel.getKayitlar().stream()
                         .filter(Doktor.class::isInstance).map(Doktor.class::cast)
-                        .filter(d -> d.getPersonelNo().equalsIgnoreCase(k.getDoktorNo()))
+                        .filter(d -> d.getPersonelNo().equalsIgnoreCase(k.getSorumluDoktorNo()))
                         .map(Doktor::getAdSoyad).findFirst().orElse("Atanmamış"))
                 .orElse(hasta.doktor);
     }
@@ -718,9 +718,15 @@ public class HastaYonetimTasarimi extends ScrollPane {
 
     // Başvuru nedeni doktorun önceden görebileceği hasta beyanıdır, teşhis değildir.
     private VBox sikayetKarti(HastaKart hasta) {
-        String metin = hasta.sikayet.isBlank() ? "Henüz şikayet belirtilmemiş." : hasta.sikayet;
+        String acilSikayet = ortakAcilServis == null ? "" : ortakAcilServis.getKayitlar().stream()
+                .filter(k -> hasta.hastaNo.equalsIgnoreCase(k.getHasta().getHastaNo()))
+                .filter(k -> k.getDurum() != AcilKayit.Durum.IPTAL)
+                .max(java.util.Comparator.comparing(AcilKayit::getKayitZamani))
+                .map(AcilKayit::getSikayet).orElse("");
+        boolean acilden = !acilSikayet.isBlank();
+        String metin = acilden ? acilSikayet : hasta.sikayet.isBlank() ? "Henüz şikayet belirtilmemiş." : hasta.sikayet;
         HBox bilgi = ikonluBilgi("file", "Başvuru Nedeni ve Şikayetler", metin);
-        Label durum = new Label(hasta.sikayet.isBlank() ? "İsteğe bağlı bilgi"
+        Label durum = new Label(acilden ? "Ortak acil servis kaydından alınmıştır" : hasta.sikayet.isBlank() ? "İsteğe bağlı bilgi"
                 : hasta.randevusuVar() ? "Doktor ekranı için ön bilgi kaydedildi"
                 : "Hasta kaydında saklanıyor");
         durum.setWrapText(true);

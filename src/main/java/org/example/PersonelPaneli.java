@@ -1841,19 +1841,19 @@ public class PersonelPaneli extends VBox {
 
     private void muayeneTamamla(Doktor d) {
         if (!yazmaIzniniKontrolEt()) return;
-        if (d.isAcilAtamasiVar()) { mesaj("Acil tedavisi yalnızca Acil Servis ekranından yönetilebilir."); return; }
+        if (d.isAcilMuayenesi()) { mesaj("Acil tedavisi yalnızca Acil Servis ekranından yönetilebilir."); return; }
         if (!d.isMuayeneDevamEdiyor()) { mesaj("Aktif muayene bulunmuyor."); return; }
         d.muayeneBitir(); kaliciKaydet("Muayene tamamlandı, sayaç kaydedildi."); yenile();
     }
 
     private void muayeneIptalEt(Doktor d) {
         if (!yazmaIzniniKontrolEt()) return;
-        if (d.isAcilAtamasiVar()) { mesaj("Acil tedavisi yalnızca Acil Servis ekranından yönetilebilir."); return; }
+        if (d.isAcilMuayenesi()) { mesaj("Acil tedavisi yalnızca Acil Servis ekranından yönetilebilir."); return; }
         if (!d.isMuayeneDevamEdiyor()) { mesaj("Aktif muayene bulunmuyor."); return; }
         Alert a = new Alert(Alert.AlertType.CONFIRMATION);
         a.setHeaderText("Muayene iptal edilsin mi?");
         if (a.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
-            if (d.isAcilAtamasiVar()) { mesaj("Acil kaydı personel ekranından iptal edilemez."); return; }
+            if (d.isAcilMuayenesi()) { mesaj("Acil kaydı personel ekranından iptal edilemez."); return; }
             d.muayeneIptalEt(); kaliciKaydet("Muayene iptal edildi."); yenile();
         }
     }
