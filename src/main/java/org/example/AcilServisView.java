@@ -1350,7 +1350,7 @@ public class AcilServisView extends VBox {
         doktorIcinSeciliKayit = null;
         // Ortak hasta ve doktor kaynakları bağlandıktan sonra eski örnekleri bir kez tamamla.
         var doktorlar = doktorlariGetir();
-        if (!doktorlar.isEmpty() && !servis.baslangicTamamlandi() && servis.getToplamKayitSayisi() == 0) {
+        if (!doktorlar.isEmpty() && !servis.baslangicTamamlandi()) {
             AcilServisBaslangicVerileri.tamamla(hastaKaynagi, hastaKaydedici, servis,
                     doktorlar.stream().map(DoktorBilgisi::no).collect(Collectors.toSet()));
             servis.baslangicTamamlandiIsaretle();
@@ -1920,7 +1920,20 @@ public class AcilServisView extends VBox {
         klinik.getItems().setAll(doktorlariGetir().stream().map(DoktorBilgisi::brans).filter(x -> x != null && !x.isBlank()).distinct().sorted().toList());
         klinik.setPromptText("Klinik seçiniz"); klinik.setMaxWidth(Double.MAX_VALUE);
         TextField kurum = new TextField(); kurum.setPromptText("Hastane veya kurum adını giriniz");
-        VBox icAlan = new VBox(7, alanBasligi("Sevk edilecek klinik"), klinik);
+        ComboBox<DoktorBilgisi> hedefDoktor = new ComboBox<>();
+        hedefDoktor.setPromptText("Sevk edilecek doktor");
+        hedefDoktor.setMaxWidth(Double.MAX_VALUE);
+        hedefDoktor.setConverter(new StringConverter<DoktorBilgisi>() {
+            public String toString(DoktorBilgisi d) { return d == null ? "" : d.adSoyad(); }
+            public DoktorBilgisi fromString(String s) { return null; }
+        });
+        klinik.valueProperty().addListener((obs, eski, yeni) -> {
+            hedefDoktor.setValue(null);
+            hedefDoktor.getItems().setAll(doktorlariGetir().stream()
+                    .filter(x -> java.util.Objects.equals(yeni, x.brans())).toList());
+        });
+        VBox icAlan = new VBox(7, alanBasligi("Sevk edilecek klinik"), klinik,
+                alanBasligi("Sevk edilecek doktor"), hedefDoktor);
         VBox disAlan = new VBox(7, alanBasligi("Sevk edilecek kurum"), kurum, turkceKlavye(kurum));
         icAlan.visibleProperty().bind(ic.selectedProperty()); icAlan.managedProperty().bind(icAlan.visibleProperty());
         disAlan.visibleProperty().bind(dis.selectedProperty()); disAlan.managedProperty().bind(disAlan.visibleProperty());
@@ -1931,10 +1944,13 @@ public class AcilServisView extends VBox {
         d.getDialogPane().getButtonTypes().setAll(vazgec, kabul);
         esitDialogButonlari(d.getDialogPane(), kabul, vazgec, "#B91C1C");
         d.getDialogPane().lookupButton(kabul).disableProperty().bind(javafx.beans.binding.Bindings.createBooleanBinding(
-                () -> ic.isSelected() ? klinik.getValue() == null : kurum.getText().isBlank(), ic.selectedProperty(), klinik.valueProperty(), kurum.textProperty()));
+                () -> ic.isSelected() ? klinik.getValue() == null || hedefDoktor.getValue() == null : kurum.getText().isBlank(), ic.selectedProperty(), klinik.valueProperty(), hedefDoktor.valueProperty(), kurum.textProperty()));
         if (d.showAndWait().orElse(vazgec) == kabul) {
             String hedef = ic.isSelected() ? klinik.getValue() : kurum.getText().trim();
-            islemYap(() -> servis.sevkEt(k.getKayitNo(), hedef), "Sevk kaydı tamamlandı.");
+            islemYap(() -> {
+                if (ic.isSelected()) servis.sevkEt(k.getKayitNo(), hedef, hedefDoktor.getValue().no());
+                else servis.sevkEt(k.getKayitNo(), hedef);
+            }, "Sevk kaydı tamamlandı.");
         }
     }
 

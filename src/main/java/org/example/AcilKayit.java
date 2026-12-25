@@ -29,6 +29,17 @@ public class AcilKayit {
 
     private String cikisSonucu;
     private String sevkHedefi;
+    private String sevkDoktorNo;
+    private String sevkDoktorAdi;
+    private LocalDateTime sevkZamani;
+    public String getSevkDoktorNo() { return sevkDoktorNo; }
+    public String getSevkDoktorAdi() { return sevkDoktorAdi; }
+    public LocalDateTime getSevkZamani() { return sevkZamani; }
+    void sevkDoktorunuKaydet(String no, String ad) { sevkDoktorNo = no; sevkDoktorAdi = ad; }
+    void cikisBilgileriniYukle(String sonuc, String hedef, String no, String ad, LocalDateTime zaman, java.util.List<String> gecmis) {
+        cikisSonucu = sonuc; sevkHedefi = hedef; sevkDoktorNo = no; sevkDoktorAdi = ad; sevkZamani = zaman;
+        if (!gecmis.isEmpty()) { islemGecmisi.clear(); islemGecmisi.addAll(gecmis); }
+    }
 
     // Normal constructor
     public AcilKayit(String kayitNo, Hasta hasta,
@@ -295,6 +306,7 @@ public class AcilKayit {
             throw new IllegalArgumentException("Sevk edilen birim veya kurum zorunludur.");
         sevkHedefi = hedef.trim();
         cikisSonucu = "SEVK";
+        sevkZamani = LocalDateTime.now();
         durum = Durum.TAMAMLANDI;
         gecmiseEkle("Sevk işlemi kaydedildi: " + sevkHedefi);
     }
