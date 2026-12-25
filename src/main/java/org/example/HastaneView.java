@@ -146,12 +146,82 @@ public class HastaneView extends VBox {
                 bolumBasligi("Hastane Genel Durumu", "hospital"),
                 istatistikler,
                 hastaneUyariKarti(),
+                operasyonYonetimiKarti(),
                 yonetimAlani,
                 birimYonetimiKarti(),
                 yatakYonetimiKarti(),
                 durumMesaji,
                 gecmisKarti
         );
+    }
+
+    // Bağımsız yönetim modülleri kendi verilerini saklar; içerik bu sayfada açılır.
+    private VBox operasyonYonetimiKarti() {
+        VBox kart=new VBox(12);
+        kartTasarimi(kart);
+        VBox icerik=new VBox();
+        icerik.setFillWidth(true);
+        icerik.setMinWidth(0);
+
+        ToggleGroup grup=new ToggleGroup();
+        FlowPane menu=new FlowPane(8,8);
+        String[] adlar={"Stok ve Malzeme","Cihaz ve Ekipman","Hasta Memnuniyeti"};
+        List<ToggleButton> dugmeler=new java.util.ArrayList<>();
+        for(int i=0;i<adlar.length;i++){
+            final int secim=i;
+            ToggleButton b=new ToggleButton(adlar[i]);
+            b.setToggleGroup(grup);
+            b.setCursor(javafx.scene.Cursor.HAND);
+            b.setPadding(new Insets(10,18,10,18));
+            b.selectedProperty().addListener((o,eski,yeni)->operasyonMenuStili(b));
+            b.setOnAction(e->{
+                b.setSelected(true);
+                operasyonIceriginiGoster(icerik,secim);
+            });
+            operasyonMenuStili(b);
+            dugmeler.add(b);
+            menu.getChildren().add(b);
+        }
+        kart.getChildren().addAll(bolumBasligi("Hastane Operasyonları","clipboard"),menu,icerik);
+        dugmeler.getFirst().setSelected(true);
+        operasyonIceriginiGoster(icerik,0);
+        return kart;
+    }
+
+    private void operasyonMenuStili(ToggleButton b){
+        b.setStyle(b.isSelected()
+                ? "-fx-background-color:#007EA5;-fx-text-fill:white;-fx-font-weight:bold;-fx-background-radius:9;"
+                : "-fx-background-color:#F1F7FA;-fx-text-fill:#103653;-fx-font-weight:bold;-fx-background-radius:9;-fx-border-color:#D6E7EE;-fx-border-radius:9;");
+    }
+
+    private void operasyonIceriginiGoster(VBox icerik,int secim){
+        var birimler=new java.util.LinkedHashSet<String>();
+        for(int kat=1;kat<=katSayisi();kat++)birimler.add(birimAdi(kat));
+        birimler.addAll(List.of("Acil Servis","Poliklinikler","Laboratuvar","Ameliyathane"));
+        var liste=List.copyOf(birimler);
+        var dosya=dosyaYonetimi.getDosyaYolu();
+        try{
+            VBox ekran=switch(secim){
+                case 0 -> StokView.olustur(dosya.resolveSibling("stok.properties"),liste);
+                case 1 -> CihazView.olustur(dosya.resolveSibling("cihazlar.properties"),liste);
+                case 2 -> MemnuniyetView.olustur(dosya.resolveSibling("memnuniyet.properties"),hastane::getHastalar,liste);
+                default -> throw new IllegalArgumentException("Bilinmeyen yönetim bölümü.");
+            };
+            // Dış hastane ScrollPane'i içerikle birlikte kayar, tablolar yeterli yüksekliği korur.
+            ekran.setMinWidth(0);
+            ekran.setMinHeight(680);
+            ekran.setPrefHeight(740);
+            ekran.setMaxWidth(Double.MAX_VALUE);
+            ekran.setStyle("-fx-background-color:#F2F7FA;-fx-background-radius:12;");
+            icerik.getChildren().setAll(ekran);
+        }catch(IOException ex){
+            Label sorun=new Label("Yönetim verisi açılamadı: "+ex.getMessage());
+            sorun.setWrapText(true);
+            sorun.setStyle("-fx-text-fill:#B83232;");
+            Button yeniden=buton("Yeniden dene");
+            yeniden.setOnAction(e->operasyonIceriginiGoster(icerik,secim));
+            icerik.getChildren().setAll(sorun,yeniden);
+        }
     }
 
     private VBox birimYonetimiKarti() {
