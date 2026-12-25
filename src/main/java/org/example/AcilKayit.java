@@ -160,6 +160,15 @@ public class AcilKayit {
         gecmiseEkle("Doktor atandı: " + doktorNo);
     }
 
+    public void doktorAtamasiniKaldir() {
+        if ((durum != Durum.BEKLIYOR && durum != Durum.TEDAVIDE) || doktorNo == null || doktorNo.isBlank())
+            throw new IllegalStateException("Kaldırılabilecek doktor ataması yok.");
+        String eski = doktorNo;
+        doktorNo = null;
+        durum = Durum.BEKLIYOR;
+        gecmiseEkle("Doktor ataması kaldırıldı: " + eski);
+    }
+
     public void doktorDegistir(String yeniDoktorNo) {
         if (durum != Durum.BEKLIYOR || doktorNo == null || doktorNo.isBlank())
             throw new IllegalStateException("Doktor değişikliği yapılamaz.");

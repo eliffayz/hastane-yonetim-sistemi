@@ -16,6 +16,7 @@ public class AcilServisDosyaYonetimi {
     public void kaydet(AcilServis servis) throws IOException {
 
         Properties veriler = new Properties();
+        veriler.setProperty("baslangicTamamlandi", String.valueOf(servis.baslangicTamamlandi()));
 
         List<AcilKayit> kayitlar = servis.getKayitlar();
 
@@ -46,6 +47,8 @@ public class AcilServisDosyaYonetimi {
                     kayit.getDoktorNo() == null
                             ? "" : kayit.getDoktorNo());
 
+            veriler.setProperty(anahtar + "cikisSonucu", java.util.Objects.toString(kayit.getCikisSonucu(), ""));
+            veriler.setProperty(anahtar + "sevkHedefi", java.util.Objects.toString(kayit.getSevkHedefi(), ""));
             veriler.setProperty(anahtar + "kayitZamani",
                     kayit.getKayitZamani().toString());
         }
@@ -80,6 +83,7 @@ public class AcilServisDosyaYonetimi {
             int sayi = Integer.parseInt(
                     veriler.getProperty("kayitSayisi", "0"));
 
+            List<AcilKayit> yuklenen = new java.util.ArrayList<>();
             for (int i = 0; i < sayi; i++) {
 
                 String anahtar = "kayit." + i + ".";
@@ -103,7 +107,6 @@ public class AcilServisDosyaYonetimi {
                                 veriler.getProperty(anahtar + "kayitZamani"))
                 );
 
-                servis.kayitEkle(kayit);
 
                 String doktor = veriler.getProperty(
                         anahtar + "doktorNo", "");
@@ -127,8 +130,15 @@ public class AcilServisDosyaYonetimi {
                 if (durum == AcilKayit.Durum.IPTAL) {
                     kayit.kayitIptalEt();
                 }
+                String cikis = veriler.getProperty(anahtar + "cikisSonucu", "");
+                if ("TABURCU".equals(cikis)) kayit.taburcuEt();
+                else if ("SEVK".equals(cikis)) kayit.sevkEt(veriler.getProperty(anahtar + "sevkHedefi", ""));
+                yuklenen.add(kayit);
             }
+            servis.kayitlariDosyadanEkle(yuklenen);
 
+            if (Boolean.parseBoolean(veriler.getProperty("baslangicTamamlandi", "false")))
+                servis.baslangicTamamlandiIsaretle();
             System.out.println("Acil servis verileri yuklendi.");
 
         } catch (IllegalArgumentException
