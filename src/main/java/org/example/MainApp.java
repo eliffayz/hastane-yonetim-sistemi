@@ -2069,9 +2069,16 @@ public class MainApp extends Application {
             Media medya = new Media(kaynak.toExternalForm());
             MediaPlayer oynatici = new MediaPlayer(medya);
             tanitimOynatici = oynatici;
+
             oynatici.setMute(true);
             oynatici.setAutoPlay(false);
-            oynatici.setCycleCount(MediaPlayer.INDEFINITE);
+            oynatici.setCycleCount(1);
+
+            oynatici.setOnEndOfMedia(() -> {
+                oynatici.seek(javafx.util.Duration.ZERO);
+                oynatici.play();
+            });
+
             video.setMediaPlayer(oynatici);
 
             // Letterbox yerine cover: video kaynağını görüntü alanının
