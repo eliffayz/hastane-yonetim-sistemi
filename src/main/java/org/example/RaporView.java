@@ -132,6 +132,11 @@ public class RaporView extends VBox {
         setStyle("-fx-background-color: #F8F6F2;");
         ekranOlustur();
         yenile();
+        sceneProperty().addListener((obs, eski, yeni) -> {
+            if (yeni != null) javafx.application.Platform.runLater(() -> {
+                if (getScene() == yeni) yenile();
+            });
+        });
     }
 
 
@@ -407,19 +412,23 @@ public class RaporView extends VBox {
         hastaButon.setOnAction(e -> {
             analizIcerik.getChildren().setAll(hastaBolumu);
             sekmeleriGuncelle(sekmeler, hastaButon);
+            yenile();
         });
 
         yatakButon.setOnAction(e -> {
             analizIcerik.getChildren().setAll(yatakBolumu);
             sekmeleriGuncelle(sekmeler, yatakButon);
+            yenile();
         });
         acilButon.setOnAction(e -> {
             analizIcerik.getChildren().setAll(acilBolumu);
             sekmeleriGuncelle(sekmeler, acilButon);
+            yenile();
         });
         finansButon.setOnAction(e -> {
             analizIcerik.getChildren().setAll(finansBolumu);
             sekmeleriGuncelle(sekmeler, finansButon);
+            yenile();
         });
 
         // ANA EKRAN
@@ -1288,13 +1297,13 @@ public class RaporView extends VBox {
 
             veri.nodeProperty().addListener((obs, eski, yeni) -> {
                 if (yeni != null) {
-                    yeni.setStyle("-fx-bar-fill: " + ZeynepGorselEfektler.cubukGecisi(renk, true) + ";");
+                    yeni.setStyle("-fx-bar-fill: " + renk + ";");
                 }
             });
 
             if (veri.getNode() != null) {
                 veri.getNode().setStyle(
-                        "-fx-bar-fill: " + ZeynepGorselEfektler.cubukGecisi(renk, true) + ";"
+                        "-fx-bar-fill: " + renk + ";"
                 );
             }
         }
@@ -1336,6 +1345,13 @@ public class RaporView extends VBox {
         bakimSeri.setName("Bakımda");
 
         Map<String, int[]> veriler = birimYatakVerileri();
+        yatakBirimEkseni.setAutoRanging(false);
+        yatakBirimEkseni.setCategories(
+                javafx.collections.FXCollections.observableArrayList(veriler.keySet()));
+        yatakBirimEkseni.setSide(Side.LEFT);
+        yatakSayiEkseni.setSide(Side.BOTTOM);
+        yatakBirimEkseni.setAnimated(false);
+        yatakSayiEkseni.setAnimated(false);
 
         veriler.forEach((birim, sayilar) -> {
 
