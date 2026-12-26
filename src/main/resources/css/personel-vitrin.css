@@ -80,3 +80,59 @@
     -fx-font-size: 11px;
     -fx-text-fill: #617B8D;
 }
+.personel-paneli .dc-vitrin-kart {
+    -fx-background-color: #103653;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+    -fx-content-display: graphic-only;
+    -fx-effect: dropshadow(gaussian,
+    rgba(16,54,83,0.15), 10, 0.1, 0, 3);
+}
+
+.personel-paneli .dc-vitrin-kart:hover {
+    -fx-background-color: #008B90;
+    -fx-effect: dropshadow(gaussian,
+    rgba(16,54,83,0.25), 14, 0.1, 0, 4);
+}
+
+.personel-paneli .dc-vitrin-foto {
+    -fx-min-height: 130;
+    -fx-pref-height: 145;
+    -fx-background-color: #DCE9EC;
+    -fx-background-radius: 12 12 0 0;
+    -fx-background-size: cover;
+    -fx-background-position: center;
+    -fx-background-repeat: no-repeat;
+}
+
+.personel-paneli .dc-vitrin-baslik {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+    -fx-padding: 14 12;
+    -fx-alignment: center-left;
+}
+.personel-paneli .personel-compact-filter .titled-pane > .title {
+    -fx-background-color: #EDF5F8;
+    -fx-background-radius: 8;
+    -fx-border-color: #D6E5EB;
+    -fx-border-radius: 8;
+    -fx-padding: 10 14;
+}
+
+.personel-paneli .personel-compact-filter .titled-pane {
+    -fx-text-fill: #103653;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.personel-paneli .personel-compact-filter .titled-pane > .content {
+    -fx-background-color: white;
+    -fx-border-color: transparent;
+}
+
+.personel-paneli .personel-compact-filter .titled-pane > .title:hover {
+    -fx-background-color: #DCEEF2;
+}
