@@ -10,7 +10,41 @@ import java.util.NoSuchElementException;
 public class AcilServis {
 
     private final ArrayList<AcilKayit> kayitlar;
+    private boolean baslangicTamamlandi;
+    public boolean baslangicTamamlandi() { return baslangicTamamlandi; }
+    public void baslangicTamamlandiIsaretle() { baslangicTamamlandi = true; }
+    public void doktorAtamasiniKaldir(String kayitNo) {
+        kayitBul(kayitNo).doktorAtamasiniKaldir();
+    }
     private java.util.function.Function<String, Doktor> doktorBulucu;
+    private java.util.function.Supplier<List<Doktor>> ortakDoktorlar = List::of;
+    public void setOrtakDoktorlar(java.util.function.Supplier<List<Doktor>> kaynak) {
+        ortakDoktorlar = java.util.Objects.requireNonNull(kaynak);
+    }
+    public List<Doktor> nobetciDoktorlar() {
+        return ortakDoktorlar.get().stream()
+                .filter(d -> "Acil Servis".equalsIgnoreCase(d.getDepartman()))
+                .filter(d -> "Nöbet".equalsIgnoreCase(d.getVardiya()))
+                .sorted(Comparator.comparing(Doktor::getPersonelNo)).toList();
+    }
+    public AcilKayit nobetciIleKayitEkle(String no, Hasta hasta, String sikayet, AcilKayit.Oncelik oncelik) {
+        AcilKayit k = kayitEkle(no, hasta, sikayet, oncelik);
+        for (Doktor d : nobetciDoktorlar().stream()
+                .sorted(Comparator.comparingLong((Doktor aday) -> bekleyenDoktorYuku(aday.getPersonelNo()))
+                        .thenComparing(Doktor::getPersonelNo)).toList()) {
+            if (d.isMusait() && !acilTedavideMi(d.getPersonelNo())) {
+                doktorAta(k.getKayitNo(), d.getPersonelNo());
+                break;
+            }
+        }
+        return k;
+    }
+
+    private long bekleyenDoktorYuku(String doktorNo) {
+        return kayitlar.stream().filter(k -> k.getDurum() == AcilKayit.Durum.BEKLIYOR
+                && (doktorNo.equalsIgnoreCase(k.getDoktorNo())
+                    || doktorNo.equalsIgnoreCase(k.getSorumluDoktorNo()))).count();
+    }
 
     public void aktifTedavileriBagla() {
         for (AcilKayit k : kayitlar) {
@@ -99,6 +133,34 @@ public class AcilServis {
         kayitlar = new ArrayList<>();
     }
 
+    // Kimlik kontrolü isimden bağımsızdır.
+    private static boolean ayniKimlik(String a, String b) {
+        return a != null && b != null && !a.isBlank() && a.trim().equalsIgnoreCase(b.trim());
+    }
+
+    public static boolean ayniHasta(Hasta a, Hasta b) {
+        return a != null && b != null && (ayniKimlik(a.getHastaNo(), b.getHastaNo())
+                || ayniKimlik(a.getTcNo(), b.getTcNo()));
+    }
+
+    public boolean aktifHastaKaydiVar(Hasta hasta) {
+        return kayitlar.stream().anyMatch(k -> ayniHasta(k.getHasta(), hasta)
+                && (k.getDurum() == AcilKayit.Durum.BEKLIYOR
+                || k.getDurum() == AcilKayit.Durum.TEDAVIDE
+                || (k.getDurum() == AcilKayit.Durum.TAMAMLANDI && k.getCikisSonucu() == null)));
+    }
+
+    // Dosyadan yüklenen eski kayıtlar korunur; yeni başvurular bu yolu kullanmaz.
+    void kayitlariDosyadanEkle(List<AcilKayit> gelen) {
+        java.util.Set<String> numaralar = new java.util.HashSet<>();
+        for (AcilKayit k : kayitlar) numaralar.add(k.getKayitNo());
+        for (AcilKayit k : gelen) {
+            if (!numaralar.add(k.getKayitNo()))
+                throw new IllegalArgumentException("Tekrarlanan kayıt numarası: " + k.getKayitNo());
+        }
+        kayitlar.addAll(gelen);
+    }
+
     // Yeni acil kayit ekleme
     // Kayıt eklerken iş kurallarını denetler.
     public void kayitEkle(AcilKayit kayit) {
@@ -115,18 +177,9 @@ public class AcilServis {
                         "Bu kayit numarasi zaten mevcut!");
             }
 
-            boolean ayniHasta = java.util.Objects.equals(
-                    mevcut.getHasta().getHastaNo(),
-                    kayit.getHasta().getHastaNo());
-
-            boolean aktifKayit =
-                    mevcut.getDurum() == AcilKayit.Durum.BEKLIYOR ||
-                            mevcut.getDurum() == AcilKayit.Durum.TEDAVIDE;
-
-            if (ayniHasta && aktifKayit) {
-                throw new IllegalStateException(
-                        "Hastanin aktif acil kaydi bulunuyor!");
-            }
+        }
+        if (aktifHastaKaydiVar(kayit.getHasta())) {
+            throw new IllegalStateException("Bu hastanın açık acil servis kaydı bulunmaktadır.");
         }
 
         kayitlar.add(kayit);
@@ -202,8 +255,7 @@ public class AcilServis {
         for (AcilKayit k : kayitlar) {
             if (k != secili
                     && doktorNo.equalsIgnoreCase(k.getDoktorNo())
-                    && (k.getDurum() == AcilKayit.Durum.BEKLIYOR
-                    || k.getDurum() == AcilKayit.Durum.TEDAVIDE)) {
+                    && k.getDurum() == AcilKayit.Durum.TEDAVIDE) {
 
                 throw new IllegalStateException(
                         "Doktor başka bir aktif hastaya atanmış.");
@@ -341,6 +393,15 @@ public class AcilServis {
     }
 
     // Sevk hedefiyle birlikte kayıt üzerinde sevk işlemi yapar.
+    public void sevkEt(String kayitNo, String hedef, String doktorNo) {
+        Doktor hedefDoktor = doktorBul(doktorNo);
+        if (hedefDoktor == null || !hedef.equalsIgnoreCase(hedefDoktor.getUzmanlikAlani()))
+            throw new IllegalArgumentException("Sevk için geçerli bir klinik doktoru seçiniz.");
+        AcilKayit kayit = cikisKaydiBul(kayitNo);
+        sevkEt(kayitNo, hedef);
+        kayit.sevkDoktorunuKaydet(doktorNo, hedefDoktor.getAdSoyad());
+    }
+
     public void sevkEt(String kayitNo, String hedef) {
         AcilKayit k = cikisKaydiBul(kayitNo);
 

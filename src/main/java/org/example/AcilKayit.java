@@ -20,6 +20,10 @@ public class AcilKayit {
     private String sikayet;
     private Oncelik oncelik;
     private String doktorNo;
+    private String sorumluDoktorNo;
+
+    public String getSorumluDoktorNo() { return sorumluDoktorNo; }
+    void sorumluDoktorYukle(String no) { sorumluDoktorNo = no; }
     private Durum durum;
     private final LocalDateTime kayitZamani;
 
@@ -29,6 +33,17 @@ public class AcilKayit {
 
     private String cikisSonucu;
     private String sevkHedefi;
+    private String sevkDoktorNo;
+    private String sevkDoktorAdi;
+    private LocalDateTime sevkZamani;
+    public String getSevkDoktorNo() { return sevkDoktorNo; }
+    public String getSevkDoktorAdi() { return sevkDoktorAdi; }
+    public LocalDateTime getSevkZamani() { return sevkZamani; }
+    void sevkDoktorunuKaydet(String no, String ad) { sevkDoktorNo = no; sevkDoktorAdi = ad; }
+    void cikisBilgileriniYukle(String sonuc, String hedef, String no, String ad, LocalDateTime zaman, java.util.List<String> gecmis) {
+        cikisSonucu = sonuc; sevkHedefi = hedef; sevkDoktorNo = no; sevkDoktorAdi = ad; sevkZamani = zaman;
+        if (!gecmis.isEmpty()) { islemGecmisi.clear(); islemGecmisi.addAll(gecmis); }
+    }
 
     // Normal constructor
     public AcilKayit(String kayitNo, Hasta hasta,
@@ -81,6 +96,7 @@ public class AcilKayit {
         if (yeniDoktor != null && doktorNo != null && doktorNo.startsWith("DR-DEMO-")) {
             String oncekiDoktor = doktorNo;
             doktorNo = yeniDoktor;
+            if (java.util.Objects.equals(sorumluDoktorNo, oncekiDoktor)) sorumluDoktorNo = yeniDoktor;
             islemGecmisi.replaceAll(satir -> satir.endsWith("Doktor atandı: " + oncekiDoktor)
                     ? satir.substring(0, satir.length() - oncekiDoktor.length()) + yeniDoktor : satir);
         }
@@ -157,7 +173,17 @@ public class AcilKayit {
         if (this.doktorNo != null && !this.doktorNo.isBlank())
             throw new IllegalStateException("Doktor zaten atanmış.");
         this.doktorNo = doktorNo;
+        if (sorumluDoktorNo == null) sorumluDoktorNo = doktorNo;
         gecmiseEkle("Doktor atandı: " + doktorNo);
+    }
+
+    public void doktorAtamasiniKaldir() {
+        if ((durum != Durum.BEKLIYOR && durum != Durum.TEDAVIDE) || doktorNo == null || doktorNo.isBlank())
+            throw new IllegalStateException("Kaldırılabilecek doktor ataması yok.");
+        String eski = doktorNo;
+        doktorNo = null;
+        durum = Durum.BEKLIYOR;
+        gecmiseEkle("Doktor ataması kaldırıldı: " + eski);
     }
 
     public void doktorDegistir(String yeniDoktorNo) {
@@ -286,6 +312,7 @@ public class AcilKayit {
             throw new IllegalArgumentException("Sevk edilen birim veya kurum zorunludur.");
         sevkHedefi = hedef.trim();
         cikisSonucu = "SEVK";
+        sevkZamani = LocalDateTime.now();
         durum = Durum.TAMAMLANDI;
         gecmiseEkle("Sevk işlemi kaydedildi: " + sevkHedefi);
     }

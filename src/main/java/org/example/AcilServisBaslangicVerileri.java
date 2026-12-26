@@ -153,10 +153,10 @@ public final class AcilServisBaslangicVerileri {
             }
         }
         servis.aktifTedavileriBagla();
-        if (servis.getToplamKayitSayisi() >= 35) return;
+        if (benzersizHastaSayisi(servis) >= 35) return;
         LocalDateTime simdi = LocalDateTime.now();
 
-        for (int i = 0; i < HASTALAR.length && servis.getToplamKayitSayisi() < 35; i++) {
+        for (int i = 0; i < HASTALAR.length && benzersizHastaSayisi(servis) < 35; i++) {
             String hastaNo = String.format(Locale.ROOT, "H-AC-%03d", i + 1);
             if (servis.getKayitlar().stream().anyMatch(k -> hastaNo.equals(k.getHasta().getHastaNo()))) continue;
             Hasta hasta = hastaKaynagi.get().stream()
@@ -197,6 +197,12 @@ public final class AcilServisBaslangicVerileri {
             }
         }
         servis.aktifTedavileriBagla();
+    }
+
+    private static long benzersizHastaSayisi(AcilServis servis) {
+        return servis.getKayitlar().stream()
+                .map(k -> k.getHasta().getHastaNo().toUpperCase(Locale.ROOT))
+                .distinct().count();
     }
 
     private static String bosKayitNo(AcilServis servis, int ilk) {

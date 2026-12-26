@@ -25,7 +25,7 @@ public class Doktor extends Personel {
     boolean kayitliMusaitlik() { return super.isMusait() || muayeneDevamEdiyor; }
     int getYerelMuayeneSayisi() { return bakilanHastaSayisi; }
     @Override public boolean isMusait() {
-        return super.isMusait() && !muayeneDevamEdiyor && !isAcilAtamasiVar();
+        return super.isMusait() && !muayeneDevamEdiyor && !isAcilMuayenesi();
     }
     @Override public String getMusaitlikDurumu() { return isMusait() ? "Musait" : "Mesgul"; }
     void acilTedaviSonlandi() {
@@ -124,7 +124,7 @@ public class Doktor extends Personel {
     }
 
     public void muayeneBitir() {
-        if (isAcilAtamasiVar()) throw new IllegalStateException("Acil kaydı yalnızca Acil Servis ekranından yönetilebilir.");
+        if (isAcilMuayenesi()) throw new IllegalStateException("Acil kaydı yalnızca Acil Servis ekranından yönetilebilir.");
         if (!muayeneDevamEdiyor) return;
         bakilanHastaSayisi++;
         aktifHasta = null;
@@ -133,7 +133,7 @@ public class Doktor extends Personel {
     }
 
     public void muayeneIptalEt() {
-        if (isAcilAtamasiVar()) throw new IllegalStateException("Acil kaydı yalnızca Acil Servis ekranından yönetilebilir.");
+        if (isAcilMuayenesi()) throw new IllegalStateException("Acil kaydı yalnızca Acil Servis ekranından yönetilebilir.");
         if (!muayeneDevamEdiyor) return;
         aktifHasta = null;
         muayeneDevamEdiyor = false;
@@ -142,7 +142,7 @@ public class Doktor extends Personel {
 
     @Override
     public void setMusait(boolean musait) {
-        if (isAcilAtamasiVar()) {
+        if (isAcilMuayenesi()) {
             throw new IllegalStateException("Doktorun aktif acil ataması var.");
         }
         if (musait && muayeneDevamEdiyor) {

@@ -126,6 +126,9 @@ public class MainApp extends Application {
             System.err.println(
                     "Acil servis verileri yuklenemedi: "
                             + e.getMessage());
+            new Alert(Alert.AlertType.ERROR, "Acil servis verileri okunamadı. Veri dosyası korunuyor; uygulama kapatılacak.").showAndWait();
+            Platform.exit();
+            return;
         }
 
         // Demo verilerini yalnizca bir kez olustur
@@ -140,6 +143,23 @@ public class MainApp extends Application {
                 System.err.println(
                         "Demo verileri kaydedilemedi: "
                                 + e.getMessage());
+            }
+        }
+
+        // Ortak doktorlar hazır olduğunda, mevcut kayıtları silmeden acil hasta sayısını tamamla.
+        PersonelPaneli baslangicPaneli = personelPaneliniAl();
+        Set<String> baslangicDoktorlari = baslangicPaneli.getKayitlar().stream()
+                .filter(Doktor.class::isInstance).map(Doktor.class::cast)
+                .map(Doktor::getPersonelNo).collect(java.util.stream.Collectors.toSet());
+        if (!baslangicDoktorlari.isEmpty()) {
+            AcilServisBaslangicVerileri.tamamla(ortakHastane::getHastalar,
+                    this::ortakHastaEkleKaydet, ortakAcilServis, baslangicDoktorlari);
+            ortakAcilServis.baslangicTamamlandiIsaretle();
+            try {
+                ortakDosyaYonetimi.kaydet(ortakHastane);
+                acilDosyaYonetimi.kaydet(ortakAcilServis);
+            } catch (java.io.IOException e) {
+                System.err.println("Acil başlangıç kayıtları kaydedilemedi: " + e.getMessage());
             }
         }
 
@@ -204,7 +224,7 @@ public class MainApp extends Application {
                 () -> new HastaYonetimTasarimi(ortakHastane, ortakDosyaYonetimi,
                         hastaNo -> ortakAcilServis.getKayitlar().stream().anyMatch(
                                 k -> hastaNo.equalsIgnoreCase(k.getHasta().getHastaNo())),
-                        personelPaneliniAl()));
+                        personelPaneliniAl()).sevkKaynagi(ortakAcilServis));
 
         sayfaKaydet("Doktor ve Personel", this::personelPaneliniAl);
 
@@ -217,6 +237,14 @@ public class MainApp extends Application {
                     ortakHastane::getHastalar,
                     this::ortakHastaEkleKaydet);
 
+            ekran.setKaliciKaydet(() -> {
+                try {
+                    ortakDosyaYonetimi.kaydet(ortakHastane);
+                    acilDosyaYonetimi.kaydet(ortakAcilServis);
+                } catch (java.io.IOException ex) {
+                    throw new IllegalStateException("Acil işlem bellekte yapıldı ancak dosyaya kaydedilemedi: " + ex.getMessage(), ex);
+                }
+            });
             ekran.setDoktorKaynagi(() -> panel.getKayitlar().stream()
                     .filter(Doktor.class::isInstance)
                     .map(Doktor.class::cast)
@@ -300,6 +328,8 @@ public class MainApp extends Application {
         if (personelPaneli == null) {
             personelPaneli = new PersonelPaneli();
             personelPaneli.setAcilServis(ortakAcilServis);
+            ortakAcilServis.setOrtakDoktorlar(() -> personelPaneli.getKayitlar().stream()
+                    .filter(Doktor.class::isInstance).map(Doktor.class::cast).toList());
             ortakAcilServis.setDoktorBulucu(no -> personelPaneli.getKayitlar().stream()
                     .filter(Doktor.class::isInstance).map(Doktor.class::cast)
                     .filter(d -> d.getPersonelNo().equalsIgnoreCase(no)).findFirst().orElse(null));
@@ -351,6 +381,12 @@ public class MainApp extends Application {
             } catch (java.time.format.DateTimeParseException e) {
                 System.err.println("Geçersiz randevu saati: " + hasta.getHastaNo());
             }
+        }
+        for (AcilKayit k : ortakAcilServis.getKayitlar()) {
+            if (!"SEVK".equals(k.getCikisSonucu()) || !doktor.getPersonelNo().equals(k.getSevkDoktorNo())
+                    || k.getSevkZamani() == null || !tarih.equals(k.getSevkZamani().toLocalDate())) continue;
+            sonuc.add(new PersonelPaneli.TakvimRandevusu(k.getSevkZamani().toLocalTime().withSecond(0).withNano(0),
+                    k.getHasta().getAdSoyad(), "Acil sevk – muayene bekliyor (" + k.getKayitNo() + ")"));
         }
         sonuc.sort(java.util.Comparator.comparing(PersonelPaneli.TakvimRandevusu::saat));
         return sonuc;
