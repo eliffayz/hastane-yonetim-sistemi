@@ -1445,8 +1445,8 @@ public class PersonelPaneli extends VBox {
         listeSayfasi.setVisible(false); listeSayfasi.setManaged(false);
         profilAlani.setVisible(true); profilAlani.setManaged(true);
         profilSabitAlan.setVisible(true); profilSabitAlan.setManaged(true);
-        profilYenile();
         scroll.setVvalue(0);
+        profilYenile();
     }
 
     private void listeyeDon() {
@@ -1463,6 +1463,7 @@ public class PersonelPaneli extends VBox {
 
     private void profilYenile() {
         if (!profilAcik || secilen == null) return;
+        final double eskiKaydirma = scroll.getVvalue();
 
         Personel p = secilen;
 
@@ -1900,7 +1901,7 @@ public class PersonelPaneli extends VBox {
                 icerik
         );
 
-        scroll.setVvalue(0);
+        scroll.setVvalue(eskiKaydirma);
     }
 
 
@@ -1941,12 +1942,36 @@ public class PersonelPaneli extends VBox {
 
 
     private void profilMenuAktifYap(int aktif) {
+
         for (int i = 0; i < profilMenuButonlari.size(); i++) {
+
             Button b = profilMenuButonlari.get(i);
-            b.getStyleClass().remove("personel-profile-tab-active");
-            if (i == aktif) b.getStyleClass().add("personel-profile-tab-active");
+
+            boolean aktifOlmali = i == aktif;
+
+            boolean zatenAktif = b.getStyleClass()
+                    .contains("personel-profile-tab-active");
+
+            if (aktifOlmali != zatenAktif) {
+
+                if (aktifOlmali) {
+                    b.getStyleClass()
+                            .add("personel-profile-tab-active");
+                } else {
+                    b.getStyleClass()
+                            .remove("personel-profile-tab-active");
+                }
+            }
+
             if (b.getGraphic() instanceof Label simge) {
-                simge.setTextFill(javafx.scene.paint.Color.web(i == aktif ? "#FFFFFF" : "#39718F"));
+
+                javafx.scene.paint.Color renk =
+                        javafx.scene.paint.Color.web(
+                                aktifOlmali ? "#FFFFFF" : "#39718F");
+
+                if (!renk.equals(simge.getTextFill())) {
+                    simge.setTextFill(renk);
+                }
             }
         }
     }
@@ -2174,12 +2199,18 @@ public class PersonelPaneli extends VBox {
             fotograflar.put(p, im);
             fotografReferanslari.put(p, ref);
             kaliciKaydet("Profil fotoğrafı kalıcı olarak güncellendi.");
-            yenile();
+            profilIslemSonrasiYenile();
         } catch (java.io.IOException ex) {
             kayitHatasi("Fotoğraf kaydedilemedi.", ex);
         }
     }
+    private void profilIslemSonrasiYenile() {
+        yenile();
 
+        if (profilAcik && secilen != null) {
+            profilYenile();
+        }
+    }
     private void yenile() {
         yenileniyor = true;
         long doktor = kayitlar.stream().filter(p -> p instanceof Doktor).count();
@@ -2220,7 +2251,7 @@ public class PersonelPaneli extends VBox {
         bransFiltre.setValue(branslar.contains(sec) ? sec : "Tüm Branşlar");
         yenileniyor = false;
         filtrele();
-        if (profilAcik) profilYenile();
+       // if (profilAcik) profilYenile();
     }
 
     private void tabloIslem(java.util.function.Consumer<Personel> islem) {
@@ -2384,7 +2415,7 @@ public class PersonelPaneli extends VBox {
                     }
                     kaliciKaydet("Kayıt kalıcı olarak güncellendi.");
                 }
-                yenile();
+                profilIslemSonrasiYenile();
             } catch (NumberFormatException ex) {
                 hata.setText("Maaş ve deneyim için geçerli sayı girin."); e.consume();
             } catch (IllegalArgumentException ex) {
@@ -2410,7 +2441,7 @@ public class PersonelPaneli extends VBox {
     private void durumDegistir(Personel p) {
         if (!yazmaIzniniKontrolEt()) return;
         try {
-            p.musaitlikDegistir(); kaliciKaydet("Müsaitlik kalıcı olarak güncellendi."); yenile();
+            p.musaitlikDegistir(); kaliciKaydet("Müsaitlik kalıcı olarak güncellendi."); profilIslemSonrasiYenile();;
         } catch (IllegalStateException ex) { mesaj(ex.getMessage()); }
     }
 
@@ -2445,7 +2476,7 @@ public class PersonelPaneli extends VBox {
             }
             if (d.muayeneBaslat(h)) mesaj(h.getAdSoyad() + " için muayene başlatıldı.");
             else mesaj("Muayene başlatılamadı.");
-            yenile();
+            profilIslemSonrasiYenile();
         });
     }
 
@@ -2453,7 +2484,7 @@ public class PersonelPaneli extends VBox {
         if (!yazmaIzniniKontrolEt()) return;
         if (d.isAcilAtamasiVar()) { mesaj("Acil tedavisi yalnızca Acil Servis ekranından yönetilebilir."); return; }
         if (!d.isMuayeneDevamEdiyor()) { mesaj("Aktif muayene bulunmuyor."); return; }
-        d.muayeneBitir(); kaliciKaydet("Muayene tamamlandı, sayaç kaydedildi."); yenile();
+        d.muayeneBitir(); kaliciKaydet("Muayene tamamlandı, sayaç kaydedildi."); profilIslemSonrasiYenile();
     }
 
     private void muayeneIptalEt(Doktor d) {
@@ -2464,7 +2495,7 @@ public class PersonelPaneli extends VBox {
         a.setHeaderText("Muayene iptal edilsin mi?");
         if (a.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.OK) {
             if (d.isAcilAtamasiVar()) { mesaj("Acil kaydı personel ekranından iptal edilemez."); return; }
-            d.muayeneIptalEt(); kaliciKaydet("Muayene iptal edildi."); yenile();
+            d.muayeneIptalEt(); kaliciKaydet("Muayene iptal edildi."); profilIslemSonrasiYenile();
         }
     }
 
