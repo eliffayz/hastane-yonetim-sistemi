@@ -63,17 +63,18 @@ public class DemoVeriOlusturucu {
 
         System.out.println("12 demo hasta ve 6 acil kayit olusturuldu.");
     }
+    private static Hasta hasta(String ad, String soyad, String no,
+                               int yas, String kan, LocalDate tarih) {
 
-    private static Hasta hasta(
-            String ad, String soyad, String no,
-            int yas, String kan, LocalDate tarih) {
+        String tcNo = "00000800" + no.substring(no.length() - 3);
 
         return new Hasta(
-                ad, soyad, "00000000000", "05000000000",
-                no, yas, kan, "Demo hasta kaydi",
+                ad, soyad, tcNo, "05000000000",
+                no, yas, kan, "Acil servis başvurusu",
                 tarih.atTime(10, 0)
         );
     }
+
 
     private static void acilKayitOlustur(
             AcilServis servis, String no, Hasta hasta,
