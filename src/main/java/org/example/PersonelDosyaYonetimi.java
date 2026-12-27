@@ -16,6 +16,7 @@ public final class PersonelDosyaYonetimi {
 
     private final Path dizin;
     private final Path dosya;
+    private static final String KADRO_SURUMU = "1";
 
     public PersonelDosyaYonetimi() {
         this(Path.of(System.getProperty("user.home"), ".dcmedica", "personel"));
@@ -77,6 +78,25 @@ public final class PersonelDosyaYonetimi {
                 p.setMusait(Boolean.parseBoolean(musait));
                 sonuc.add(new Kayit(p, zorunlu(veri, k + "fotograf")));
             }
+            // Eski kadro verilerine yeni Acil Tip guncellemesini uygula.
+            if ("0".equals(veri.getProperty("kadroSurumu", "0"))) {
+
+                for (Kayit kayit : sonuc) {
+
+                    if (kayit.personel() instanceof Doktor doktor) {
+
+                        String no = doktor.getPersonelNo();
+
+                        if ("D029".equals(no) || "D035".equals(no)) {
+
+                            doktor.setUzmanlikAlani("Acil Tıp");
+                            doktor.setDepartman("Acil Servis");
+                        }
+                    }
+                }
+
+                kaydet(sonuc);
+            }
             return Optional.of(sonuc);
         } catch (RuntimeException ex) {
             throw new IOException("Personel verileri okunamadı: " + ex.getMessage(), ex);
@@ -86,6 +106,7 @@ public final class PersonelDosyaYonetimi {
     public void kaydet(List<Kayit> kayitlar) throws IOException {
         Properties veri = new Properties();
         veri.setProperty("surum", "1");
+        veri.setProperty("kadroSurumu", KADRO_SURUMU);
         veri.setProperty("sayi", Integer.toString(kayitlar.size()));
         for (int i = 0; i < kayitlar.size(); i++) {
             Kayit kayit = kayitlar.get(i);
