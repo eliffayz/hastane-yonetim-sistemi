@@ -2932,7 +2932,7 @@ public class PersonelPaneli extends VBox {
                 "Gündüz", 82000, 6, "melis");
 
         doktorEkle("D029", "Ahmet", "Şahin",
-                "Beyin Cerrahisi", "Beyin ve Sinir Cerrahisi",
+                "Acil Tıp", "Acil Servis",
                 "Nöbet", 96000, 17, "ahmet");
 
         doktorEkle("D030", "İrem", "Koç",
@@ -2956,7 +2956,7 @@ public class PersonelPaneli extends VBox {
                 "Gündüz", 84000, 10, "burcu");
 
         doktorEkle("D035", "Oğuz", "Demir",
-                "Göğüs Hastalıkları", "Göğüs Hastalıkları",
+                "Acil Tıp", "Acil Servis",
                 "Nöbet", 86000, 13, "oguz");
 
         doktorEkle("D036", "Nazlı", "Korkmaz",
